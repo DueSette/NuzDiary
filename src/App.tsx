@@ -1,49 +1,59 @@
 import { useState } from "react";
-import reactLogo from "./assets/react.svg";
-import { invoke } from "@tauri-apps/api/core";
+import { NewRunForm } from "./components/NewRunForm";
+import { RunDetail } from "./components/RunDetail";
+import { RunList } from "./components/RunList";
+import type { Run } from "./types";
 import "./App.css";
 
 function App() {
-  const [greetMsg, setGreetMsg] = useState("");
-  const [name, setName] = useState("");
+  // All runs live here for now, in memory only: they disappear when the app restarts.
+  // Saving to disk comes in a later step.
+  const [runs, setRuns] = useState<Run[]>([]);
+  const [isCreating, setIsCreating] = useState(false);
+  // Which run is open. `null` means we're on the list screen.
+  const [selectedRunId, setSelectedRunId] = useState<string | null>(null);
 
-  async function greet() {
-    // Learn more about Tauri commands at https://tauri.app/develop/calling-rust/
-    setGreetMsg(await invoke("greet", { name }));
+  const selectedRun = runs.find((run) => run.id === selectedRunId);
+
+  function handleCreate(run: Run) {
+    // State is never changed in place: build a new array with the new run first.
+    setRuns((previous) => [run, ...previous]);
+    setIsCreating(false);
+    setSelectedRunId(run.id); // open the new run straight away
   }
 
+  function handleRunChange(updated: Run) {
+    // Replace the run with the same id, keep every other run as it is.
+    setRuns((previous) => previous.map((run) => (run.id === updated.id ? updated : run)));
+  }
+
+  // Run screen
+  if (selectedRun) {
+    return (
+      <main className="app">
+        <RunDetail run={selectedRun} onChange={handleRunChange} onBack={() => setSelectedRunId(null)} />
+      </main>
+    );
+  }
+
+  // List screen
   return (
-    <main className="container">
-      <h1>Welcome to CASPISE REDUX!</h1>
+    <main className="app">
+      <header className="app-header">
+        <h1>NuzDiary</h1>
+        {!isCreating && (
+          <button className="button-primary" onClick={() => setIsCreating(true)}>
+            New run
+          </button>
+        )}
+      </header>
 
-      <div className="row">
-        <a href="https://vite.dev" target="_blank">
-          <img src="/vite.svg" className="logo vite" alt="Vite logo" />
-        </a>
-        <a href="https://tauri.app" target="_blank">
-          <img src="/tauri.svg" className="logo tauri" alt="Tauri logo" />
-        </a>
-        <a href="https://react.dev" target="_blank">
-          <img src={reactLogo} className="logo react" alt="React logo" />
-        </a>
-      </div>
-      <p>Click on the Tauri, Vite, and React logos to learn more.</p>
+      {isCreating && <NewRunForm onCreate={handleCreate} onCancel={() => setIsCreating(false)} />}
 
-      <form
-        className="row"
-        onSubmit={(e) => {
-          e.preventDefault();
-          greet();
-        }}
-      >
-        <input
-          id="greet-input"
-          onChange={(e) => setName(e.currentTarget.value)}
-          placeholder="Enter a name..."
-        />
-        <button type="submit">Greet</button>
-      </form>
-      <p>{greetMsg}</p>
+      <section>
+        <h2>Runs</h2>
+        <RunList runs={runs} onSelect={setSelectedRunId} />
+      </section>
     </main>
   );
 }
