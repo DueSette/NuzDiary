@@ -1,6 +1,7 @@
 // Human-readable text for values stored in the data, shared by several components.
 
-import type { EncounterOutcome, RunStatus } from "./types";
+import { findGame } from "./data/games";
+import type { EncounterOutcome, Run, RunStatus } from "./types";
 
 export const STATUS_LABELS: Record<RunStatus, string> = {
   active: "In progress",
@@ -22,4 +23,10 @@ export function formatDate(isoDate: string): string {
     month: "short",
     year: "numeric",
   });
+}
+
+/** The game a run is played on, including its variant, e.g. "Emerald Kaizo". */
+export function runGameLabel(run: Pick<Run, "gameId" | "variant">): string {
+  const name = findGame(run.gameId)?.name ?? "Unknown game";
+  return run.variant ? `${name} ${run.variant}` : name;
 }

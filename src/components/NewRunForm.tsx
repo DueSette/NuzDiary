@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { findGame, gamesByGeneration, GAMES } from "../data/games";
+import { runGameLabel } from "../labels";
 import type { Run } from "../types";
 import { GameBadge } from "./GameBadge";
 
@@ -9,17 +10,21 @@ interface NewRunFormProps {
   onCancel: () => void;
 }
 
+const VARIANT_SUGGESTIONS = ["Kaizo", "Hardcore", "Randomizer", "Wedlocke", "Soul Link"];
+
 /** Form for starting a new run: pick a game, name it, set a start date and note the rules. */
 export function NewRunForm({ onCreate, onCancel }: NewRunFormProps) {
   // Each form field is a piece of state; typing updates it and React re-renders.
   const [gameId, setGameId] = useState(GAMES[0].id);
   const [name, setName] = useState("");
   const [startedOn, setStartedOn] = useState(todayIso());
+  const [variant, setVariant] = useState("");
   const [rules, setRules] = useState("");
 
   const game = findGame(gameId);
-  // If the name is left empty, suggest one based on the chosen game.
-  const suggestedName = game ? `${game.name} Nuzlocke` : "New Nuzlocke";
+  const trimmedVariant = variant.trim();
+  // If the name is left empty, suggest one based on the chosen game and variant.
+  const suggestedName = `${runGameLabel({ gameId, variant: trimmedVariant })} Nuzlocke`;
 
   function handleSubmit(event: FormEvent) {
     event.preventDefault(); // stop the browser from reloading the page on submit
@@ -27,6 +32,7 @@ export function NewRunForm({ onCreate, onCancel }: NewRunFormProps) {
       id: crypto.randomUUID(),
       name: name.trim() || suggestedName,
       gameId,
+      variant: trimmedVariant || undefined,
       startedOn,
       status: "active",
       rules: rules.trim(),
@@ -55,6 +61,22 @@ export function NewRunForm({ onCreate, onCancel }: NewRunFormProps) {
         </label>
         {game && <GameBadge game={game} />}
       </div>
+
+      <label className="field">
+        <span>Variant (optional)</span>
+        <input
+          value={variant}
+          onChange={(e) => setVariant(e.target.value)}
+          placeholder="e.g. Kaizo, Randomizer"
+          list="variant-suggestions"
+        />
+        {/* A <datalist> gives the input suggestions while still allowing any text. */}
+        <datalist id="variant-suggestions">
+          {VARIANT_SUGGESTIONS.map((v) => (
+            <option key={v} value={v} />
+          ))}
+        </datalist>
+      </label>
 
       <label className="field">
         <span>Name</span>

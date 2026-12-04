@@ -1,5 +1,5 @@
 import { OUTCOME_LABELS } from "../labels";
-import type { Encounter } from "../types";
+import { pokemonStatus, type Encounter } from "../types";
 
 interface EncounterTableProps {
   encounters: Encounter[];
@@ -36,6 +36,9 @@ export function EncounterTable({ encounters, onRemove }: EncounterTableProps) {
               <span className={`outcome-pill outcome-${encounter.outcome}`}>
                 {OUTCOME_LABELS[encounter.outcome]}
               </span>
+              {encounter.outcome === "caught" && pokemonStatus(encounter) === "dead" && (
+                <span className="outcome-pill outcome-dead">Dead</span>
+              )}
             </td>
             <td className="cell-actions">
               <button

@@ -6,12 +6,13 @@ interface EncounterFormProps {
   /** Locations already used in this run, to warn about breaking the one-per-location rule. */
   usedLocations: string[];
   onAdd: (encounter: Encounter) => void;
+  onCancel: () => void;
 }
 
 const OUTCOMES: EncounterOutcome[] = ["caught", "failed", "skipped"];
 
 /** Form for recording the first encounter on a location. */
-export function EncounterForm({ usedLocations, onAdd }: EncounterFormProps) {
+export function EncounterForm({ usedLocations, onAdd, onCancel }: EncounterFormProps) {
   const [location, setLocation] = useState("");
   const [species, setSpecies] = useState("");
   const [level, setLevel] = useState("");
@@ -51,7 +52,7 @@ export function EncounterForm({ usedLocations, onAdd }: EncounterFormProps) {
       <div className="encounter-form-row">
         <label className="field">
           <span>Location</span>
-          <input value={location} onChange={(e) => setLocation(e.target.value)} placeholder="Route 101" />
+          <input value={location} onChange={(e) => setLocation(e.target.value)} placeholder="Route 101" autoFocus />
         </label>
         <label className="field">
           <span>Species</span>
@@ -104,9 +105,14 @@ export function EncounterForm({ usedLocations, onAdd }: EncounterFormProps) {
         ) : (
           <span />
         )}
-        <button type="submit" className="button-primary" disabled={!canSubmit}>
-          Add encounter
-        </button>
+        <div className="form-actions">
+          <button type="button" className="button-secondary" onClick={onCancel}>
+            Cancel
+          </button>
+          <button type="submit" className="button-primary" disabled={!canSubmit}>
+            Add encounter
+          </button>
+        </div>
       </div>
     </form>
   );

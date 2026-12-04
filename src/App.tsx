@@ -1,19 +1,48 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { NewRunForm } from "./components/NewRunForm";
 import { RunDetail } from "./components/RunDetail";
 import { RunList } from "./components/RunList";
+import { loadRuns, saveRuns } from "./storage";
 import type { Run } from "./types";
 import "./App.css";
 
+type LoadState = "loading" | "ready" | "failed";
+
 function App() {
-  // All runs live here for now, in memory only: they disappear when the app restarts.
-  // Saving to disk comes in a later step.
+  // All runs live here while the app runs; storage.ts saves them to disk and loads them back.
   const [runs, setRuns] = useState<Run[]>([]);
+  const [loadState, setLoadState] = useState<LoadState>("loading");
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isCreating, setIsCreating] = useState(false);
   // Which run is open. `null` means we're on the list screen.
   const [selectedRunId, setSelectedRunId] = useState<string | null>(null);
+  // Kept here rather than in RunList, so it survives opening a run and coming back.
+  const [gameFilter, setGameFilter] = useState<string | null>(null);
+
+  // Load saved runs once, when the app first appears.
+  // (useEffect runs code *after* rendering; the empty [] means "only once".)
+  useEffect(() => {
+    loadRuns()
+      .then((saved) => {
+        setRuns(saved);
+        setLoadState("ready");
+      })
+      .catch((error) => {
+        setErrorMessage(`Couldn't load your data: ${error}`);
+        setLoadState("failed");
+      });
+  }, []);
+
+  // Save whenever `runs` changes. Never before loading has finished: saving the
+  // initial empty list would overwrite the real data. Also never after a failed load.
+  useEffect(() => {
+    if (loadState !== "ready") return;
+    saveRuns(runs).catch((error) => setErrorMessage(`Couldn't save your changes: ${error}`));
+  }, [runs, loadState]);
 
   const selectedRun = runs.find((run) => run.id === selectedRunId);
+
+  const errorBanner = errorMessage && <p className="error-banner">{errorMessage}</p>;
 
   function handleCreate(run: Run) {
     // State is never changed in place: build a new array with the new run first.
@@ -27,10 +56,15 @@ function App() {
     setRuns((previous) => previous.map((run) => (run.id === updated.id ? updated : run)));
   }
 
+  if (loadState === "loading") {
+    return <main className="app" />;
+  }
+
   // Run screen
   if (selectedRun) {
     return (
       <main className="app">
+        {errorBanner}
         <RunDetail run={selectedRun} onChange={handleRunChange} onBack={() => setSelectedRunId(null)} />
       </main>
     );
@@ -41,18 +75,20 @@ function App() {
     <main className="app">
       <header className="app-header">
         <h1>NuzDiary</h1>
-        {!isCreating && (
+        {!isCreating && loadState === "ready" && (
           <button className="button-primary" onClick={() => setIsCreating(true)}>
             New run
           </button>
         )}
       </header>
 
+      {errorBanner}
+
       {isCreating && <NewRunForm onCreate={handleCreate} onCancel={() => setIsCreating(false)} />}
 
       <section>
         <h2>Runs</h2>
-        <RunList runs={runs} onSelect={setSelectedRunId} />
+        <RunList runs={runs} filter={gameFilter} onFilterChange={setGameFilter} onSelect={setSelectedRunId} />
       </section>
     </main>
   );
