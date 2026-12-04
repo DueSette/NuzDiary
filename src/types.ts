@@ -1,5 +1,15 @@
 // Core data types for NuzDiary.
 
+import type { RulePreset } from "./data/rules";
+
+export interface Ruleset {
+  preset: RulePreset;
+  /** Ids of the optional rules chosen, from OPTIONAL_RULES in src/data/rules.ts */
+  optional: string[];
+  /** The player's own rules, in their words */
+  custom: string[];
+}
+
 export type RunStatus = "active" | "won" | "failed" | "abandoned";
 
 export interface Run {
@@ -10,10 +20,14 @@ export interface Run {
   /** Date the run started, as "YYYY-MM-DD" */
   startedOn: string;
   status: RunStatus;
-  /** Optional label for a challenge or ROM hack played on that game, e.g. "Kaizo" */
+  /** Label like "Kaizo" from older runs. No longer asked for, but still shown and grouped by. */
   variant?: string;
-  /** Free-text notes about the rules used for this run */
+  /** Id of the ROM hack whose encounter data this run uses (src/data/hacks.ts). Missing means the official game. */
+  hackId?: string;
+  /** Free-text rules notes. Older runs kept all their rules here; new runs use `ruleset`. */
   rules: string;
+  /** The rules chosen when the run was created. Missing on runs made before rule presets existed. */
+  ruleset?: Ruleset;
   /** Gym badges earned so far (0–8). Missing means 0. */
   badges?: number;
   /** Encounters in the order they were recorded */
@@ -24,14 +38,15 @@ export interface Run {
  * What happened with the first encounter on a location:
  * - caught: it joined the run
  * - failed: it fled or fainted before it could be caught
- * - skipped: it didn't count (e.g. a duplicate under the dupes clause)
  */
-export type EncounterOutcome = "caught" | "failed" | "skipped";
+export type EncounterOutcome = "caught" | "failed";
 
 export interface Encounter {
   id: string;
   /** Where it happened, e.g. "Route 101" */
   location: string;
+  /** The area's id in the game's encounter data, when picked from the list */
+  areaId?: string;
   species: string;
   /** Level when met, if known */
   level?: number;

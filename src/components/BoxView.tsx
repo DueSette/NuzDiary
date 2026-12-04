@@ -6,14 +6,13 @@ import { POKEMON_DRAG_TYPE, PokemonCard } from "./PokemonCard";
 interface BoxViewProps {
   encounters: Encounter[];
   onChange: (encounters: Encounter[]) => void;
-  onBack: () => void;
 }
 
 /** Where a dragged Pokémon is currently hovering: a party slot number, or the box. */
 type DropTarget = number | "box" | null;
 
 /** Party slots on top, the box below: drag Pokémon between them, or use the buttons. */
-export function BoxView({ encounters, onChange, onBack }: BoxViewProps) {
+export function BoxView({ encounters, onChange }: BoxViewProps) {
   const [hovered, setHovered] = useState<DropTarget>(null);
   const slots = partySlots(encounters);
   const box = boxedPokemon(encounters);
@@ -44,10 +43,6 @@ export function BoxView({ encounters, onChange, onBack }: BoxViewProps) {
 
   return (
     <div className="box-view">
-      <button className="button-link" onClick={onBack}>
-        ← Back to run
-      </button>
-
       <section>
         <h3 className="section-title">Party · {slots.filter(Boolean).length}/6</h3>
         <div className="party-slots">

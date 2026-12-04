@@ -14,11 +14,11 @@ interface RunListProps {
 }
 
 /**
- * Groups runs by game *and* variant, so "Emerald Kaizo" and plain "Emerald" are separate.
+ * Groups runs by game, ROM hack *and* variant, so "Emerald Kaizo" and plain "Emerald" are separate.
  * The variant is compared ignoring case and spaces at the ends.
  */
 function gameKey(run: Run): string {
-  return `${run.gameId}|${(run.variant ?? "").trim().toLowerCase()}`;
+  return `${run.gameId}|${run.hackId ?? ""}|${(run.variant ?? "").trim().toLowerCase()}`;
 }
 
 /** Filter chips (one per game played) above the runs, newest first. */

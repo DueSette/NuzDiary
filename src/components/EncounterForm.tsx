@@ -1,73 +1,178 @@
 import { useState, type FormEvent } from "react";
+import { methodLabel, type Area, type AreaEncounter, type EncounterData } from "../data/encounterData";
 import { OUTCOME_LABELS } from "../labels";
 import type { Encounter, EncounterOutcome } from "../types";
 
 interface EncounterFormProps {
-  /** Locations already used in this run, to warn about breaking the one-per-location rule. */
-  usedLocations: string[];
+  /** The game's areas and encounters; null when there's no data (then everything is typed by hand). */
+  data: EncounterData | null;
+  /** Every species name valid for this game, for the species suggestions. */
+  speciesOptions: string[];
+  /** Encounters already recorded in this run. */
+  existing: Encounter[];
+  /** Species already caught in this run, flagged as possible dupes. */
+  ownedSpecies: string[];
   onAdd: (encounter: Encounter) => void;
   onCancel: () => void;
 }
 
-const OUTCOMES: EncounterOutcome[] = ["caught", "failed", "skipped"];
+const OUTCOMES: EncounterOutcome[] = ["caught", "failed"];
+/** Select value for "type a location that isn't in the list". */
+const CUSTOM = "__custom";
 
-/** Form for recording the first encounter on a location. */
-export function EncounterForm({ usedLocations, onAdd, onCancel }: EncounterFormProps) {
-  const [location, setLocation] = useState("");
+/** Form for recording the first encounter in an area. */
+export function EncounterForm({ data, speciesOptions, existing, ownedSpecies, onAdd, onCancel }: EncounterFormProps) {
+  const usedAreaIds = new Set(existing.map((e) => e.areaId).filter(Boolean));
+  const usedNames = new Set(existing.map((e) => e.location.toLowerCase()));
+  const isUsed = (area: Area) => usedAreaIds.has(area.id) || usedNames.has(area.name.toLowerCase());
+
+  // Start on the first area of the roadmap that has no encounter yet.
+  const [areaChoice, setAreaChoice] = useState(() => data?.areas.find((a) => !isUsed(a))?.id ?? CUSTOM);
+  const [customLocation, setCustomLocation] = useState("");
   const [species, setSpecies] = useState("");
   const [level, setLevel] = useState("");
   const [outcome, setOutcome] = useState<EncounterOutcome>("caught");
   const [nickname, setNickname] = useState("");
+  // Which floor/part of the area the suggestions show, for areas that have several.
+  const [subAreaChoice, setSubAreaChoice] = useState<string | null>(null);
 
-  // Derived values: computed from state on every render, never stored separately.
-  const trimmedLocation = location.trim();
-  const isDuplicateLocation = usedLocations.some(
-    (used) => used.toLowerCase() === trimmedLocation.toLowerCase(),
-  );
-  const canSubmit = trimmedLocation !== "" && species.trim() !== "";
+  const area = data?.areas.find((a) => a.id === areaChoice);
+  const location = area ? area.name : customLocation.trim();
+  const isDuplicateLocation = area ? isUsed(area) : usedNames.has(location.toLowerCase());
+  const trimmedSpecies = species.trim();
+  const notInArea =
+    area !== undefined &&
+    trimmedSpecies !== "" &&
+    !area.encounters.some((e) => e.species.toLowerCase() === trimmedSpecies.toLowerCase());
+  const canSubmit = location !== "" && trimmedSpecies !== "";
+
+  function pickSuggestion(encounter: AreaEncounter) {
+    setSpecies(encounter.species);
+    // Only fill the level when it's a fixed one; for a range, the player knows the actual level.
+    setLevel(encounter.minLevel !== undefined && encounter.minLevel === encounter.maxLevel ? String(encounter.minLevel) : "");
+  }
 
   function handleSubmit(event: FormEvent) {
     event.preventDefault();
     if (!canSubmit) return;
-
     const parsedLevel = Number.parseInt(level, 10);
     onAdd({
       id: crypto.randomUUID(),
-      location: trimmedLocation,
-      species: species.trim(),
+      location,
+      areaId: area?.id,
+      species: trimmedSpecies,
       level: Number.isNaN(parsedLevel) ? undefined : parsedLevel,
       outcome,
       nickname: outcome === "caught" && nickname.trim() ? nickname.trim() : undefined,
     });
-
-    // Clear the form for the next encounter, keeping the chosen outcome.
-    setLocation("");
-    setSpecies("");
-    setLevel("");
-    setNickname("");
   }
+
+  // An area's parts (floors, sections), in the data's order. Picking one only filters the
+  // suggestions; it isn't stored, because the whole area counts as one encounter.
+  const subAreas = [...new Set((area?.encounters ?? []).map((e) => e.subArea).filter((x) => x !== undefined))];
+  const subArea = subAreaChoice !== null && subAreas.includes(subAreaChoice) ? subAreaChoice : subAreas[0];
+  // Encounters without a part (e.g. a gift) apply to the whole area, so they show on every tab.
+  const shown = (area?.encounters ?? []).filter((e) => e.subArea === undefined || e.subArea === subArea);
+
+  // Group by method, keeping the data's order (grass first, gifts last).
+  const byMethod = new Map<string, AreaEncounter[]>();
+  for (const encounter of shown) {
+    byMethod.set(encounter.method, [...(byMethod.get(encounter.method) ?? []), encounter]);
+  }
+  const owned = new Set(ownedSpecies.map((s) => s.toLowerCase()));
 
   return (
     <form className="encounter-form" onSubmit={handleSubmit}>
       <div className="encounter-form-row">
-        <label className="field">
-          <span>Location</span>
-          <input value={location} onChange={(e) => setLocation(e.target.value)} placeholder="Route 101" autoFocus />
-        </label>
+        {data && (
+          <label className="field">
+            <span>Area</span>
+            <select value={areaChoice} onChange={(e) => setAreaChoice(e.target.value)}>
+              {data.areas.map((a) => (
+                <option key={a.id} value={a.id}>
+                  {isUsed(a) ? `✓ ${a.name}` : a.name}
+                </option>
+              ))}
+              <option value={CUSTOM}>Somewhere else…</option>
+            </select>
+          </label>
+        )}
+        {areaChoice === CUSTOM && (
+          <label className="field">
+            <span>Location</span>
+            <input
+              value={customLocation}
+              onChange={(e) => setCustomLocation(e.target.value)}
+              placeholder="Route 101"
+              autoFocus
+            />
+          </label>
+        )}
+      </div>
+
+      {area && subAreas.length > 1 && (
+        <div className="sub-area-tabs" role="tablist" aria-label={`Parts of ${area.name}`}>
+          {subAreas.map((name) => (
+            <button
+              type="button"
+              role="tab"
+              key={name}
+              aria-selected={name === subArea}
+              className={`sub-area-tab ${name === subArea ? "selected" : ""}`}
+              onClick={() => setSubAreaChoice(name)}
+            >
+              {name}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {area && (
+        <div className="area-encounters">
+          {[...byMethod.entries()].map(([method, encounters]) => (
+            <div key={method} className="area-method">
+              <span className="area-method-label">{methodLabel(method)}</span>
+              <div className="area-method-chips">
+                {encounters.map((e) => {
+                  const isOwned = owned.has(e.species.toLowerCase());
+                  const isPicked = e.species.toLowerCase() === trimmedSpecies.toLowerCase();
+                  return (
+                    <button
+                      type="button"
+                      key={`${e.species}-${e.note ?? ""}`}
+                      className={`species-chip ${isPicked ? "picked" : ""} ${isOwned ? "owned" : ""}`}
+                      onClick={() => pickSuggestion(e)}
+                      title={isOwned ? "You already caught one: possible dupe" : undefined}
+                    >
+                      <strong>{e.species}</strong>
+                      <span>{chipDetails(e)}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      <div className="encounter-form-row">
         <label className="field">
           <span>Species</span>
-          <input value={species} onChange={(e) => setSpecies(e.target.value)} placeholder="Zigzagoon" />
+          <input
+            value={species}
+            onChange={(e) => setSpecies(e.target.value)}
+            placeholder="Pick above or type"
+            list="species-options"
+          />
+          <datalist id="species-options">
+            {speciesOptions.map((name) => (
+              <option key={name} value={name} />
+            ))}
+          </datalist>
         </label>
         <label className="field field-narrow">
           <span>Level</span>
-          <input
-            type="number"
-            min={1}
-            max={100}
-            value={level}
-            onChange={(e) => setLevel(e.target.value)}
-            placeholder="3"
-          />
+          <input type="number" min={1} max={100} value={level} onChange={(e) => setLevel(e.target.value)} />
         </label>
       </div>
 
@@ -90,7 +195,6 @@ export function EncounterForm({ usedLocations, onAdd, onCancel }: EncounterFormP
           </div>
         </fieldset>
 
-        {/* The nickname field only appears for caught Pokémon. */}
         {outcome === "caught" && (
           <label className="field">
             <span>Nickname (optional)</span>
@@ -100,11 +204,10 @@ export function EncounterForm({ usedLocations, onAdd, onCancel }: EncounterFormP
       </div>
 
       <div className="encounter-form-footer">
-        {isDuplicateLocation ? (
-          <p className="warning">You already have an encounter on {trimmedLocation}.</p>
-        ) : (
-          <span />
-        )}
+        <div>
+          {isDuplicateLocation && <p className="warning">You already have an encounter in {location}.</p>}
+          {notInArea && <p className="warning">{trimmedSpecies} isn't listed for {location}.</p>}
+        </div>
         <div className="form-actions">
           <button type="button" className="button-secondary" onClick={onCancel}>
             Cancel
@@ -116,4 +219,15 @@ export function EncounterForm({ usedLocations, onAdd, onCancel }: EncounterFormP
       </div>
     </form>
   );
+}
+
+/** "Lv. 3–5 · 20% · Night", leaving out whatever the data doesn't know. */
+function chipDetails(e: AreaEncounter): string {
+  const parts: string[] = [];
+  if (e.minLevel !== undefined) {
+    parts.push(e.minLevel === e.maxLevel ? `Lv. ${e.minLevel}` : `Lv. ${e.minLevel}–${e.maxLevel}`);
+  }
+  if (e.rate !== undefined) parts.push(`${e.rate}%`);
+  if (e.note) parts.push(e.note);
+  return parts.join(" · ");
 }

@@ -1,6 +1,8 @@
 import { useEffect, useState, type ChangeEvent } from "react";
 import { imageFileToDataUrl, loadArt, removeArt, saveArt } from "../art";
+import { loadEncounterData, speciesUpTo, type EncounterData } from "../data/encounterData";
 import { findGame } from "../data/games";
+import { findHack } from "../data/hacks";
 import { formatDate, runGameLabel, STATUS_LABELS } from "../labels";
 import type { Encounter, Run, RunStatus } from "../types";
 import { Backdrop } from "./Backdrop";
@@ -8,6 +10,8 @@ import { BoxView } from "./BoxView";
 import { EncounterForm } from "./EncounterForm";
 import { EncounterTable } from "./EncounterTable";
 import { GameBadge } from "./GameBadge";
+import { PageHeader } from "./PageHeader";
+import { RunRules } from "./RunRules";
 import { RunStats } from "./RunStats";
 
 interface RunDetailProps {
@@ -28,6 +32,21 @@ export function RunDetail({ run, onChange, onBack }: RunDetailProps) {
   const [view, setView] = useState<View>("overview");
   const [artUrl, setArtUrl] = useState<string | null>(null);
   const [artError, setArtError] = useState<string | null>(null);
+  // The game's (or ROM hack's) areas and encounters. "loading" until the file has arrived.
+  const [encounterData, setEncounterData] = useState<EncounterData | null | "loading">("loading");
+  const hack = findHack(run.hackId);
+  const datasetId = hack?.id ?? run.gameId;
+
+  useEffect(() => {
+    let cancelled = false;
+    setEncounterData("loading");
+    loadEncounterData(datasetId)
+      .then((data) => !cancelled && setEncounterData(data))
+      .catch(() => !cancelled && setEncounterData(null));
+    return () => {
+      cancelled = true;
+    };
+  }, [datasetId]);
 
   // Load this game's artwork whenever the game changes.
   useEffect(() => {
@@ -72,45 +91,61 @@ export function RunDetail({ run, onChange, onBack }: RunDetailProps) {
 
   let content;
   if (view === "box") {
-    content = <BoxView encounters={run.encounters} onChange={setEncounters} onBack={() => setView("overview")} />;
+    content = <BoxView encounters={run.encounters} onChange={setEncounters} />;
   } else if (view === "new-encounter") {
     content = (
       <section>
-        <h3 className="section-title">New encounter</h3>
-        <EncounterForm
-          usedLocations={run.encounters.map((e) => e.location)}
-          onAdd={addEncounter}
-          onCancel={() => setView("overview")}
-        />
+        {encounterData === "loading" ? null : (
+          <EncounterForm
+            data={encounterData}
+            speciesOptions={speciesUpTo(hack?.generation ?? game?.generation)}
+            existing={run.encounters}
+            ownedSpecies={run.encounters.filter((e) => e.outcome === "caught").map((e) => e.species)}
+            onAdd={addEncounter}
+            onCancel={() => setView("overview")}
+          />
+        )}
       </section>
     );
   } else {
     const caughtCount = run.encounters.filter((e) => e.outcome === "caught").length;
     content = (
-      <section>
-        <div className="section-header">
+      <>
+        <RunRules run={run} />
+        <section>
           <h3 className="section-title">
             Encounters · {run.encounters.length} recorded, {caughtCount} caught
           </h3>
-          <button className="button-primary" onClick={() => setView("new-encounter")}>
-            New encounter
-          </button>
-        </div>
-        <EncounterTable
-          encounters={run.encounters}
-          onRemove={(id) => setEncounters(run.encounters.filter((e) => e.id !== id))}
-        />
-      </section>
+          <EncounterTable
+            encounters={run.encounters}
+            onRemove={(id) => setEncounters(run.encounters.filter((e) => e.id !== id))}
+            onAdd={() => setView("new-encounter")}
+          />
+        </section>
+      </>
     );
   }
+
+  // Each view is its own page, with its own name and a way back.
+  const backToOverview = { backLabel: "Run Overview", onBack: () => setView("overview") };
+  const pageHeader =
+    view === "box" ? (
+      <PageHeader title="Box" {...backToOverview} />
+    ) : view === "new-encounter" ? (
+      <PageHeader title="New Encounter" {...backToOverview} />
+    ) : (
+      <PageHeader title="Run Overview" backLabel="Runs" onBack={onBack}>
+        <button className="button-primary" onClick={() => setView("new-encounter")}>
+          New encounter
+        </button>
+      </PageHeader>
+    );
 
   return (
     <div className="run-detail">
       <Backdrop game={game} artUrl={artUrl} />
 
-      <button className="button-link" onClick={onBack}>
-        ← All runs
-      </button>
+      {pageHeader}
 
       <header className="run-detail-header">
         {game && <GameBadge game={game} />}
@@ -120,7 +155,6 @@ export function RunDetail({ run, onChange, onBack }: RunDetailProps) {
             Pokémon {runGameLabel(run)}
             {game && ` · ${game.region}`} · started {formatDate(run.startedOn)}
           </p>
-          {run.rules && <p className="run-rules">{run.rules}</p>}
           <div className="art-controls">
             {/* A <label> wrapping a hidden file input: clicking the text opens the file picker. */}
             <label className="button-link">

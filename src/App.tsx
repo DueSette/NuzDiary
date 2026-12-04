@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { NewRunForm } from "./components/NewRunForm";
+import { PageHeader } from "./components/PageHeader";
 import { RunDetail } from "./components/RunDetail";
 import { RunList } from "./components/RunList";
 import { loadRuns, saveRuns } from "./storage";
@@ -60,7 +61,7 @@ function App() {
     return <main className="app" />;
   }
 
-  // Run screen
+  // Run pages (Run Overview, New Encounter, Box)
   if (selectedRun) {
     return (
       <main className="app">
@@ -70,26 +71,29 @@ function App() {
     );
   }
 
-  // List screen
+  // New Run page
+  if (isCreating) {
+    return (
+      <main className="app">
+        <PageHeader title="New Run" backLabel="Runs" onBack={() => setIsCreating(false)} />
+        {errorBanner}
+        <NewRunForm onCreate={handleCreate} onCancel={() => setIsCreating(false)} />
+      </main>
+    );
+  }
+
+  // Runs page
   return (
     <main className="app">
-      <header className="app-header">
-        <h1>NuzDiary</h1>
-        {!isCreating && loadState === "ready" && (
+      <PageHeader title="Runs">
+        {loadState === "ready" && (
           <button className="button-primary" onClick={() => setIsCreating(true)}>
             New run
           </button>
         )}
-      </header>
-
+      </PageHeader>
       {errorBanner}
-
-      {isCreating && <NewRunForm onCreate={handleCreate} onCancel={() => setIsCreating(false)} />}
-
-      <section>
-        <h2>Runs</h2>
-        <RunList runs={runs} filter={gameFilter} onFilterChange={setGameFilter} onSelect={setSelectedRunId} />
-      </section>
+      <RunList runs={runs} filter={gameFilter} onFilterChange={setGameFilter} onSelect={setSelectedRunId} />
     </main>
   );
 }

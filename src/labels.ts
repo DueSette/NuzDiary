@@ -1,6 +1,7 @@
 // Human-readable text for values stored in the data, shared by several components.
 
 import { findGame } from "./data/games";
+import { findHack } from "./data/hacks";
 import type { EncounterOutcome, Run, RunStatus } from "./types";
 
 export const STATUS_LABELS: Record<RunStatus, string> = {
@@ -13,7 +14,6 @@ export const STATUS_LABELS: Record<RunStatus, string> = {
 export const OUTCOME_LABELS: Record<EncounterOutcome, string> = {
   caught: "Caught",
   failed: "Failed",
-  skipped: "Skipped",
 };
 
 /** Turns "2026-12-04" into a readable date in the user's locale, e.g. "4 Dec 2026". */
@@ -25,8 +25,8 @@ export function formatDate(isoDate: string): string {
   });
 }
 
-/** The game a run is played on, including its variant, e.g. "Emerald Kaizo". */
-export function runGameLabel(run: Pick<Run, "gameId" | "variant">): string {
-  const name = findGame(run.gameId)?.name ?? "Unknown game";
+/** The game a run is played on, including its variant, e.g. "Emerald Kaizo" or "Renegade Platinum". */
+export function runGameLabel(run: Pick<Run, "gameId" | "variant" | "hackId">): string {
+  const name = findHack(run.hackId)?.name ?? findGame(run.gameId)?.name ?? "Unknown game";
   return run.variant ? `${name} ${run.variant}` : name;
 }

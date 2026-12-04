@@ -28,3 +28,6 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Raw downloads used by scripts/build-encounters.mjs (regenerate with npm run data:download)
+data-source/

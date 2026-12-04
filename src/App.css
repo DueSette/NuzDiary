@@ -52,14 +52,27 @@ h3 {
   gap: 24px;
 }
 
-.app-header {
+/* ---------- Page header ---------- */
+.page-header {
   display: flex;
-  align-items: center;
+  align-items: flex-end;
   justify-content: space-between;
+  gap: 16px;
 }
 
-.app-header h1 {
+.page-header-title {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.page-header h1 {
   font-size: 1.8rem;
+}
+
+.page-header-actions {
+  display: flex;
+  gap: 8px;
 }
 
 section h2 {
@@ -153,17 +166,41 @@ textarea {
 
 /* ---------- New run form ---------- */
 .new-run-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.form-card {
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 12px;
-  padding: 20px;
+  padding: 16px 20px 20px;
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 12px;
 }
 
-.new-run-form h2 {
-  font-size: 1.2rem;
+.form-card .section-title {
+  margin-bottom: 0;
+}
+
+.form-game-fields {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.field-date {
+  flex: 0 0 170px;
+}
+
+.field-label {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  margin-top: 4px;
 }
 
 .field {
@@ -181,7 +218,7 @@ textarea {
 
 .form-game-row {
   display: flex;
-  align-items: flex-end;
+  align-items: flex-start;
   gap: 16px;
 }
 
@@ -418,41 +455,9 @@ textarea {
   color: #d97706;
 }
 
-/* ---------- Encounter table ---------- */
-.encounter-table {
-  width: 100%;
-  border-collapse: collapse;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  overflow: hidden;
-}
-
-.encounter-table th,
-.encounter-table td {
-  padding: 8px 12px;
-  text-align: left;
-  border-bottom: 1px solid var(--border);
-}
-
-.encounter-table tbody tr:last-child td {
-  border-bottom: none;
-}
-
-.encounter-table th {
-  font-size: 0.8rem;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: var(--text-muted);
-}
-
+/* ---------- Encounter list ---------- */
 .nickname {
   color: var(--text-muted);
-}
-
-.cell-actions {
-  width: 1%;
-  text-align: right;
 }
 
 .outcome-pill {
@@ -470,11 +475,6 @@ textarea {
 .outcome-failed {
   background: #fee2e2;
   color: #b91c1c;
-}
-
-.outcome-skipped {
-  background: #e5e7eb;
-  color: #4b5563;
 }
 
 /* ---------- Errors ---------- */
@@ -807,4 +807,257 @@ textarea {
   height: 10px;
   border-radius: 50%;
   box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.2);
+}
+
+/* ---------- Area suggestions in the encounter form ---------- */
+.area-encounters {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 260px;
+  overflow-y: auto;
+  padding: 10px;
+  border-radius: 8px;
+  background: var(--bg);
+}
+
+.area-method {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.area-method-label {
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+}
+
+.area-method-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.species-chip {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 4px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  cursor: pointer;
+  text-align: left;
+}
+
+.species-chip span {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+.species-chip:hover {
+  border-color: var(--accent);
+}
+
+.species-chip.picked {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+/* Already caught in this run: probably a dupe */
+.species-chip.owned {
+  opacity: 0.5;
+}
+
+.encounter-form-footer .warning + .warning {
+  margin-top: 2px;
+}
+
+/* ---------- Rules (New Run page and Run Overview) ---------- */
+.preset-cards {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.preset-card,
+.optional-rule {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 10px 12px;
+  cursor: pointer;
+  background: var(--bg);
+}
+
+.preset-card.selected,
+.optional-rule.selected {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+.preset-card input,
+.optional-rule input {
+  /* The whole card is the control; hide the native radio/checkbox */
+  position: absolute;
+  width: 0;
+  height: 0;
+  opacity: 0;
+}
+
+.preset-card ul {
+  margin: 6px 0 0;
+  padding-left: 18px;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+.optional-rules {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 8px;
+}
+
+.optional-rule span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.optional-rule small {
+  color: var(--text-muted);
+  font-size: 0.78rem;
+  line-height: 1.35;
+}
+
+.custom-rule {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.run-rules-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 12px 14px;
+}
+
+.rule-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.rule-chip {
+  font-size: 0.82rem;
+  font-weight: 600;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  cursor: help;
+}
+
+.rule-chip-optional {
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--border));
+}
+
+.rule-chip-custom {
+  border-style: dashed;
+  cursor: default;
+}
+
+/* ---------- Encounter rows ---------- */
+.encounter-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.encounter-row {
+  display: grid;
+  grid-template-columns: 1.2fr 1.5fr 60px 1.2fr 32px;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 8px 8px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  /* A soft glow on the left, blending the Pokémon's two types: the first from the top,
+     the second from the bottom (single-type Pokémon get the same colour twice).
+     --type-1 and --type-2 are set per row from React; --glow sets how strong it is. */
+  --glow: 32%;
+  background:
+    radial-gradient(ellipse 50% 130% at 0% 0%, color-mix(in srgb, var(--type-1) var(--glow), transparent), transparent 70%),
+    radial-gradient(ellipse 50% 130% at 0% 100%, color-mix(in srgb, var(--type-2) var(--glow), transparent), transparent 70%),
+    var(--surface);
+}
+
+/* Failed encounters keep only a hint of colour */
+.outcome-row-failed {
+  --glow: 10%;
+}
+
+.encounter-row-header {
+  background: none;
+  border-color: transparent;
+  padding-top: 0;
+  padding-bottom: 0;
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+}
+
+.encounter-location {
+  font-weight: 600;
+}
+
+.encounter-add-row {
+  border: 1px dashed var(--border);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 1.1rem;
+  padding: 6px;
+  cursor: pointer;
+  opacity: 0.7;
+}
+
+.encounter-add-row:hover {
+  opacity: 1;
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+/* Floor / section tabs for areas with several parts (Mt. Coronet, Victory Road…) */
+.sub-area-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-bottom: -6px; /* sit close to the suggestions they filter */
+}
+
+.sub-area-tab {
+  font-size: 0.78rem;
+  font-weight: 600;
+  padding: 3px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.sub-area-tab:hover {
+  color: var(--text);
+}
+
+.sub-area-tab.selected {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-text);
 }

@@ -47,7 +47,20 @@ export async function loadRuns(): Promise<Run[]> {
   if (data.version !== CURRENT_VERSION || !Array.isArray(data.runs)) {
     throw new Error(`Unrecognized save file (version ${data.version}).`);
   }
-  return data.runs;
+  return data.runs.map(upgradeRun);
+}
+
+/**
+ * Brings runs saved by older versions of the app up to date when they're loaded.
+ * - The "skipped" outcome was removed: those encounters count as failed.
+ */
+function upgradeRun(run: Run): Run {
+  return {
+    ...run,
+    encounters: run.encounters.map((e) =>
+      (e.outcome as string) === "skipped" ? { ...e, outcome: "failed" } : e,
+    ),
+  };
 }
 
 /** Saves all runs, replacing what was saved before. */
