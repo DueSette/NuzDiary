@@ -1,0 +1,277 @@
+// Builds each game's milestones (major battles in story order, with full teams) from
+// nuzlocke.app's data (github.com/domtronn/nuzlocke.app, BSD 3-Clause; see CREDITS.md).
+//
+//   npm run data:download   # also fetches league.json, routes.json and games.json
+//   npm run data:build      # also writes src/data/milestones/<game or hack>.json
+//
+// routes.json lists each game's areas with its battles in between, so it gives the order;
+// league.json has the trainers and their teams.
+
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { decompTrainers } from "./decomp-trainers.mjs";
+import { readCsv } from "./pokeapi-csv.mjs";
+
+const SRC = "data-source/nuzlocke-app/";
+const OUT = "src/data/milestones/";
+const read = (name) => JSON.parse(readFileSync(`${SRC}${name}`, "utf8"));
+const routes = read("routes.json");
+const league = read("league.json");
+const games = read("games.json");
+
+// NuzDiary game/hack id → nuzlocke.app game id (its key in routes.json and games.json).
+// Black 2 / White 2 and Redux have Normal and Challenge mode teams; we use Normal for now.
+const DATASETS = {
+  red: "red", blue: "blue", yellow: "yel",
+  gold: "gold", silver: "silv", crystal: "crys",
+  ruby: "ruby", sapphire: "saph", emerald: "em", firered: "fr", leafgreen: "lg",
+  diamond: "d", pearl: "p", platinum: "pt", heartgold: "hg", soulsilver: "ss",
+  black: "bl", white: "wh", black2: "bl2", white2: "wh2",
+  "renegade-platinum": "renplat", "sacred-gold": "sacredgold", "storm-silver": "stormsilv",
+  "blaze-black-2-redux": "blazevolt2", "volt-white-2-redux": "blazevolt2",
+};
+
+// PokéAPI identifiers ("mr-mime") → display names ("Mr. Mime"), from the PokéAPI CSVs.
+const speciesNames = Object.fromEntries(
+  readCsv("data-source/pokeapi/pokemon_species_names.csv")
+    .filter((n) => n.local_language_id === "9")
+    .map((n) => [n.pokemon_species_id, n.name]),
+);
+const nameByIdentifier = Object.fromEntries(
+  readCsv("data-source/pokeapi/pokemon.csv").map((p) => [p.identifier, speciesNames[p.species_id]]),
+);
+const unknown = new Set();
+const identifiers = Object.keys(nameByIdentifier);
+function speciesName(identifier) {
+  const name =
+    nameByIdentifier[identifier] ??
+    // A form PokéAPI names differently, e.g. "jellicent" → "jellicent-male"
+    nameByIdentifier[identifiers.find((id) => id.startsWith(`${identifier}-`))] ??
+    // A form nuzlocke.app names differently, e.g. "rotom-wash" → "rotom"
+    nameByIdentifier[identifier.split("-")[0]];
+  if (!name) unknown.add(identifier);
+  // A few entries are placeholders in the source data (e.g. "f00"); don't invent a name.
+  return name ?? "Unknown Pokémon";
+}
+/** "rock-tomb" → "Rock Tomb" */
+const title = (id) => id.replace(/-/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+
+// Move and ability identifiers → PokéAPI's English names ("u-turn" → "U-turn"), so they match
+// the Pokédex files (scripts/build-dex.mjs).
+const englishNames = (table, names, idKey) => {
+  const byId = Object.fromEntries(
+    readCsv(`data-source/pokeapi/${names}.csv`).filter((n) => n.local_language_id === "9").map((n) => [n[idKey], n.name]),
+  );
+  return Object.fromEntries(readCsv(`data-source/pokeapi/${table}.csv`).map((r) => [r.identifier, byId[r.id]]));
+};
+const moveNames = englishNames("moves", "move_names", "move_id");
+const abilityNames = englishNames("abilities", "ability_names", "ability_id");
+
+// What's known about trainer Pokémon's IVs and natures in each game. EVs are always 0: in-game
+// trainers don't get any until Gen 7 (and Gen 1–2 trainers have no Stat Experience).
+// IV ranges are [min, max] for every stat; Gen 1–2 use DVs (0–15).
+const GEN1 = { ivs: [[8, 8], [9, 9], [8, 8], [8, 8], [8, 8], [8, 8]], natures: "none", note: "Gen 1 trainers all have the same DVs (Attack 9, others 8) and no Stat Experience." };
+const GEN2 = { ivs: [0, 15], natures: "none", note: "Gen 2 trainers' DVs are set per trainer class, worked out from the pret decompilation. Pokémon not found there show ranges." };
+const DECOMP = { ivs: [0, 31], natures: "set", note: "Exact IVs, natures, genders and abilities, worked out from the pret decompilation the way the game does it. Pokémon not found there show ranges." };
+const VANILLA = { ivs: [0, 31], natures: "unknown", note: "Each trainer's IVs and their Pokémon's natures are fixed in the game files but aren't in the data yet, so stats are shown as ranges." };
+const TRAINER_STATS = {
+  red: GEN1, blue: GEN1, yellow: GEN1, gold: GEN2, silver: GEN2, crystal: GEN2,
+  ruby: DECOMP, sapphire: DECOMP, emerald: DECOMP, firered: DECOMP, leafgreen: DECOMP,
+  diamond: DECOMP, pearl: DECOMP, platinum: DECOMP, heartgold: DECOMP, soulsilver: DECOMP,
+  "renegade-platinum": { ivs: [31, 31], natures: "set", note: "Drayano's docs: important trainers use high-IV Pokémon (shown as 31) with set natures. A '?' nature in the docs means it wasn't set." },
+  "sacred-gold": { ...VANILLA, note: "The docs don't list IVs or natures, so stats are shown as ranges." },
+  "storm-silver": { ...VANILLA, note: "The docs don't list IVs or natures, so stats are shown as ranges." },
+  "blaze-black-2-redux": { ivs: [30, 31], natures: "random", note: "Drayano's docs: strong trainers have 30–31 IVs, random natures and no EVs." },
+  "volt-white-2-redux": { ivs: [30, 31], natures: "random", note: "Drayano's docs: strong trainers have 30–31 IVs, random natures and no EVs." },
+};
+
+// Renegade Platinum's trainer doc sets natures (and sometimes IVs) for important battles:
+// "Nosepass (Lv. 15) @ Smooth Rock / Modest / Sturdy / Stealth Rock, Sandstorm, ...".
+// Keyed by species + level + moves, which tells the same trainer's Pokémon apart.
+const rpDetails = new Map();
+const memberKey = (species, level, moves) => `${species}|${level}|${moves.map((m) => m.toLowerCase().replace(/[^a-z]/g, "")).join(",")}`;
+for (const line of readFileSync("data-source/hacks/renegade-platinum-trainers.txt", "utf8").split(/\r?\n/)) {
+  const m = line.match(/^(.+?) \(Lv\. (\d+)(?:, (\d+) IV)?\) @ .+?\/\s*(.+?)\s*\/\s*.+?\/\s*(.+)$/);
+  if (!m) continue;
+  const [, species, level, ivs, nature, moves] = m;
+  rpDetails.set(memberKey(species.trim().toLowerCase(), level, moves.split(",")), {
+    nature: nature === "?" ? undefined : nature,
+    ivs: ivs === undefined ? undefined : Number(ivs),
+  });
+}
+
+/** gym-leader / rival / evil-team / elite-four / mini-boss, with the Champion split out. */
+function kindOf(battle) {
+  if (battle.group === "elite-four" && /^c\d*(_[nc])?$/.test(battle.value)) return "champion";
+  return battle.group || "mini-boss";
+}
+
+// Games covered by the pret decompilations (see decomp-trainers.mjs), by Pokédex id.
+const DECOMP_GAMES = {
+  gold: "gold-silver", silver: "gold-silver", crystal: "crystal",
+  ruby: "ruby-sapphire", sapphire: "ruby-sapphire", emerald: "emerald",
+  firered: "firered-leafgreen", leafgreen: "firered-leafgreen",
+  diamond: "diamond-pearl", pearl: "diamond-pearl", platinum: "platinum",
+  heartgold: "heartgold-soulsilver", soulsilver: "heartgold-soulsilver",
+};
+// Playing as Brendan, your rival is May, and the other way round (src/data/characters.ts).
+const HOENN_RIVAL_GAMES = ["ruby", "sapphire", "emerald"];
+const HOENN_RIVALS = { brendan: "May", may: "Brendan" };
+const speciesList = JSON.parse(readFileSync("src/data/species.json", "utf8"));
+const decompCache = {};
+function decompIndex(dexId) {
+  if (decompCache[dexId]) return decompCache[dexId];
+  const dex = JSON.parse(readFileSync(`src/data/dex/${dexId}.json`, "utf8"));
+  const all = decompTrainers(dexId, speciesList, dex) ?? [];
+  // Every trainer with a given party; the same party can belong to several trainers.
+  const exact = new Map(), sorted = new Map();
+  for (const trainer of all) {
+    for (const [map, key] of [[exact, signature(trainer.mons)], [sorted, signature(trainer.mons, true)]]) {
+      map.set(key, [...(map.get(key) ?? []), trainer]);
+    }
+  }
+  return (decompCache[dexId] = { exact, sorted, all });
+}
+/**
+ * When the teams don't match exactly (a typo in one source, or a double battle like "Maxie &
+ * Tabitha" listed as one team), the trainer sharing the most Pokémon (same species and level):
+ * at least two, and either more than half of `members` or that trainer's whole party, with no
+ * other trainer doing as well.
+ */
+function closestTrainer(members, all, battleName) {
+  const overlap = (trainer) => {
+    const remaining = trainer.mons.map((m) => `${m.species}:${m.level}`);
+    let count = 0;
+    for (const member of members) {
+      const index = remaining.indexOf(`${member.species}:${member.level}`);
+      if (index >= 0) remaining.splice(index, 1), count++;
+    }
+    return count;
+  };
+  const scored = all.map((trainer) => [overlap(trainer), trainer]).sort((a, b) => b[0] - a[0]);
+  const top = scored.filter(([score]) => score === scored[0]?.[0]);
+  if (!top.length || top[0][0] < 2) return undefined;
+  if (!(top[0][0] * 2 > members.length || top[0][0] === top[0][1].mons.length)) return undefined;
+  return pickTrainer(top.map(([, t]) => t), battleName);
+}
+
+/**
+ * One trainer out of several with the same party. Their builds can differ: Emerald's rival is
+ * May or Brendan depending on the player, and the game's maths uses the trainer's name. So
+ * prefer the trainer named in the battle, and give up rather than guess when that's unclear.
+ */
+function pickTrainer(candidates, battleName) {
+  if (!candidates?.length) return undefined;
+  const same = (list) => list.every((t) => JSON.stringify(t.mons) === JSON.stringify(list[0].mons));
+  if (same(candidates)) return candidates[0];
+  const named = candidates.filter((t) => battleName.toLowerCase().includes(t.name.toLowerCase()));
+  return named.length && same(named) ? named[0] : undefined;
+}
+
+/** "Geodude:12,Nosepass:15", sorted when the order might differ between sources */
+function signature(mons, sort = false) {
+  const parts = mons.map((m) => `${m.species}:${m.level}`);
+  return (sort ? parts.sort() : parts).join(",");
+}
+
+/**
+ * Adds each Pokémon's exact build from the decompilation. Rivals have one team per starter,
+ * and the same Pokémon can differ between them (the game's maths includes the trainer id), so
+ * Pokémon shared by every variant get an entry in `builds`, keyed by starter ("grass").
+ * `character` is for Ruby/Sapphire/Emerald, whose rival is May or Brendan depending on who you
+ * play as: their teams are the same but the game's maths uses the rival's name, so every build
+ * is stored under "brendan/grass" and so on.
+ */
+function addDecompBuilds(team, dexId, battleName, stats, character) {
+  const { exact, sorted, all } = decompIndex(dexId);
+  const variants = team.some((m) => m.ifStarter) ? ["grass", "fire", "water"] : [null];
+  for (const variant of variants) {
+    const members = team.filter((m) => !m.ifStarter || m.ifStarter === variant);
+    // Match whole parties first; then, for double battles, each trainer's party in turn.
+    let unmatched = members;
+    // Same Pokémon in another order (May's and Brendan's teams) still counts as a twin.
+    const unambiguous = (t) => {
+      const chosen = pickTrainer(sorted.get(signature(t.mons, true)), battleName);
+      return chosen === t || JSON.stringify(chosen?.mons) === JSON.stringify(t.mons);
+    };
+    // Exact order first, then any order, then the closest party; the first that isn't ambiguous.
+    let trainer = [
+      () => pickTrainer(exact.get(signature(members)), battleName),
+      () => pickTrainer(sorted.get(signature(members, true)), battleName),
+      () => closestTrainer(members, all, battleName),
+    ]
+      .map((find) => find())
+      .find((t) => t && unambiguous(t));
+    while (trainer && unmatched.length) {
+      const remaining = [...trainer.mons];
+      unmatched = unmatched.filter((member) => {
+        const index = remaining.findIndex((m) => m.species === member.species && m.level === member.level);
+        if (index < 0) return true;
+        const { species, level, ...build } = remaining.splice(index, 1)[0];
+        for (const key of Object.keys(build)) if (build[key] === undefined) delete build[key];
+        if (character || (variant && !member.ifStarter)) {
+          (member.builds ??= {})[[character, variant].filter(Boolean).join("/")] = build;
+        } else Object.assign(member, build);
+        stats.matched++;
+        return false;
+      });
+      trainer = unmatched.length >= 2 ? closestTrainer(unmatched, all, battleName) : undefined;
+      if (trainer && !unambiguous(trainer)) trainer = undefined;
+    }
+    stats.missed += unmatched.length;
+  }
+}
+
+mkdirSync(OUT, { recursive: true });
+let rpMatched = 0, rpMissed = 0;
+for (const [datasetId, gameKey] of Object.entries(DATASETS)) {
+  const leagueKey = games[gameKey].lid ?? gameKey;
+  const trainers = league[leagueKey];
+  const decompStats = { matched: 0, missed: 0 };
+  const milestones = routes[gameKey]
+    .filter((entry) => entry.type !== "route")
+    .map((battle) => {
+      const trainer = trainers[battle.value];
+      const team = (trainer.pokemon ?? []).map((p) => {
+        const member = { species: speciesName(p.name), level: Number(p.level) };
+        if (p.held) member.item = title(typeof p.held === "string" ? p.held : p.held.name ?? "");
+        if (p.ability) member.ability = abilityNames[p.ability] ?? title(p.ability);
+        if (p.moves?.length) member.moves = p.moves.map((m) => moveNames[m] ?? title(m));
+        if (datasetId === "renegade-platinum") {
+          const details = rpDetails.get(memberKey(member.species.toLowerCase(), p.level, member.moves ?? []));
+          if (details?.nature) member.nature = details.nature;
+          if (details?.ivs !== undefined) member.ivs = details.ivs;
+          if (details) rpMatched++;
+          else rpMissed++;
+        }
+        // Rival teams depend on your starter: "grass" means "if you picked the grass starter".
+        if (["grass", "fire", "water"].includes(p.starter)) member.ifStarter = p.starter;
+        return member;
+      });
+      const battleName = trainer.name || battle.boss || "";
+      // Hoenn's rival depends on the player character (see addDecompBuilds).
+      const hoennRival = HOENN_RIVAL_GAMES.includes(datasetId) && kindOf(battle) === "rival" && /^(Rival|May|Brendan)$/.test(battleName);
+      if (hoennRival) {
+        for (const [character, rival] of Object.entries(HOENN_RIVALS)) {
+          addDecompBuilds(team, DECOMP_GAMES[datasetId], rival, decompStats, character);
+        }
+      } else if (DECOMP_GAMES[datasetId]) {
+        addDecompBuilds(team, DECOMP_GAMES[datasetId], battleName, decompStats);
+      }
+      return {
+        id: battle.value,
+        name: trainer.name || battle.boss,
+        // The rival's name for each player character, where it depends on it
+        ...(hoennRival && { nameAs: HOENN_RIVALS }),
+        kind: kindOf(battle),
+        location: battle.name,
+        type: trainer.speciality || undefined,
+        aceLevel: Math.max(0, ...team.map((m) => m.level)),
+        team,
+      };
+    });
+  writeFileSync(`${OUT}${datasetId}.json`, JSON.stringify({ source: "nuzlocke.app", trainerStats: TRAINER_STATS[datasetId] ?? VANILLA, milestones }) + "\n");
+  const decompNote = DECOMP_GAMES[datasetId] ? ` (exact builds for ${decompStats.matched} Pokémon, ${decompStats.missed} not found)` : "";
+  console.log(`${datasetId}.json: ${milestones.length} milestones${decompNote}`);
+}
+console.log(`Renegade Platinum natures matched for ${rpMatched} Pokémon, not found for ${rpMissed}`);
+if (unknown.size) console.log(`\nUnrecognised species identifiers: ${[...unknown].join(", ")}`);

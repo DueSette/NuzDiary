@@ -80,11 +80,51 @@ fn remove_art(app: tauri::AppHandle, game_id: String) -> Result<(), String> {
     Ok(())
 }
 
+/// Where a cached sprite is stored: <data folder>/sprites/<national dex number>.png
+/// Sprites are downloaded by the frontend the first time they're shown and kept here, so they
+/// work offline afterwards and never go into the repository.
+fn sprite_path(app: &tauri::AppHandle, dex: u16) -> Result<PathBuf, String> {
+    if !(1..=1025).contains(&dex) {
+        return Err(format!("invalid Pokédex number: {dex}"));
+    }
+    let dir = app.path().app_data_dir().map_err(|e| e.to_string())?.join("sprites");
+    fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    Ok(dir.join(format!("{dex}.png")))
+}
+
+/// Returns a cached sprite's PNG bytes, or no bytes when it isn't cached yet.
+/// `tauri::ipc::Response` sends the bytes as-is (an ArrayBuffer in JavaScript) instead of
+/// turning them into a JSON array of numbers.
+#[tauri::command]
+fn load_sprite(app: tauri::AppHandle, dex: u16) -> Result<tauri::ipc::Response, String> {
+    let path = sprite_path(&app, dex)?;
+    let bytes = if path.exists() { fs::read(&path).map_err(|e| e.to_string())? } else { Vec::new() };
+    Ok(tauri::ipc::Response::new(bytes))
+}
+
+#[tauri::command]
+fn save_sprite(app: tauri::AppHandle, dex: u16, bytes: Vec<u8>) -> Result<(), String> {
+    // Only small PNG files: every PNG starts with these 8 bytes.
+    const PNG_SIGNATURE: [u8; 8] = [0x89, b'P', b'N', b'G', 0x0D, 0x0A, 0x1A, 0x0A];
+    if bytes.len() > 256 * 1024 || !bytes.starts_with(&PNG_SIGNATURE) {
+        return Err("not a sprite PNG".into());
+    }
+    fs::write(sprite_path(&app, dex)?, bytes).map_err(|e| e.to_string())
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
-        .invoke_handler(tauri::generate_handler![load_data, save_data, load_art, save_art, remove_art])
+        .invoke_handler(tauri::generate_handler![
+            load_data,
+            save_data,
+            load_art,
+            save_art,
+            remove_art,
+            load_sprite,
+            save_sprite
+        ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
 }

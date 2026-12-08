@@ -1,53 +1,42 @@
 import { caughtPokemon, deadPokemon, partySlots } from "../party";
-import { BADGE_COUNT, type Run } from "../types";
+import type { Run } from "../types";
+import { Sprite } from "./Sprite";
 
 interface RunStatsProps {
   run: Run;
-  onBadgesChange: (badges: number) => void;
+  /** The next unbeaten milestone and its strongest Pokémon's level. */
+  next?: { name: string; level: number };
   /** Opens the box screen, where the party is managed. */
   onOpenBox: () => void;
 }
 
-/** The player's current progress: badges, party, and catch/death counts. */
-export function RunStats({ run, onBadgesChange, onOpenBox }: RunStatsProps) {
-  const badges = run.badges ?? 0;
+/** The player's current progress: party, next battle and catch/death counts. */
+export function RunStats({ run, next, onOpenBox }: RunStatsProps) {
   const slots = partySlots(run.encounters);
   const caught = caughtPokemon(run.encounters).length;
   const dead = deadPokemon(run.encounters).length;
 
   return (
     <div className="run-stats">
-      <div className="stat-block">
-        <span className="stat-label">
-          Badges · {badges}/{BADGE_COUNT}
-        </span>
-        <div className="badge-pips">
-          {Array.from({ length: BADGE_COUNT }, (_, index) => {
-            const earned = index < badges;
-            return (
-              <button
-                key={index}
-                className={`badge-pip ${earned ? "earned" : ""}`}
-                // Clicking the last earned badge takes it back; any other sets the count.
-                onClick={() => onBadgesChange(index + 1 === badges ? index : index + 1)}
-                title={`Badge ${index + 1}`}
-                aria-label={`Set badges to ${index + 1}`}
-              />
-            );
-          })}
-        </div>
-      </div>
-
       <button className="stat-block stat-party" onClick={onOpenBox} title="Open the box to manage your party">
         <span className="stat-label">Party · open box →</span>
         <div className="party-mini">
           {slots.map((pokemon, index) => (
             <span key={index} className={`party-mini-slot ${pokemon ? "filled" : ""}`}>
-              {pokemon ? (pokemon.nickname ?? pokemon.species) : "—"}
+              {pokemon && <Sprite species={pokemon.species} size={36} />}
+              <span className="party-mini-name">{pokemon ? (pokemon.nickname ?? pokemon.species) : "—"}</span>
             </span>
           ))}
         </div>
       </button>
+
+      {next && (
+        <div className="stat-block stat-next" title="The highest level on their team">
+          <span className="stat-label">Next battle</span>
+          <strong>{next.name}</strong>
+          <span className="stat-cap">Ace Lv. {next.level}</span>
+        </div>
+      )}
 
       <div className="stat-block stat-counts">
         <span className="stat-label">Caught</span>

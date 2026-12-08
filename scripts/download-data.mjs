@@ -1,13 +1,20 @@
 // Downloads the source data the build scripts need:
-// - PokéAPI's CSV files into data-source/pokeapi (for build-encounters.mjs)
+// - PokéAPI's CSV files into data-source/pokeapi (for build-encounters.mjs and build-dex.mjs)
+// - nuzlocke.app's trainer data into data-source/nuzlocke-app (for build-milestones.mjs)
 // - Drayano's ROM hack docs into data-source/hacks (for build-hacks.mjs), from fan-wiki
 //   repositories that keep copies of the original documentation
+// - Trainer data from the pret decompilations into data-source/decomps (for build-trainers.mjs)
 import { mkdirSync, writeFileSync } from "node:fs";
 
 const FILES = [
   "encounters", "encounter_slots", "encounter_methods", "encounter_condition_values",
   "encounter_condition_value_map", "location_areas", "locations", "location_names",
-  "pokemon", "pokemon_species_names", "pokemon_types", "versions",
+  "location_area_prose", "pokemon", "pokemon_species_names", "pokemon_types", "versions",
+  // Pokédex: stats, abilities, catch rates, moves and learnsets
+  "pokemon_species", "pokemon_stats", "pokemon_stats_past", "pokemon_types_past",
+  "pokemon_abilities", "pokemon_abilities_past", "abilities", "ability_names", "ability_prose",
+  "moves", "move_names", "move_changelog", "pokemon_moves", "pokemon_move_methods",
+  "version_groups", "natures", "nature_names",
 ];
 const BASE = "https://raw.githubusercontent.com/PokeAPI/pokeapi/master/data/v2/csv/";
 
@@ -24,6 +31,15 @@ const HACK_DOCS = {
   "sgss-locations.txt": ["sgss-wiki", "Pokemon Locations.txt"],
   "bbvw2-wild.txt": ["bbvw2-redux-wiki", "Wild Area Changes.txt"],
   "bbvw2-gifts.txt": ["bbvw2-redux-wiki", "Gift Pokemon.txt"],
+  // Pokédex and trainer changes (for build-dex.mjs and build-milestones.mjs)
+  "renegade-platinum-pokemon.txt": ["renegade-platinum-wiki", "Pokemon Changes.txt"],
+  "renegade-platinum-trainers.txt": ["renegade-platinum-wiki", "Trainer Pokemon.txt"],
+  "renegade-platinum-moves.txt": ["renegade-platinum-wiki", "Move Changes.txt"],
+  "renegade-platinum-types.txt": ["renegade-platinum-wiki", "Type Changes.txt"],
+  "sgss-pokemon.txt": ["sgss-wiki", "Pokemon Changes.txt"],
+  "bbvw2-pokemon.txt": ["bbvw2-redux-wiki", "Pokemon Changes.txt"],
+  "bbvw2-moves.txt": ["bbvw2-redux-wiki", "Move Changes.txt"],
+  "bbvw2-types.txt": ["bbvw2-redux-wiki", "Type Changes.txt"],
 };
 mkdirSync("data-source/hacks", { recursive: true });
 for (const [file, [repo, doc]] of Object.entries(HACK_DOCS)) {
@@ -33,3 +49,52 @@ for (const [file, [repo, doc]] of Object.entries(HACK_DOCS)) {
   writeFileSync(`data-source/hacks/${file}`, await response.text());
   console.log(`downloaded ${doc}`);
 }
+
+const NUZLOCKE_APP = "https://raw.githubusercontent.com/domtronn/nuzlocke.app/main/";
+mkdirSync("data-source/nuzlocke-app", { recursive: true });
+for (const path of ["src/lib/data/league.json", "src/lib/data/routes.json", "src/lib/data/games.json", "LICENSE"]) {
+  const response = await fetch(NUZLOCKE_APP + path);
+  if (!response.ok) throw new Error(`${path}: HTTP ${response.status}`);
+  writeFileSync(`data-source/nuzlocke-app/${path.split("/").pop()}`, await response.text());
+  console.log(`downloaded ${path}`);
+}
+
+// The pret projects (github.com/pret) rebuild the games' source code; their trainer files give
+// the exact IVs and the inputs to the natures/genders of trainers' Pokémon in Gen 2–4.
+const PRET = "https://raw.githubusercontent.com/pret/";
+const DECOMP_FILES = {
+  pokegold: ["master", "data/trainers/parties.asm", "data/trainers/dvs.asm"],
+  pokecrystal: ["master", "data/trainers/parties.asm", "data/trainers/dvs.asm"],
+  pokeruby: ["master", "src/data/trainers_en.h", "src/data/trainer_parties.h", "charmap.txt"],
+  pokeemerald: ["master", "src/data/trainers.h", "src/data/trainer_parties.h"],
+  pokefirered: ["master", "src/data/trainers.h", "src/data/trainer_parties.h"],
+  pokediamond: ["master", "files/poketool/trainer/trdata.json", "include/constants/trainer_classes.h", "arm9/src/trainer_data.c"],
+  pokeheartgold: ["master", "files/poketool/trainer/trainers.json", "include/constants/trainer_class.h", "src/trainer_data.c"],
+  pokeplatinum: ["main", "generated/trainers.txt", "generated/trainer_classes.txt", "include/data/trainer_class_genders.h"],
+};
+async function fetchText(url) {
+  const response = await fetch(url);
+  if (!response.ok) throw new Error(`${url}: HTTP ${response.status}`);
+  return response.text();
+}
+for (const [repo, [branch, ...paths]] of Object.entries(DECOMP_FILES)) {
+  for (const path of paths) {
+    const out = `data-source/decomps/${repo}/${path}`;
+    mkdirSync(out.slice(0, out.lastIndexOf("/")), { recursive: true });
+    writeFileSync(out, await fetchText(`${PRET}${repo}/${branch}/${path}`));
+  }
+  console.log(`downloaded ${repo}`);
+}
+
+// Platinum keeps one JSON file per trainer; download them all, a few at a time.
+const tree = JSON.parse(await fetchText("https://api.github.com/repos/pret/pokeplatinum/git/trees/main?recursive=1"));
+const trainerFiles = tree.tree.map((f) => f.path).filter((p) => /^res\/trainers\/data\/[^/]+\.json$/.test(p));
+mkdirSync("data-source/decomps/pokeplatinum/res/trainers/data", { recursive: true });
+for (let i = 0; i < trainerFiles.length; i += 20) {
+  await Promise.all(
+    trainerFiles.slice(i, i + 20).map(async (path) =>
+      writeFileSync(`data-source/decomps/pokeplatinum/${path}`, await fetchText(`${PRET}pokeplatinum/main/${path}`)),
+    ),
+  );
+}
+console.log(`downloaded ${trainerFiles.length} Platinum trainer files`);

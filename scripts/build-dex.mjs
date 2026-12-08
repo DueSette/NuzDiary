@@ -1,0 +1,431 @@
+// Builds a Pokédex for each game and ROM hack: species (types, base stats, abilities, catch
+// rate, gender ratio), moves (type, category, power, accuracy, PP), ability descriptions and
+// learnsets, all as they were in that game rather than as they are today.
+//
+//   npm run data:download   # PokéAPI CSVs and Drayano's "Pokémon Changes" docs
+//   npm run data:build      # writes src/data/dex/<dex>.json and src/data/learnsets/<dex>.json
+//
+// PokéAPI stores current values plus "past" tables (pokemon_stats_past, move_changelog...), so
+// each value is rolled back to the game's generation. ROM hacks start from a base and then
+// apply their docs' changes.
+
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { readCsv } from "./pokeapi-csv.mjs";
+
+const csv = (name) => readCsv(`data-source/pokeapi/${name}.csv`);
+const english = (rows, idKey) =>
+  Object.fromEntries(rows.filter((r) => r.local_language_id === "9").map((r) => [r[idKey], r.name]));
+
+const TYPE_NAMES = [
+  "", "normal", "fighting", "flying", "poison", "ground", "rock", "bug", "ghost", "steel",
+  "fire", "water", "grass", "electric", "psychic", "ice", "dragon", "dark", "fairy",
+];
+// Before Gen 4, whether a move was physical or special depended only on its type.
+const SPECIAL_TYPES = new Set(["fire", "water", "grass", "electric", "psychic", "ice", "dragon", "dark"]);
+const MAX_SPECIES = { 1: 151, 2: 251, 3: 386, 4: 493, 5: 649 };
+
+const species = JSON.parse(readFileSync("src/data/species.json", "utf8"));
+const versionGroups = Object.fromEntries(csv("version_groups").map((v) => [v.identifier, v]));
+const vgById = Object.fromEntries(csv("version_groups").map((v) => [v.id, v]));
+
+// ---------- Moves ----------
+const moveNames = english(csv("move_names"), "move_id");
+const moves = csv("moves");
+const moveChanges = csv("move_changelog");
+
+/** Every move that existed by `vg`, with its values as they were in that version group. */
+function movesAt(vg) {
+  const order = Number(vg.order);
+  const result = {};
+  for (const move of moves) {
+    if (Number(move.generation_id) > Number(vg.generation_id) || Number(move.id) > 10000) continue;
+    const values = { type_id: move.type_id, power: move.power, pp: move.pp, accuracy: move.accuracy };
+    // A changelog row holds the values from *before* its version group, so the earliest change
+    // after this game is the one that tells what the move was like here.
+    const later = moveChanges
+      .filter((c) => c.move_id === move.id && Number(vgById[c.changed_in_version_group_id].order) > order)
+      .sort((a, b) => vgById[a.changed_in_version_group_id].order - vgById[b.changed_in_version_group_id].order);
+    for (const field of Object.keys(values)) {
+      const change = later.find((c) => c[field] !== "");
+      if (change) values[field] = change[field];
+    }
+    const type = TYPE_NAMES[Number(values.type_id)];
+    let category = ["", "status", "physical", "special"][Number(move.damage_class_id)];
+    if (category !== "status" && Number(vg.generation_id) < 4) category = SPECIAL_TYPES.has(type) ? "special" : "physical";
+    const entry = { type, category };
+    if (values.power) entry.power = Number(values.power);
+    if (values.accuracy) entry.accuracy = Number(values.accuracy);
+    if (values.pp) entry.pp = Number(values.pp);
+    result[moveNames[move.id]] = entry;
+  }
+  return result;
+}
+
+// ---------- Species ----------
+const speciesRows = Object.fromEntries(csv("pokemon_species").map((s) => [s.id, s]));
+const abilityNames = english(csv("ability_names"), "ability_id");
+const abilityGen = Object.fromEntries(csv("abilities").map((a) => [a.id, Number(a.generation_id)]));
+const abilityText = Object.fromEntries(
+  csv("ability_prose").filter((p) => p.local_language_id === "9").map((p) => [p.ability_id, p.short_effect]),
+);
+
+/** Groups rows by pokemon_id. */
+const byPokemon = (rows) => {
+  const map = {};
+  for (const row of rows) (map[row.pokemon_id] ??= []).push(row);
+  return map;
+};
+const stats = byPokemon(csv("pokemon_stats"));
+const statsPast = byPokemon(csv("pokemon_stats_past"));
+const types = byPokemon(csv("pokemon_types"));
+const typesPast = byPokemon(csv("pokemon_types_past"));
+const abilities = byPokemon(csv("pokemon_abilities"));
+const abilitiesPast = byPokemon(csv("pokemon_abilities_past"));
+
+/**
+ * The "past" tables say "up to and including generation N it was this", so the value for
+ * generation `gen` comes from the earliest past row at or after it, or else today's value.
+ */
+function pastFor(rows = [], gen, key) {
+  const candidates = rows.filter((r) => Number(r.generation_id) >= gen && (!key || key(r)));
+  if (!candidates.length) return undefined;
+  const first = Math.min(...candidates.map((r) => Number(r.generation_id)));
+  return candidates.filter((r) => Number(r.generation_id) === first);
+}
+
+/** [hp, atk, def, spa, spd, spe]; Gen 1's single Special counts as both special stats. */
+function statsAt(id, gen) {
+  const value = (statId) =>
+    Number((pastFor(statsPast[id], gen, (r) => r.stat_id === statId) ?? stats[id].filter((r) => r.stat_id === statId))[0]?.base_stat);
+  const result = [1, 2, 3, 4, 5, 6].map((s) => value(String(s)));
+  if (gen === 1) {
+    const special = value("9") || result[3];
+    result[3] = result[4] = special;
+  }
+  return result;
+}
+
+function typesAt(id, gen) {
+  const rows = pastFor(typesPast[id], gen) ?? types[id];
+  return rows.sort((a, b) => a.slot - b.slot).map((r) => TYPE_NAMES[Number(r.type_id)]);
+}
+
+/** [name, isHidden] pairs. No abilities before Gen 3, no hidden abilities before Gen 5. */
+function abilitiesAt(id, gen) {
+  if (gen < 3) return [];
+  const result = [];
+  for (const slot of ["1", "2", "3"]) {
+    const row = pastFor(abilitiesPast[id], gen, (r) => r.slot === slot)?.[0] ?? abilities[id].find((r) => r.slot === slot);
+    if (!row?.ability_id || abilityGen[row.ability_id] > gen) continue;
+    if (row.is_hidden === "1" && gen < 5) continue;
+    const name = abilityNames[row.ability_id];
+    if (!result.some(([n]) => n === name)) result.push(row.is_hidden === "1" ? [name, true] : [name]);
+  }
+  return result;
+}
+
+/** The base Pokédex: every species up to the game's generation, with values from `statGen`. */
+function speciesAt(maxGen, statGen = maxGen) {
+  const result = {};
+  for (let id = 1; id <= MAX_SPECIES[maxGen]; id++) {
+    const row = speciesRows[id];
+    result[species[id - 1]] = {
+      dex: id,
+      types: typesAt(id, statGen),
+      stats: statsAt(id, statGen),
+      abilities: abilitiesAt(id, statGen),
+      catchRate: Number(row.capture_rate),
+      // Eighths that are female; -1 for genderless
+      genderRate: Number(row.gender_rate),
+    };
+  }
+  return result;
+}
+
+// ---------- Learnsets ----------
+const METHODS = { 1: "level", 2: "egg", 3: "tutor", 4: "machine" };
+const pokemonMoves = csv("pokemon_moves");
+
+function learnsetsAt(vg, maxGen) {
+  const result = {};
+  for (const row of pokemonMoves) {
+    if (row.version_group_id !== vg.id) continue;
+    const id = Number(row.pokemon_id);
+    const method = METHODS[row.pokemon_move_method_id];
+    if (id > MAX_SPECIES[maxGen] || !method) continue;
+    const learnset = (result[species[id - 1]] ??= { level: [], machine: [], tutor: [], egg: [] });
+    const name = moveNames[row.move_id];
+    if (method === "level") learnset.level.push([Number(row.level), name]);
+    else if (!learnset[method].includes(name)) learnset[method].push(name);
+  }
+  for (const learnset of Object.values(result)) {
+    learnset.level.sort((a, b) => a[0] - b[0]);
+    for (const m of ["machine", "tutor", "egg"]) learnset[m].sort();
+  }
+  return result;
+}
+
+// ---------- ROM hack changes ----------
+const normalize = (s) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
+
+/** Maps a doc's spelling of a move or ability ("ThunderPunch", "Mud Slap") to PokéAPI's. */
+function makeResolver(names, label, unknown) {
+  const byKey = new Map(names.map((n) => [normalize(n), n]));
+  const aliases = { hijumpkick: "High Jump Kick", vicegrip: "Vise Grip", feintattack: "Feint Attack", faintattack: "Feint Attack" };
+  return (raw) => {
+    const name = raw.trim();
+    const found = byKey.get(normalize(name)) ?? (aliases[normalize(name)] && byKey.get(normalize(aliases[normalize(name)])));
+    if (!found) unknown.add(`${label} "${name}"`);
+    return found ?? name;
+  };
+}
+
+/** Splits Drayano-style docs ("001 - Bulbasaur" + "Section:" blocks) into sections per species. */
+function drayanoSections(text) {
+  const result = {};
+  let current = null, section = null;
+  for (const line of text.split(/\r?\n/)) {
+    const head = line.match(/^(\d{3}) - (.+)$/);
+    if (head) {
+      current = result[Number(head[1])] = {};
+      section = null;
+      continue;
+    }
+    if (!current) continue;
+    const heading = line.match(/^([A-Z][A-Za-z ]+?)((?: \([^)]*\))*):$/);
+    if (heading) {
+      const tags = heading[2];
+      // Forme-specific sections aren't the default form; Classic-only ones aren't the default patch.
+      section = /Forme|Classic/.test(tags) ? null : (current[heading[1]] = []);
+      continue;
+    }
+    if (line.startsWith("=")) section = null;
+    else if (section && line.trim()) section.push(line.trim());
+  }
+  return result;
+}
+
+const newValue = (lines) => lines.find((l) => l.startsWith("New"))?.replace(/^New\s+/, "");
+const stripMarks = (s) => s.replace(/\(!+\)|\[\*\]|\(Complete only\)/g, "").trim();
+
+/** Applies a Renegade Platinum / Redux "Pokémon Changes" doc. */
+function applyDrayanoDoc(dex, learnsets, text, { hiddenThirdSlot, resolveMove, resolveAbility }) {
+  for (const [number, sections] of Object.entries(drayanoSections(text))) {
+    const name = species[number - 1];
+    const entry = dex[name];
+    if (!entry) continue;
+    if (sections.Ability) {
+      const list = newValue(sections.Ability)?.split(" / ").map((a) => a.trim()) ?? [];
+      const result = [];
+      list.forEach((ability, index) => {
+        if (ability === "None" || ability === "-" || result.some(([n]) => n === ability)) return;
+        const resolved = resolveAbility(ability.replace(/\*$/, ""));
+        result.push(hiddenThirdSlot && index === 2 ? [resolved, true] : [resolved]);
+      });
+      if (result.length) entry.abilities = result;
+    }
+    const statLine = sections["Base Stats"] && newValue(sections["Base Stats"]);
+    if (statLine) {
+      const numbers = statLine.match(/\d+/g).map(Number);
+      if (numbers.length >= 6) entry.stats = numbers.slice(0, 6);
+    }
+    const typeLine = sections.Type && newValue(sections.Type);
+    if (typeLine) entry.types = typeLine.split(" / ").map((t) => t.trim().toLowerCase());
+    const catchRate = sections["Catch Rate"] && newValue(sections["Catch Rate"]);
+    if (catchRate) entry.catchRate = Number(catchRate);
+
+    const learnset = (learnsets[name] ??= { level: [], machine: [], tutor: [], egg: [] });
+    if (sections["Level Up"]) {
+      learnset.level = sections["Level Up"]
+        .map((l) => l.match(/^(\d+) - (.+)$/))
+        .filter(Boolean)
+        .map(([, level, move]) => [Number(level), resolveMove(stripMarks(move))]);
+    }
+    for (const line of sections.Moves ?? []) {
+      const tm = line.match(/compatible with [TH]M\d+, ([^.]+)\./);
+      const tutor = line.match(/compatible with (.+?) from the Move Tutor/);
+      if (tm) addOnce(learnset.machine, resolveMove(stripMarks(tm[1])));
+      else if (tutor) addOnce(learnset.tutor, resolveMove(stripMarks(tutor[1])));
+    }
+  }
+}
+
+/** Applies Sacred Gold / Storm Silver's "+ Ability: ..." style doc. */
+function applySgssDoc(dex, learnsets, text, { resolveMove, resolveAbility }) {
+  let name = null;
+  for (const line of text.split(/\r?\n/)) {
+    const head = line.match(/^#(\d{3}) /);
+    if (head) {
+      name = species[Number(head[1]) - 1];
+      continue;
+    }
+    const change = name && line.match(/^\+ ([A-Za-z ]+): (.+)$/);
+    if (!change) continue;
+    const [, kind, value] = change;
+    const entry = dex[name];
+    const learnset = (learnsets[name] ??= { level: [], machine: [], tutor: [], egg: [] });
+    if (kind === "Ability") {
+      // "Hustle {1}" replaces the first ability; without braces it's added as a second one.
+      for (const part of value.split(", ")) {
+        const m = part.match(/^(.+?)(?: \{(\d)\})?$/);
+        const ability = [resolveAbility(m[1])];
+        if (m[2]) entry.abilities[Number(m[2]) - 1] = ability;
+        else if (!entry.abilities.some(([n]) => n === ability[0])) entry.abilities.push(ability);
+      }
+    } else if (kind === "Level Up Moves") {
+      // "Sludge (17)" is added, "Flame Wheel {25}" replaces the move at 25, "Gust [1]" moves Gust to 1.
+      for (const m of value.matchAll(/([^,]+?) ([({[])(\d+)[)}\]]/g)) {
+        const move = resolveMove(m[1].trim());
+        const level = Number(m[3]);
+        if (m[2] === "{") learnset.level = learnset.level.filter(([l]) => l !== level);
+        if (m[2] === "[") learnset.level = learnset.level.filter(([, n]) => n !== move);
+        learnset.level.push([level, move]);
+      }
+      learnset.level.sort((a, b) => a[0] - b[0]);
+    } else if (kind === "Stat Change") {
+      const order = ["HP", "Attack", "Defense", "Special Attack", "Special Defense", "Speed"];
+      for (const m of value.matchAll(/([A-Za-z ]+?) \((\d+)\)/g)) {
+        const index = order.indexOf(m[1].trim());
+        if (index >= 0) entry.stats[index] = Number(m[2]);
+      }
+    } else if (kind === "Type Change") {
+      const after = value.split(">>")[1];
+      if (after) entry.types = after.split("/").map((t) => t.trim().toLowerCase());
+    } else if (kind === "TM") {
+      for (const m of value.matchAll(/[TH]M\d+ \(([^)]+)\)/g)) addOnce(learnset.machine, resolveMove(m[1]));
+    }
+  }
+}
+
+function addOnce(list, value) {
+  if (!list.includes(value)) list.push(value);
+}
+
+/** "Old Move   New Move" tables in the hacks' Move Changes docs. */
+function moveReplacements(text) {
+  const section = text.split(/Move Replacements/)[1]?.split(/\n={5,}/)[1] ?? text.split(/Move Replacements/)[1] ?? "";
+  const pairs = {};
+  for (const line of section.split(/\r?\n/)) {
+    const m = line.match(/^([A-Z][A-Za-z' -]+?)\s{2,}([A-Z][A-Za-z' -]+?)\s*$/);
+    if (m && m[1] !== "Old Move") pairs[m[1]] = m[2];
+  }
+  return pairs;
+}
+
+/** Swaps replaced moves throughout a learnset (e.g. Renegade Platinum's Twister → Hurricane). */
+function replaceMoves(learnsets, pairs) {
+  const swap = (move) => pairs[move] ?? move;
+  for (const learnset of Object.values(learnsets)) {
+    learnset.level = learnset.level.map(([level, move]) => [level, swap(move)]);
+    for (const m of ["machine", "tutor", "egg"]) learnset[m] = [...new Set(learnset[m].map(swap))];
+  }
+}
+
+// ---------- Write ----------
+const DEX_DIR = "src/data/dex/";
+const LEARNSET_DIR = "src/data/learnsets/";
+mkdirSync(DEX_DIR, { recursive: true });
+mkdirSync(LEARNSET_DIR, { recursive: true });
+
+function abilityTexts(dex) {
+  const ids = Object.fromEntries(Object.entries(abilityNames).map(([id, name]) => [name, id]));
+  const used = new Set(Object.values(dex).flatMap((s) => s.abilities.map(([n]) => n)));
+  return Object.fromEntries([...used].sort().map((n) => [n, abilityText[ids[n]] ?? ""]));
+}
+
+/**
+ * Learnsets are the bulk of the data, so moves are stored as indexes into one list:
+ * { moves: ["Tackle", ...], species: { Bulbasaur: { level: [1, 0, 3, 5, ...], machine: [...] } } }
+ * where `level` is flat [level, move, level, move...] pairs. See src/data/dex.ts for the reader.
+ */
+function compactLearnsets(learnsets) {
+  const moveList = [];
+  const indexes = new Map();
+  const index = (move) => {
+    if (!indexes.has(move)) indexes.set(move, moveList.push(move) - 1);
+    return indexes.get(move);
+  };
+  const compact = {};
+  for (const [name, l] of Object.entries(learnsets)) {
+    compact[name] = {
+      level: l.level.flatMap(([level, move]) => [level, index(move)]),
+      machine: l.machine.map(index),
+      tutor: l.tutor.map(index),
+      egg: l.egg.map(index),
+    };
+  }
+  return { moves: moveList, species: compact };
+}
+
+function write(id, { generation, dex, moveTable, learnsets, source }) {
+  writeFileSync(
+    `${DEX_DIR}${id}.json`,
+    JSON.stringify({ source, generation, species: dex, moves: moveTable, abilities: abilityTexts(dex) }) + "\n",
+  );
+  writeFileSync(`${LEARNSET_DIR}${id}.json`, JSON.stringify(compactLearnsets(learnsets)) + "\n");
+  const kb = (s) => Math.round(Buffer.byteLength(JSON.stringify(s)) / 1024);
+  console.log(`${id}: ${Object.keys(dex).length} species, ${Object.keys(moveTable).length} moves, ${kb(dex)} KB dex, ${kb(compactLearnsets(learnsets))} KB learnsets`);
+}
+
+const VANILLA = [
+  "red-blue", "yellow", "gold-silver", "crystal", "ruby-sapphire", "emerald", "firered-leafgreen",
+  "diamond-pearl", "platinum", "heartgold-soulsilver", "black-white", "black-2-white-2",
+];
+for (const id of VANILLA) {
+  const vg = versionGroups[id];
+  const gen = Number(vg.generation_id);
+  write(id, { source: "PokéAPI", generation: gen, dex: speciesAt(gen), moveTable: movesAt(vg), learnsets: learnsetsAt(vg, gen) });
+}
+
+const unknown = new Set();
+const hackDoc = (name) => readFileSync(`data-source/hacks/${name}`, "utf8");
+
+// Renegade Platinum: Platinum, with Ultra Sun/Ultra Moon stats, types (Fairy included) and move
+// values, plus its own changes. Abilities stay Platinum's unless the doc changes them.
+{
+  const vg = versionGroups.platinum;
+  const dex = speciesAt(4);
+  const modern = speciesAt(4, 7);
+  for (const [name, entry] of Object.entries(dex)) Object.assign(entry, { stats: modern[name].stats, types: modern[name].types });
+  const moveTable = movesAt(versionGroups["ultra-sun-ultra-moon"]);
+  const learnsets = learnsetsAt(vg, 4);
+  replaceMoves(learnsets, moveReplacements(hackDoc("renegade-platinum-moves.txt")));
+  applyDrayanoDoc(dex, learnsets, hackDoc("renegade-platinum-pokemon.txt"), {
+    hiddenThirdSlot: false,
+    resolveMove: makeResolver(Object.keys(moveTable), "Renegade Platinum move", unknown),
+    resolveAbility: makeResolver(Object.values(abilityNames), "Renegade Platinum ability", unknown),
+  });
+  write("renegade-platinum", { source: "PokéAPI + Drayano's docs", generation: 4, dex, moveTable, learnsets });
+}
+
+// Sacred Gold / Storm Silver: HeartGold/SoulSilver plus the doc's additions.
+{
+  const vg = versionGroups["heartgold-soulsilver"];
+  const dex = speciesAt(4);
+  const moveTable = movesAt(vg);
+  const learnsets = learnsetsAt(vg, 4);
+  applySgssDoc(dex, learnsets, hackDoc("sgss-pokemon.txt"), {
+    resolveMove: makeResolver(Object.keys(moveTable), "SGSS move", unknown),
+    resolveAbility: makeResolver(Object.values(abilityNames), "SGSS ability", unknown),
+  });
+  write("sacred-gold-storm-silver", { source: "PokéAPI + Drayano's docs", generation: 4, dex, moveTable, learnsets });
+}
+
+// Blaze Black 2 / Volt White 2 Redux (Complete): Sword/Shield stats, types, abilities (with
+// hidden ones) and move values, then the doc's changes. Some replacement moves are from
+// Legends: Arceus, so those move values come from there.
+{
+  const vg = versionGroups["black-2-white-2"];
+  const dex = speciesAt(5, 8);
+  const moveTable = { ...movesAt(versionGroups["legends-arceus"]), ...movesAt(versionGroups["sword-shield"]) };
+  const learnsets = learnsetsAt(vg, 5);
+  replaceMoves(learnsets, moveReplacements(hackDoc("bbvw2-moves.txt")));
+  applyDrayanoDoc(dex, learnsets, hackDoc("bbvw2-pokemon.txt"), {
+    hiddenThirdSlot: true,
+    resolveMove: makeResolver(Object.keys(moveTable), "Redux move", unknown),
+    resolveAbility: makeResolver(Object.values(abilityNames), "Redux ability", unknown),
+  });
+  write("bbvw2-redux", { source: "PokéAPI + Drayano's docs", generation: 5, dex, moveTable, learnsets });
+}
+
+if (unknown.size) console.log(`\nNames not found (kept as written):\n  ${[...unknown].join("\n  ")}`);

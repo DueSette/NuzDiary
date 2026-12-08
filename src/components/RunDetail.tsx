@@ -3,6 +3,7 @@ import { imageFileToDataUrl, loadArt, removeArt, saveArt } from "../art";
 import { loadEncounterData, speciesUpTo, type EncounterData } from "../data/encounterData";
 import { findGame } from "../data/games";
 import { findHack } from "../data/hacks";
+import { aceLevel, loadMilestones, starterType, teamFor, type MilestoneData } from "../data/milestones";
 import { formatDate, runGameLabel, STATUS_LABELS } from "../labels";
 import type { Encounter, Run, RunStatus } from "../types";
 import { Backdrop } from "./Backdrop";
@@ -11,7 +12,9 @@ import { EncounterForm } from "./EncounterForm";
 import { EncounterTable } from "./EncounterTable";
 import { GameBadge } from "./GameBadge";
 import { PageHeader } from "./PageHeader";
+import { PokemonInfoProvider } from "./PokemonInfo";
 import { RunRules } from "./RunRules";
+import { RunMilestones } from "./RunMilestones";
 import { RunStats } from "./RunStats";
 
 interface RunDetailProps {
@@ -36,6 +39,30 @@ export function RunDetail({ run, onChange, onBack }: RunDetailProps) {
   const [encounterData, setEncounterData] = useState<EncounterData | null | "loading">("loading");
   const hack = findHack(run.hackId);
   const datasetId = hack?.id ?? run.gameId;
+
+  // Major battles in story order, for the same game or hack. null when there's no data.
+  const [milestoneData, setMilestoneData] = useState<MilestoneData | null>(null);
+  const milestones = milestoneData?.milestones;
+  useEffect(() => {
+    let cancelled = false;
+    loadMilestones(datasetId)
+      .then((data) => !cancelled && setMilestoneData(data))
+      .catch(() => !cancelled && setMilestoneData(null));
+    return () => {
+      cancelled = true;
+    };
+  }, [datasetId]);
+
+  const defeated = run.defeated ?? [];
+  const starter = starterType(run.encounters);
+  const nextMilestone = milestones?.find((m) => !defeated.includes(m.id));
+  function toggleMilestone(id: string) {
+    const isDefeated = defeated.includes(id);
+    const nowDefeated = isDefeated ? defeated.filter((d) => d !== id) : [...defeated, id];
+    // Badges follow beaten gyms; the run list shows the count without loading milestones.
+    const gyms = milestones?.filter((m) => m.kind === "gym-leader" && nowDefeated.includes(m.id)).length;
+    onChange({ ...run, defeated: nowDefeated, badges: gyms ?? run.badges });
+  }
 
   useEffect(() => {
     let cancelled = false;
@@ -112,6 +139,12 @@ export function RunDetail({ run, onChange, onBack }: RunDetailProps) {
     content = (
       <>
         <RunRules run={run} />
+        <button className="button-primary new-encounter-button" onClick={() => setView("new-encounter")}>
+          + New encounter
+        </button>
+        {milestones && (
+          <RunMilestones milestones={milestones} defeated={defeated} starter={starter} onToggle={toggleMilestone} />
+        )}
         <section>
           <h3 className="section-title">
             Encounters · {run.encounters.length} recorded, {caughtCount} caught
@@ -134,56 +167,59 @@ export function RunDetail({ run, onChange, onBack }: RunDetailProps) {
     ) : view === "new-encounter" ? (
       <PageHeader title="New Encounter" {...backToOverview} />
     ) : (
-      <PageHeader title="Run Overview" backLabel="Runs" onBack={onBack}>
-        <button className="button-primary" onClick={() => setView("new-encounter")}>
-          New encounter
-        </button>
-      </PageHeader>
+      <PageHeader title="Run Overview" backLabel="Runs" onBack={onBack} />
     );
 
   return (
-    <div className="run-detail">
-      <Backdrop game={game} artUrl={artUrl} />
+    // Everything inside can show a Pokémon's Pokédex entry (see PokemonInfo.tsx).
+    <PokemonInfoProvider datasetId={datasetId} trainerStats={milestoneData?.trainerStats ?? null}>
+      <div className="run-detail">
+        <Backdrop game={game} artUrl={artUrl} />
 
-      {pageHeader}
+        {pageHeader}
 
-      <header className="run-detail-header">
-        {game && <GameBadge game={game} />}
-        <div className="run-info">
-          <h2>{run.name}</h2>
-          <p className="run-meta">
-            Pokémon {runGameLabel(run)}
-            {game && ` · ${game.region}`} · started {formatDate(run.startedOn)}
-          </p>
-          <div className="art-controls">
-            {/* A <label> wrapping a hidden file input: clicking the text opens the file picker. */}
-            <label className="button-link">
-              {artUrl ? "Change background" : "Set background image"}
-              <input type="file" accept="image/*" onChange={handleArtPicked} hidden />
-            </label>
-            {artUrl && (
-              <button className="button-link" onClick={handleArtRemoved}>
-                Remove
-              </button>
-            )}
+        <header className="run-detail-header">
+          {game && <GameBadge game={game} />}
+          <div className="run-info">
+            <h2>{run.name}</h2>
+            <p className="run-meta">
+              Pokémon {runGameLabel(run)}
+              {game && ` · ${game.region}`} · started {formatDate(run.startedOn)}
+            </p>
+            <div className="art-controls">
+              {/* A <label> wrapping a hidden file input: clicking the text opens the file picker. */}
+              <label className="button-link">
+                {artUrl ? "Change background" : "Set background image"}
+                <input type="file" accept="image/*" onChange={handleArtPicked} hidden />
+              </label>
+              {artUrl && (
+                <button className="button-link" onClick={handleArtRemoved}>
+                  Remove
+                </button>
+              )}
+            </div>
+            {artError && <p className="warning">{artError}</p>}
           </div>
-          {artError && <p className="warning">{artError}</p>}
-        </div>
-        <label className="field field-status">
-          <span>Status</span>
-          <select value={run.status} onChange={(e) => onChange({ ...run, status: e.target.value as RunStatus })}>
-            {STATUSES.map((status) => (
-              <option key={status} value={status}>
-                {STATUS_LABELS[status]}
-              </option>
-            ))}
-          </select>
-        </label>
-      </header>
+          <label className="field field-status">
+            <span>Status</span>
+            <select value={run.status} onChange={(e) => onChange({ ...run, status: e.target.value as RunStatus })}>
+              {STATUSES.map((status) => (
+                <option key={status} value={status}>
+                  {STATUS_LABELS[status]}
+                </option>
+              ))}
+            </select>
+          </label>
+        </header>
 
-      <RunStats run={run} onBadgesChange={(badges) => onChange({ ...run, badges })} onOpenBox={() => setView("box")} />
+        <RunStats
+          run={run}
+          next={nextMilestone && { name: nextMilestone.name, level: aceLevel(teamFor(nextMilestone, starter)) }}
+          onOpenBox={() => setView("box")}
+        />
 
-      {content}
-    </div>
+        {content}
+      </div>
+    </PokemonInfoProvider>
   );
 }

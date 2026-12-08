@@ -28,8 +28,10 @@ export interface Run {
   rules: string;
   /** The rules chosen when the run was created. Missing on runs made before rule presets existed. */
   ruleset?: Ruleset;
-  /** Gym badges earned so far (0–8). Missing means 0. */
+  /** Gym badges earned so far, kept in step with beaten gym milestones for the run list. Missing means 0. */
   badges?: number;
+  /** Ids of the milestones (major battles) beaten, from src/data/milestones/<game>.json */
+  defeated?: string[];
   /** Encounters in the order they were recorded */
   encounters: Encounter[];
 }
@@ -71,7 +73,6 @@ export interface Encounter {
 export type PokemonStatus = "team" | "box" | "dead";
 
 export const TEAM_SIZE = 6;
-export const BADGE_COUNT = 8;
 
 export interface Death {
   /** Where it died, e.g. "Rustboro Gym" */

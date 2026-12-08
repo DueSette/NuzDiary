@@ -1,7 +1,10 @@
-import { useState, type FormEvent } from "react";
-import { methodLabel, type Area, type AreaEncounter, type EncounterData } from "../data/encounterData";
+import { useState, type CSSProperties, type FormEvent } from "react";
+import { type Area, type AreaEncounter, type EncounterData } from "../data/encounterData";
 import { OUTCOME_LABELS } from "../labels";
 import type { Encounter, EncounterOutcome } from "../types";
+import { methodLook, MethodIcon } from "./MethodIcon";
+import { SpeciesSummary } from "./PokemonInfo";
+import { Sprite } from "./Sprite";
 
 interface EncounterFormProps {
   /** The game's areas and encounters; null when there's no data (then everything is typed by hand). */
@@ -130,8 +133,16 @@ export function EncounterForm({ data, speciesOptions, existing, ownedSpecies, on
       {area && (
         <div className="area-encounters">
           {[...byMethod.entries()].map(([method, encounters]) => (
-            <div key={method} className="area-method">
-              <span className="area-method-label">{methodLabel(method)}</span>
+            // Each method gets its own colour (see MethodIcon.tsx), read by the CSS as --method-color.
+            <div
+              key={method}
+              className="area-method"
+              style={{ "--method-color": methodLook(method, area.name).color } as CSSProperties}
+            >
+              <span className="area-method-label">
+                <MethodIcon method={method} areaName={area.name} />
+                {methodLook(method, area.name).label}
+              </span>
               <div className="area-method-chips">
                 {encounters.map((e) => {
                   const isOwned = owned.has(e.species.toLowerCase());
@@ -144,8 +155,11 @@ export function EncounterForm({ data, speciesOptions, existing, ownedSpecies, on
                       onClick={() => pickSuggestion(e)}
                       title={isOwned ? "You already caught one: possible dupe" : undefined}
                     >
-                      <strong>{e.species}</strong>
-                      <span>{chipDetails(e)}</span>
+                      <Sprite species={e.species} size={36} />
+                      <span className="species-chip-text">
+                        <strong>{e.species}</strong>
+                        <span>{chipDetails(e)}</span>
+                      </span>
                     </button>
                   );
                 })}
@@ -175,6 +189,8 @@ export function EncounterForm({ data, speciesOptions, existing, ownedSpecies, on
           <input type="number" min={1} max={100} value={level} onChange={(e) => setLevel(e.target.value)} />
         </label>
       </div>
+
+      {trimmedSpecies && <SpeciesSummary species={trimmedSpecies} />}
 
       <div className="encounter-form-row">
         <fieldset className="field outcome-picker">

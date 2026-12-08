@@ -2,6 +2,8 @@ import type { CSSProperties } from "react";
 import { TYPE_COLORS, typesOf } from "../data/pokemonTypes";
 import { OUTCOME_LABELS } from "../labels";
 import { pokemonStatus, type Encounter } from "../types";
+import { SpeciesLink } from "./PokemonInfo";
+import { Sprite } from "./Sprite";
 
 interface EncounterTableProps {
   encounters: Encounter[];
@@ -34,8 +36,9 @@ export function EncounterTable({ encounters, onRemove, onAdd }: EncounterTablePr
         return (
           <div key={encounter.id} className={`encounter-row outcome-row-${encounter.outcome}`} style={style}>
             <span className="encounter-location">{encounter.location}</span>
-            <span>
-              {encounter.species}
+            <span className="encounter-species">
+              <Sprite species={encounter.species} size={32} />
+              <SpeciesLink species={encounter.species} />
               {encounter.nickname && <span className="nickname"> “{encounter.nickname}”</span>}
             </span>
             <span>{encounter.level ?? "–"}</span>

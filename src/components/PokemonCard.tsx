@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { pokemonStatus, type Death, type Encounter } from "../types";
 import { DeathForm } from "./DeathForm";
+import { SpeciesLink } from "./PokemonInfo";
+import { Sprite } from "./Sprite";
 
 /** Drag-and-drop data type for a Pokémon's id. */
 export const POKEMON_DRAG_TYPE = "application/x-nuzdiary-pokemon";
@@ -30,8 +32,11 @@ export function PokemonCard({ pokemon, place, partyHasRoom, onToParty, onToBox, 
         event.dataTransfer.effectAllowed = "move";
       }}
     >
+      <Sprite species={pokemon.species} size={56} className="pokemon-card-sprite" />
       <div className="pokemon-name">
-        <strong>{pokemon.nickname ?? pokemon.species}</strong>
+        <SpeciesLink species={pokemon.species}>
+          <strong>{pokemon.nickname ?? pokemon.species}</strong>
+        </SpeciesLink>
         {pokemon.nickname && <span className="pokemon-species">{pokemon.species}</span>}
       </div>
       <p className="pokemon-meta">

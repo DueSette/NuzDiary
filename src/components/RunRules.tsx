@@ -14,9 +14,15 @@ export function RunRules({ run }: RunRulesProps) {
   const preset = ruleset && PRESETS[ruleset.preset];
   const optional = (ruleset?.optional ?? []).map(findOptionalRule).filter((rule) => rule !== undefined);
 
+  const count = (preset?.rules.length ?? 0) + optional.length + (ruleset?.custom.length ?? 0);
+
+  // <details> is the browser's own collapsible section: clicking <summary> opens and closes it.
   return (
-    <section className="run-rules-card">
-      <h3 className="section-title">Rules{preset && ` · ${preset.name}`}</h3>
+    <details className="run-rules-card">
+      <summary>
+        <span className="section-title">Rules{preset && ` · ${preset.name}`}</span>
+        {count > 0 && <span className="rules-count">{count} rules</span>}
+      </summary>
       <div className="rule-chips">
         {preset?.rules.map((rule) => (
           <span key={rule.id} className="rule-chip" title={rule.description}>
@@ -35,6 +41,6 @@ export function RunRules({ run }: RunRulesProps) {
         ))}
       </div>
       {run.rules && <p className="run-rules">{run.rules}</p>}
-    </section>
+    </details>
   );
 }
