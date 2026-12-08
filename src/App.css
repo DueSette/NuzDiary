@@ -301,32 +301,116 @@ textarea {
   white-space: pre-wrap;
 }
 
-.status-pill {
-  font-size: 0.8rem;
-  font-weight: 600;
-  padding: 3px 10px;
+/* ---------- Run status badges (StatusBadge.tsx) ---------- */
+/* Solid, saturated colours so a run's state reads at a glance */
+.status-badge {
+  --status: #2563eb;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px;
   border-radius: 999px;
+  background: var(--status);
+  color: #fff;
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
   white-space: nowrap;
+  box-shadow: 0 2px 10px color-mix(in srgb, var(--status) 45%, transparent);
+}
+
+.status-badge-large {
+  font-size: 0.95rem;
+  padding: 6px 16px;
+  margin-bottom: 6px;
+}
+
+.status-badge-icon {
+  font-size: 1.05em;
+  line-height: 1;
 }
 
 .status-active {
-  background: #dbeafe;
-  color: #1d4ed8;
+  --status: #2563eb;
+}
+
+/* In progress: the dot pulses gently */
+.status-active .status-badge-icon {
+  animation: status-pulse 1.6s ease-in-out infinite;
+}
+
+@keyframes status-pulse {
+  50% {
+    opacity: 0.35;
+  }
 }
 
 .status-won {
-  background: #dcfce7;
-  color: #15803d;
+  --status: #16a34a;
+}
+
+.status-won.status-badge {
+  background: linear-gradient(135deg, #16a34a, #ca8a04);
 }
 
 .status-failed {
-  background: #fee2e2;
-  color: #b91c1c;
+  --status: #dc2626;
 }
 
 .status-abandoned {
-  background: #e5e7eb;
-  color: #4b5563;
+  --status: #6b7280;
+}
+
+/* A stripe in the status colour down the side of each run in the list */
+.run-card {
+  border-left: 6px solid var(--status, var(--border));
+}
+
+.run-card-active {
+  --status: #2563eb;
+}
+
+.run-card-won {
+  --status: #16a34a;
+}
+
+.run-card-failed {
+  --status: #dc2626;
+}
+
+.run-card-abandoned {
+  --status: #6b7280;
+}
+
+/* Finished runs fade back a little, so the ones in progress stand out */
+.run-card-failed .run-info,
+.run-card-abandoned .run-info,
+.run-card-failed .game-badge,
+.run-card-abandoned .game-badge {
+  opacity: 0.7;
+}
+
+/* The run screen's header gets the same stripe */
+.run-detail-header {
+  border-left: 6px solid var(--status, transparent);
+  padding-left: 14px;
+}
+
+.run-header-active {
+  --status: #2563eb;
+}
+
+.run-header-won {
+  --status: #16a34a;
+}
+
+.run-header-failed {
+  --status: #dc2626;
+}
+
+.run-header-abandoned {
+  --status: #6b7280;
 }
 
 /* ---------- Small buttons ---------- */
@@ -520,9 +604,14 @@ textarea {
   mask-image: linear-gradient(to bottom, black 0%, black 40%, transparent 100%);
 }
 
-/* Box art is small (512px), so it's blurred more when stretched across the window */
-.backdrop-cover {
-  filter: blur(6px) saturate(1.2);
+/* The game's mascot, large and faded into the top right, over the version-colour glow */
+.backdrop-mascot {
+  background-repeat: no-repeat;
+  background-size: min(70vh, 60vw);
+  background-position: right -6vw top -4vh;
+  opacity: 0.14;
+  filter: blur(1px) saturate(1.1);
+  mask-image: linear-gradient(to bottom, black 0%, black 35%, transparent 85%);
 }
 
 /* No artwork: soft glows in the game's version color */
@@ -550,7 +639,25 @@ textarea {
   background: var(--border); /* shows as dividers between the blocks */
   border: 1px solid var(--border);
   border-radius: 12px;
-  overflow: hidden;
+  /* Not overflow: hidden, which would clip the companion's picker; round the ends instead */
+}
+
+.run-stats > :first-child {
+  border-radius: 11px 0 0 11px;
+}
+
+.run-stats > :last-child {
+  border-radius: 0 11px 11px 0;
+}
+
+.stat-next {
+  flex: 1;
+  justify-content: center;
+}
+
+.empty-state-small {
+  padding: 14px;
+  font-size: 0.9rem;
 }
 
 .stat-block {
@@ -571,50 +678,6 @@ textarea {
   color: var(--text-muted);
 }
 
-.stat-party {
-  flex: 1;
-  cursor: pointer;
-}
-
-.stat-party:hover .stat-label {
-  color: var(--accent);
-}
-
-.party-mini {
-  display: grid;
-  grid-template-columns: repeat(6, 1fr);
-  gap: 4px;
-}
-
-.party-mini-slot {
-  font-size: 0.75rem;
-  font-weight: 600;
-  padding: 2px 4px 4px;
-  border-radius: 8px;
-  border: 1px dashed var(--border);
-  color: var(--text-muted);
-  text-align: center;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: flex-end;
-  min-height: 56px;
-  min-width: 0;
-}
-
-.party-mini-name {
-  max-width: 100%;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.party-mini-slot.filled {
-  border-style: solid;
-  color: var(--text);
-  background: var(--bg);
-}
-
 .stat-counts {
   display: grid;
   grid-template-columns: auto auto;
@@ -632,120 +695,6 @@ textarea {
 
 .section-header .section-title {
   margin-bottom: 0;
-}
-
-/* ---------- Box screen ---------- */
-.box-view {
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-}
-
-.party-slots {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 10px;
-}
-
-.party-slot {
-  min-height: 92px;
-  border: 2px dashed var(--border);
-  border-radius: 14px;
-  display: flex;
-  align-items: stretch;
-}
-
-.party-slot > .pokemon-card {
-  flex: 1;
-}
-
-.party-slot-empty {
-  margin: auto;
-  color: var(--text-muted);
-  font-size: 0.85rem;
-}
-
-.box-area {
-  border-radius: 14px;
-  padding: 8px;
-  margin: -8px; /* the padding only exists to give the drop highlight some room */
-}
-
-.drop-hover {
-  border-color: var(--accent);
-  background: color-mix(in srgb, var(--accent) 10%, transparent);
-}
-
-.empty-state-small {
-  padding: 14px;
-  font-size: 0.9rem;
-}
-
-.pokemon-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-  align-items: start; /* an open death form shouldn't stretch the other cards */
-  gap: 10px;
-}
-
-/* Sprite on the left, everything else stacked on the right */
-.pokemon-card {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  padding: 10px 12px 10px 6px;
-  display: grid;
-  grid-template-columns: auto 1fr;
-  align-content: start;
-  column-gap: 8px;
-  row-gap: 6px;
-}
-
-.pokemon-card > * {
-  grid-column: 2;
-}
-
-.pokemon-card > .pokemon-card-sprite {
-  grid-column: 1;
-  grid-row: 1 / span 4;
-  align-self: start;
-}
-
-.pokemon-card[draggable="true"] {
-  cursor: grab;
-}
-
-.pokemon-party {
-  border-left: 4px solid var(--accent);
-}
-
-.pokemon-graveyard {
-  opacity: 0.7;
-}
-
-.pokemon-graveyard .pokemon-name strong {
-  text-decoration: line-through;
-}
-
-.pokemon-name {
-  display: flex;
-  align-items: baseline;
-  gap: 6px;
-}
-
-.pokemon-species,
-.pokemon-meta {
-  color: var(--text-muted);
-  font-size: 0.85rem;
-}
-
-.pokemon-meta {
-  margin: 0;
-}
-
-.pokemon-actions {
-  display: flex;
-  gap: 6px;
 }
 
 .button-small {
@@ -1406,32 +1355,88 @@ textarea {
   margin-left: auto;
 }
 
-/* The panel slides over the right side of the window */
-.info-overlay {
+/* ---------- Popups (Modal.tsx) ---------- */
+/* Nearly full screen, over the page, which stays visible (dimmed and blurred) behind it */
+.modal-overlay {
   position: fixed;
   inset: 0;
   z-index: 50;
-  background: rgba(0, 0, 0, 0.35);
+  padding: 3vh 3vw;
   display: flex;
-  justify-content: flex-end;
+  align-items: center;
+  justify-content: center;
+  background: rgba(8, 8, 12, 0.45);
+  backdrop-filter: blur(3px);
+  animation: modal-fade 0.15s ease-out;
 }
 
-.info-panel {
-  width: min(520px, 100%);
+.modal-sheet {
+  width: min(1100px, 100%);
   height: 100%;
-  background: var(--surface);
-  border-left: 1px solid var(--border);
-  box-shadow: -8px 0 24px rgba(0, 0, 0, 0.2);
   display: flex;
   flex-direction: column;
-  animation: info-slide 0.18s ease-out;
+  overflow: hidden;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.35);
+  animation: modal-pop 0.18s ease-out;
 }
 
-@keyframes info-slide {
+.modal-header {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 14px 20px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.modal-header h1 {
+  font-size: 1.25rem;
+  margin: 0;
+}
+
+.modal-close {
+  margin-left: auto;
+}
+
+.modal-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 20px;
+}
+
+/* The page behind doesn't scroll while a popup is open */
+body.modal-open {
+  overflow: hidden;
+}
+
+@keyframes modal-fade {
   from {
-    transform: translateX(40px);
     opacity: 0;
   }
+}
+
+@keyframes modal-pop {
+  from {
+    transform: translateY(12px) scale(0.985);
+    opacity: 0;
+  }
+}
+
+/* The Pokédex entry: a narrower popup, its sections side by side when there's room */
+.modal-sheet.info-panel {
+  width: min(960px, 100%);
+  background: var(--surface);
+}
+
+.info-panel .modal-body {
+  padding: 0;
+}
+
+.info-back {
+  align-self: flex-start;
 }
 
 .info-header {
@@ -1463,11 +1468,18 @@ textarea {
 }
 
 .info-body {
-  overflow-y: auto;
-  padding: 14px 20px 24px;
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
+  padding: 16px 24px 28px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+  align-items: start;
+  gap: 18px 32px;
+}
+
+/* The trainer's build, the learnset and the source note take the full width */
+.info-body > .info-trainer,
+.info-body > .info-section:has(.sub-area-tabs),
+.info-body > .info-note {
+  grid-column: 1 / -1;
 }
 
 .info-section h4 {
@@ -2109,4 +2121,473 @@ textarea {
   border-radius: 4px;
   border: 1px dashed var(--text-muted);
   color: var(--text-muted);
+}
+
+.item-note {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+/* ---------- Companion (Companion.tsx) ---------- */
+.companion-block {
+  position: relative; /* the picker hangs below it */
+  flex: 0 0 220px;
+  align-items: stretch;
+}
+
+/* The room the companion keeps in the stats bar; the floating layer draws it on top */
+.companion-slot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+
+.companion-slot-stage {
+  width: 140px;
+  height: 104px;
+}
+
+/* Fixed over the whole window, above popups (.modal-overlay is 50). Companion.tsx moves it
+   with a transform every frame. */
+.companion-float {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 60;
+  width: 140px;
+  height: 104px;
+  pointer-events: none; /* only the companion itself takes clicks, not its empty box */
+}
+
+.companion-float > * {
+  pointer-events: auto;
+}
+
+.companion {
+  display: block;
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+
+/* In the corner: a bit smaller, so it covers less of the page */
+.companion-float-corner .companion-stage {
+  transform: scale(0.8);
+  transform-origin: bottom right;
+}
+
+/* ...and a little round spot of its own, so it stands out over the page */
+.companion-float-corner .companion-stage::before {
+  content: "";
+  position: absolute;
+  inset: 8px 18px -4px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--surface) 92%, transparent) 60%, transparent);
+  z-index: -1;
+}
+
+/* Peeking over a popup: leaning in from the bottom edge, curious */
+.companion-float-peek .companion-stage {
+  transform: rotate(-12deg);
+  transform-origin: bottom center;
+  transition: transform 0.4s ease;
+}
+
+.companion-float-peek .companion-shadow {
+  display: none;
+}
+
+.companion-float-peek .companion-idle {
+  animation: companion-peek 3.2s ease-in-out infinite;
+}
+
+@keyframes companion-peek {
+  0%, 100% { transform: translateY(0); }
+  40% { transform: translateY(-10px); }
+  55% { transform: translateY(-8px) rotate(3deg); }
+}
+
+/* The picker opens above the companion when it's in the corner */
+.companion-float .companion-picker {
+  top: auto;
+  left: auto;
+  right: 8px;
+  bottom: calc(100% + 6px);
+}
+
+.companion-stage {
+  position: relative;
+  width: 140px;
+  height: 104px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.companion-shadow {
+  position: absolute;
+  bottom: 4px;
+  left: 50%;
+  width: 64px;
+  height: 12px;
+  margin-left: -32px;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.28);
+  animation: companion-shadow 2.4s ease-in-out infinite;
+}
+
+.companion-follow,
+.companion-face,
+.companion-react,
+.companion-idle {
+  display: flex;
+  justify-content: center;
+  will-change: transform;
+}
+
+.companion-face {
+  transition: transform 0.25s ease;
+}
+
+/* Sprites face left: turn round to look at a mouse on the right */
+.companion-face.facing-right {
+  transform: scaleX(-1);
+}
+
+.companion-idle {
+  animation: companion-bob 2.4s ease-in-out infinite;
+  transform-origin: bottom center;
+}
+
+.companion-sprite,
+.companion-evolution .sprite {
+  image-rendering: pixelated;
+  filter: drop-shadow(0 2px 0 rgba(0, 0, 0, 0.15));
+}
+
+.companion:hover .companion-sprite {
+  filter: drop-shadow(0 0 8px color-mix(in srgb, var(--accent) 60%, transparent));
+}
+
+.companion-name {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  max-width: 200px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.companion-name strong {
+  color: var(--text);
+}
+
+.companion-empty {
+  margin-bottom: 14px;
+  animation: companion-wobble 2.2s ease-in-out infinite;
+  transform-origin: bottom center;
+}
+
+@keyframes companion-bob {
+  0%, 100% { transform: translateY(0) scaleY(1); }
+  50% { transform: translateY(-4px) scaleY(1.02); }
+}
+
+@keyframes companion-shadow {
+  0%, 100% { transform: scaleX(1); opacity: 1; }
+  50% { transform: scaleX(0.85); opacity: 0.7; }
+}
+
+@keyframes companion-wobble {
+  0%, 60%, 100% { transform: rotate(0); }
+  70% { transform: rotate(-14deg); }
+  80% { transform: rotate(12deg); }
+  90% { transform: rotate(-6deg); }
+}
+
+/* ----- One-off reactions ----- */
+.companion-react-hop { animation: companion-hop 0.55s ease-out; }
+.companion-react-cheer { animation: companion-cheer 1s ease-out; }
+.companion-react-spin { animation: companion-spin 0.8s ease-in-out; }
+.companion-react-wiggle { animation: companion-wiggle 0.7s ease-in-out; transform-origin: bottom center; }
+.companion-react-sad { animation: companion-sad 2s ease-in-out; transform-origin: bottom center; }
+
+@keyframes companion-hop {
+  0% { transform: translateY(0) scale(1.08, 0.92); }
+  35% { transform: translateY(-22px) scale(0.95, 1.06); }
+  70% { transform: translateY(0) scale(1.06, 0.94); }
+  100% { transform: translateY(0) scale(1); }
+}
+
+@keyframes companion-cheer {
+  0%, 50%, 100% { transform: translateY(0); }
+  20% { transform: translateY(-20px); }
+  70% { transform: translateY(-14px); }
+}
+
+@keyframes companion-spin {
+  0% { transform: rotateY(0) translateY(0); }
+  50% { transform: rotateY(360deg) translateY(-16px); }
+  100% { transform: rotateY(720deg) translateY(0); }
+}
+
+@keyframes companion-wiggle {
+  0%, 100% { transform: rotate(0); }
+  25% { transform: rotate(-10deg); }
+  50% { transform: rotate(9deg); }
+  75% { transform: rotate(-5deg); }
+}
+
+@keyframes companion-sad {
+  0%, 100% { transform: scale(1); filter: none; }
+  20%, 80% { transform: scale(1.04, 0.88) translateY(3px); filter: saturate(0.4) brightness(0.85); }
+}
+
+/* ----- Moods ----- */
+/* Fainted: lying on its side, greyed out */
+.companion-stage.fainted .companion-idle {
+  animation: none;
+  transform-origin: center;
+  transform: rotate(-90deg);
+  filter: grayscale(1) opacity(0.6);
+}
+
+.companion-stage.fainted .companion-shadow {
+  animation: none;
+  width: 90px;
+  margin-left: -45px;
+}
+
+/* The run is over (lost or abandoned): asleep */
+.companion-stage.sleepy .companion-idle {
+  animation: companion-sleep 3.6s ease-in-out infinite;
+  filter: saturate(0.6);
+}
+
+@keyframes companion-sleep {
+  0%, 100% { transform: scale(1, 0.94) translateY(3px); }
+  50% { transform: scale(1, 0.98) translateY(1px); }
+}
+
+.companion-zzz {
+  position: absolute;
+  top: 4px;
+  right: 10px;
+  font-weight: 700;
+  color: var(--text-muted);
+  animation: companion-zzz 2.4s ease-in-out infinite;
+}
+
+@keyframes companion-zzz {
+  0% { opacity: 0; transform: translate(0, 8px); }
+  50% { opacity: 1; }
+  100% { opacity: 0; transform: translate(8px, -10px); }
+}
+
+/* Won: a proud golden glow */
+.companion-stage.proud .companion-sprite {
+  filter: drop-shadow(0 0 10px rgba(250, 204, 21, 0.7));
+}
+
+/* ----- Evolution: old and new forms flicker as white silhouettes, faster and faster ----- */
+.companion-react-evolving .companion-idle {
+  animation: none;
+}
+
+.companion-evolution {
+  position: relative;
+  display: inline-block;
+  width: 96px;
+  height: 96px;
+  animation: evo-glow 2.4s ease-in forwards;
+}
+
+.companion-evolution .sprite {
+  position: absolute;
+  inset: 0;
+  filter: brightness(0) invert(1) drop-shadow(0 0 6px #fff);
+}
+
+.companion-evolution .evo-old {
+  animation: evo-old 2.4s linear forwards;
+}
+
+.companion-evolution .evo-new {
+  animation: evo-new 2.4s linear forwards;
+}
+
+@keyframes evo-glow {
+  0% { transform: scale(1); }
+  85% { transform: scale(1.15); }
+  100% { transform: scale(1.25); }
+}
+
+/* Opacity steps: long swaps at first, then quicker and quicker */
+@keyframes evo-old {
+  0%, 18% { opacity: 1; } 19%, 30% { opacity: 0; }
+  31%, 42% { opacity: 1; } 43%, 50% { opacity: 0; }
+  51%, 58% { opacity: 1; } 59%, 64% { opacity: 0; }
+  65%, 69% { opacity: 1; } 70%, 73% { opacity: 0; }
+  74%, 77% { opacity: 1; } 78%, 80% { opacity: 0; }
+  81%, 83% { opacity: 1; } 84%, 100% { opacity: 0; }
+}
+
+@keyframes evo-new {
+  0%, 18% { opacity: 0; } 19%, 30% { opacity: 1; }
+  31%, 42% { opacity: 0; } 43%, 50% { opacity: 1; }
+  51%, 58% { opacity: 0; } 59%, 64% { opacity: 1; }
+  65%, 69% { opacity: 0; } 70%, 73% { opacity: 1; }
+  74%, 77% { opacity: 0; } 78%, 80% { opacity: 1; }
+  81%, 83% { opacity: 0; } 84%, 100% { opacity: 1; }
+}
+
+/* ----- Particles: each flies out along its own --dx/--dy and fades ----- */
+.particles {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  pointer-events: none;
+}
+
+.particle {
+  position: absolute;
+  left: 0;
+  top: 0;
+  font-size: var(--size);
+  line-height: 1;
+  transform: translate(-50%, -50%);
+  text-shadow: 0 0 6px currentColor;
+  animation: particle-fly 1.3s cubic-bezier(0.2, 0.7, 0.3, 1) var(--delay) forwards;
+  opacity: 0;
+}
+
+@keyframes particle-fly {
+  0% { opacity: 1; transform: translate(-50%, -50%) scale(0.4) rotate(0); }
+  70% { opacity: 1; }
+  100% { opacity: 0; transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(1) rotate(var(--rot)); }
+}
+
+.particles-sweat .particle {
+  text-shadow: none;
+  animation-duration: 1.6s;
+}
+
+/* ----- The picker under the companion ----- */
+.companion-picker {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 30;
+  width: min(440px, 90vw);
+  max-height: 70vh;
+  overflow-y: auto;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.35);
+  animation: modal-pop 0.15s ease-out;
+}
+
+.picker-current {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.picker-current > div:nth-child(2) {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.picker-meta {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.picker-actions {
+  display: flex;
+  gap: 6px;
+}
+
+.picker-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.picker-mon {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 4px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--text);
+  font-size: 0.75rem;
+  cursor: pointer;
+  min-width: 0;
+}
+
+.picker-mon > span:last-child {
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.picker-mon:hover,
+.picker-mon.current {
+  border-color: var(--accent);
+}
+
+.picker-mon.current {
+  background: color-mix(in srgb, var(--accent) 14%, var(--bg));
+}
+
+.picker-mon.fallen {
+  cursor: default;
+  opacity: 0.5;
+  filter: grayscale(1);
+}
+
+/* ----- Evolve / Died panels under an encounter log row ----- */
+.encounter-outcome {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+
+.encounter-panel {
+  margin: 4px 0 8px 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .companion-idle,
+  .companion-shadow,
+  .companion-empty,
+  .companion-zzz {
+    animation: none;
+  }
 }

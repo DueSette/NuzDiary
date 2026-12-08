@@ -8,16 +8,18 @@ import { aceLevel, loadMilestones, milestoneName, milestoneSprites, starterType,
 import { formatDate, runGameLabel, STATUS_LABELS } from "../labels";
 import type { Encounter, Run, RunStatus } from "../types";
 import { Backdrop } from "./Backdrop";
-import { BoxView } from "./BoxView";
 import { EncounterForm } from "./EncounterForm";
 import { EncounterTable } from "./EncounterTable";
 import { GameBadge } from "./GameBadge";
+import { Modal } from "./Modal";
 import { PageHeader } from "./PageHeader";
+import { evolve, recordDeath, revive } from "../party";
 import { PokemonInfoProvider } from "./PokemonInfo";
 import { RunRules } from "./RunRules";
 import { Roadmap } from "./Roadmap";
 import { RunMilestones } from "./RunMilestones";
 import { RunStats } from "./RunStats";
+import { StatusBadge } from "./StatusBadge";
 
 interface RunDetailProps {
   run: Run;
@@ -29,7 +31,7 @@ interface RunDetailProps {
 const STATUSES: RunStatus[] = ["active", "won", "failed", "abandoned"];
 
 /** Which part of the run screen is showing. */
-type View = "overview" | "new-encounter" | "box";
+type View = "overview" | "new-encounter";
 
 /** The screen for a single run: progress at the top, then encounters, the encounter form or the box. */
 export function RunDetail({ run, onChange, onBack }: RunDetailProps) {
@@ -45,6 +47,7 @@ export function RunDetail({ run, onChange, onBack }: RunDetailProps) {
   // Ruby/Sapphire/Emerald: who you play as decides who your rival is.
   const characters = charactersFor(run.gameId);
   const datasetId = hack?.id ?? run.gameId;
+  const generation = hack?.generation ?? game?.generation;
 
   // Major battles in story order, for the same game or hack. null when there's no data.
   const [milestoneData, setMilestoneData] = useState<MilestoneData | null>(null);
@@ -127,16 +130,16 @@ export function RunDetail({ run, onChange, onBack }: RunDetailProps) {
     setView("overview");
   }
 
-  let content;
-  if (view === "box") {
-    content = <BoxView encounters={run.encounters} onChange={setEncounters} />;
-  } else if (view === "new-encounter") {
-    content = (
-      <section>
+  // New Encounter opens as a popup over the overview, which stays behind it.
+  const backToOverview = { backLabel: "Run Overview", onClose: () => setView("overview") };
+  let popup = null;
+  if (view === "new-encounter") {
+    popup = (
+      <Modal title="New Encounter" {...backToOverview}>
         {encounterData === "loading" ? null : (
           <EncounterForm
             data={encounterData}
-            speciesOptions={speciesUpTo(hack?.generation ?? game?.generation)}
+            speciesOptions={speciesUpTo(generation)}
             existing={run.encounters}
             ownedSpecies={run.encounters.filter((e) => e.outcome === "caught").map((e) => e.species)}
             onAdd={addEncounter}
@@ -144,64 +147,57 @@ export function RunDetail({ run, onChange, onBack }: RunDetailProps) {
             initialAreaId={logAreaId}
           />
         )}
-      </section>
-    );
-  } else {
-    const caughtCount = run.encounters.filter((e) => e.outcome === "caught").length;
-    content = (
-      <>
-        <RunRules run={run} />
-        <button className="button-primary new-encounter-button" onClick={() => logEncounter()}>
-          + New encounter
-        </button>
-        {encounterData && encounterData !== "loading" ? (
-          // The game in story order: areas with their encounters, and the battles between them.
-          <Roadmap
-            datasetId={datasetId}
-            areas={encounterData.areas}
-            milestones={milestones ?? []}
-            defeated={defeated}
-            encounters={run.encounters}
-            starter={starter}
-            playingAs={run.playingAs}
-            onToggleMilestone={toggleMilestone}
-            onLogEncounter={logEncounter}
-          />
-        ) : (
-          milestones && (
-            <RunMilestones
-              milestones={milestones}
-              defeated={defeated}
-              starter={starter}
-              playingAs={run.playingAs}
-              onToggle={toggleMilestone}
-            />
-          )
-        )}
-        <details className="encounter-log">
-          <summary className="section-title">
-            Encounter log · {run.encounters.length} recorded, {caughtCount} caught
-          </summary>
-          <EncounterTable
-            encounters={run.encounters}
-            onRemove={(id) => setEncounters(run.encounters.filter((e) => e.id !== id))}
-            onAdd={() => logEncounter()}
-          />
-        </details>
-      </>
+      </Modal>
     );
   }
 
-  // Each view is its own page, with its own name and a way back.
-  const backToOverview = { backLabel: "Run Overview", onBack: () => setView("overview") };
-  const pageHeader =
-    view === "box" ? (
-      <PageHeader title="Box" {...backToOverview} />
-    ) : view === "new-encounter" ? (
-      <PageHeader title="New Encounter" {...backToOverview} />
-    ) : (
-      <PageHeader title="Run Overview" backLabel="Runs" onBack={onBack} />
-    );
+  const caughtCount = run.encounters.filter((e) => e.outcome === "caught").length;
+  const content = (
+    <>
+      <RunRules run={run} />
+      <button className="button-primary new-encounter-button" onClick={() => logEncounter()}>
+        + New encounter
+      </button>
+      {encounterData && encounterData !== "loading" ? (
+        // The game in story order: areas with their encounters, and the battles between them.
+        <Roadmap
+          datasetId={datasetId}
+          areas={encounterData.areas}
+          milestones={milestones ?? []}
+          defeated={defeated}
+          encounters={run.encounters}
+          starter={starter}
+          playingAs={run.playingAs}
+          onToggleMilestone={toggleMilestone}
+          onLogEncounter={logEncounter}
+        />
+      ) : (
+        milestones && (
+          <RunMilestones
+            milestones={milestones}
+            defeated={defeated}
+            starter={starter}
+            playingAs={run.playingAs}
+            onToggle={toggleMilestone}
+          />
+        )
+      )}
+      <details className="encounter-log">
+        <summary className="section-title">
+          Encounter log · {run.encounters.length} recorded, {caughtCount} caught
+        </summary>
+        <EncounterTable
+          encounters={run.encounters}
+          onRemove={(id) => setEncounters(run.encounters.filter((e) => e.id !== id))}
+          generation={generation}
+          onEvolve={(id, species) => setEncounters(evolve(run.encounters, id, species))}
+          onDie={(id, death) => setEncounters(recordDeath(run.encounters, id, death))}
+          onRevive={(id) => setEncounters(revive(run.encounters, id))}
+          onAdd={() => logEncounter()}
+        />
+      </details>
+    </>
+  );
 
   return (
     // Everything inside can show a Pokémon's Pokédex entry (see PokemonInfo.tsx).
@@ -209,11 +205,12 @@ export function RunDetail({ run, onChange, onBack }: RunDetailProps) {
       <div className="run-detail">
         <Backdrop game={game} artUrl={artUrl} />
 
-        {pageHeader}
+        <PageHeader title="Run Overview" backLabel="Runs" onBack={onBack} />
 
-        <header className="run-detail-header">
+        <header className={`run-detail-header run-header-${run.status}`}>
           {game && <GameBadge game={game} hack={hack} />}
           <div className="run-info">
+            <StatusBadge status={run.status} size="large" />
             <h2>{run.name}</h2>
             <p className="run-meta">
               Pokémon {runGameLabel(run)}
@@ -234,7 +231,7 @@ export function RunDetail({ run, onChange, onBack }: RunDetailProps) {
             {artError && <p className="warning">{artError}</p>}
           </div>
           <label className="field field-status">
-            <span>Status</span>
+            <span>Change status</span>
             <select value={run.status} onChange={(e) => onChange({ ...run, status: e.target.value as RunStatus })}>
               {STATUSES.map((status) => (
                 <option key={status} value={status}>
@@ -270,10 +267,15 @@ export function RunDetail({ run, onChange, onBack }: RunDetailProps) {
               sprites: milestoneSprites(nextMilestone, run.playingAs),
             }
           }
-          onOpenBox={() => setView("box")}
+          generation={generation}
+          onChooseCompanion={(id) => onChange({ ...run, companionId: id })}
+          onEvolve={(id, species) => setEncounters(evolve(run.encounters, id, species))}
+          onDie={(id, death) => setEncounters(recordDeath(run.encounters, id, death))}
+          onRevive={(id) => setEncounters(revive(run.encounters, id))}
         />
 
         {content}
+        {popup}
       </div>
     </PokemonInfoProvider>
   );

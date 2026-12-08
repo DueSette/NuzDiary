@@ -1,19 +1,30 @@
-import type { CSSProperties } from "react";
+import { useState, type CSSProperties } from "react";
+import { evolutionsOf } from "../data/evolutions";
 import { TYPE_COLORS, typesOf } from "../data/pokemonTypes";
 import { OUTCOME_LABELS } from "../labels";
-import { pokemonStatus, type Encounter } from "../types";
+import { pokemonStatus, type Death, type Encounter } from "../types";
+import { DeathForm } from "./DeathForm";
 import { SpeciesLink } from "./PokemonInfo";
 import { Sprite } from "./Sprite";
 
 interface EncounterTableProps {
   encounters: Encounter[];
   onRemove: (encounterId: string) => void;
+  /** The game's generation, so Evolve only offers species that exist there */
+  generation?: number;
+  onEvolve: (encounterId: string, species: string) => void;
+  onDie: (encounterId: string, death: Death) => void;
+  onRevive: (encounterId: string) => void;
   /** Opens the New Encounter page, from the "+" row at the end of the list. */
   onAdd: () => void;
 }
 
 /** Lists a run's encounters, one row per area, each tinted with its Pokémon's type colours. */
-export function EncounterTable({ encounters, onRemove, onAdd }: EncounterTableProps) {
+export function EncounterTable({ encounters, onRemove, onAdd, generation, onEvolve, onDie, onRevive }: EncounterTableProps) {
+  // The row whose Evolve or Died panel is open, if any.
+  const [editing, setEditing] = useState<{ id: string; mode: "evolve" | "die" } | null>(null);
+  const toggle = (id: string, mode: "evolve" | "die") =>
+    setEditing(editing?.id === id && editing.mode === mode ? null : { id, mode });
   return (
     <div className="encounter-list">
       {encounters.length > 0 && (
@@ -33,27 +44,87 @@ export function EncounterTable({ encounters, onRemove, onAdd }: EncounterTablePr
           "--type-2": TYPE_COLORS[secondary ?? primary] ?? "transparent",
         } as CSSProperties;
         const isDead = encounter.outcome === "caught" && pokemonStatus(encounter) === "dead";
+        const isAlive = encounter.outcome === "caught" && !isDead;
+        const evolutions = isAlive ? evolutionsOf(encounter.species, generation) : [];
+        const open = editing?.id === encounter.id ? editing.mode : null;
         return (
-          <div key={encounter.id} className={`encounter-row outcome-row-${encounter.outcome}`} style={style}>
-            <span className="encounter-location">{encounter.location}</span>
-            <span className="encounter-species">
-              <Sprite species={encounter.species} size={32} />
-              <SpeciesLink species={encounter.species} />
-              {encounter.nickname && <span className="nickname"> “{encounter.nickname}”</span>}
-            </span>
-            <span>{encounter.level ?? "–"}</span>
-            <span>
-              <span className={`outcome-pill outcome-${encounter.outcome}`}>{OUTCOME_LABELS[encounter.outcome]}</span>
-              {isDead && <span className="outcome-pill outcome-dead">Dead</span>}
-            </span>
-            <button
-              className="button-icon"
-              onClick={() => onRemove(encounter.id)}
-              title="Remove encounter"
-              aria-label={`Remove encounter on ${encounter.location}`}
-            >
-              ✕
-            </button>
+          <div key={encounter.id} className="encounter-entry">
+            <div className={`encounter-row outcome-row-${encounter.outcome}`} style={style}>
+              <span className="encounter-location">{encounter.location}</span>
+              <span className="encounter-species">
+                <Sprite species={encounter.species} size={32} />
+                <SpeciesLink species={encounter.species} />
+                {encounter.nickname && <span className="nickname"> “{encounter.nickname}”</span>}
+              </span>
+              <span>{encounter.level ?? "–"}</span>
+              <span className="encounter-outcome">
+                <span className={`outcome-pill outcome-${encounter.outcome}`}>{OUTCOME_LABELS[encounter.outcome]}</span>
+                {isDead && <span className="outcome-pill outcome-dead">Dead</span>}
+                {evolutions.length > 0 && (
+                  <button
+                    className="button-small"
+                    onClick={() => toggle(encounter.id, "evolve")}
+                    aria-expanded={open === "evolve"}
+                  >
+                    Evolve
+                  </button>
+                )}
+                {isAlive && (
+                  <button
+                    className="button-small button-small-danger"
+                    onClick={() => toggle(encounter.id, "die")}
+                    aria-expanded={open === "die"}
+                  >
+                    Died
+                  </button>
+                )}
+                {isDead && (
+                  <button className="button-small" onClick={() => onRevive(encounter.id)} title="Undo: it didn't die">
+                    Undo
+                  </button>
+                )}
+              </span>
+              <button
+                className="button-icon"
+                onClick={() => onRemove(encounter.id)}
+                title="Remove encounter"
+                aria-label={`Remove encounter on ${encounter.location}`}
+              >
+                ✕
+              </button>
+            </div>
+            {open === "evolve" && (
+              <div className="encounter-panel">
+                <span className="stat-label">{encounter.nickname ?? encounter.species} evolved into</span>
+                <div className="picker-grid">
+                  {evolutions.map((species) => (
+                    <button
+                      key={species}
+                      className="picker-mon"
+                      onClick={() => {
+                        onEvolve(encounter.id, species);
+                        setEditing(null);
+                      }}
+                    >
+                      <Sprite species={species} size={40} />
+                      <span>{species}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+            {open === "die" && (
+              <div className="encounter-panel">
+                <DeathForm
+                  defaultLevel={encounter.level}
+                  onConfirm={(death) => {
+                    onDie(encounter.id, death);
+                    setEditing(null);
+                  }}
+                  onCancel={() => setEditing(null)}
+                />
+              </div>
+            )}
           </div>
         );
       })}

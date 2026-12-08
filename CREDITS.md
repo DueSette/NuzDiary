@@ -6,7 +6,7 @@ The raw downloads live in `data-source/` (not committed); the generated files ar
 ## PokéAPI
 
 Encounter tables, locations, species names and types, and the Pokédex (base stats, abilities,
-catch rates, moves and learnsets in `src/data/dex/` and `src/data/learnsets/`): [PokéAPI](https://github.com/PokeAPI/pokeapi)
+catch rates, moves and learnsets in `src/data/dex/` and `src/data/learnsets/`, evolutions in `src/data/evolutions.json`): [PokéAPI](https://github.com/PokeAPI/pokeapi)
 (`data/v2/csv`), BSD 3-Clause License, Copyright (c) 2013–2023 Paul Hallett and PokéAPI contributors.
 
 ## Sprites
@@ -29,6 +29,12 @@ Creatures Inc. and the fan artists who made Showdown's versions.
 Game covers are not part of NuzDiary either. The app downloads each one from
 [libretro-thumbnails](https://github.com/libretro-thumbnails) the first time it's shown and caches
 it in the app's data folder. The covers belong to Nintendo, Game Freak and Creatures Inc.
+
+## Background artwork
+
+The run screen's background shows each game's mascot as Ken Sugimori's official artwork, downloaded
+from [PokéAPI's sprite repository](https://github.com/PokeAPI/sprites) the first time it's shown and
+cached like the covers. The artwork belongs to Nintendo, Game Freak and Creatures Inc.
 
 ## nuzlocke.app
 
@@ -77,7 +83,8 @@ pokeruby, pokeemerald, pokefirered, pokediamond, pokeplatinum, pokeheartgold), b
 The trainers and items in each roadmap area (Red/Blue, Yellow, Gold/Silver, Crystal, Ruby/Sapphire,
 Emerald, FireRed/LeafGreen, Platinum, HeartGold/SoulSilver) are read from the same projects' map
 event files (plus pokered and pokeyellow) by `scripts/build-area-details.mjs`. Only the resulting
-lists are stored in `src/data/area-details/`.
+lists are stored in `src/data/area-details/`. For the ROM hacks, trainers and items by area come
+from Drayano's documentation (below).
 
 ## Drayano's ROM hack documentation
 

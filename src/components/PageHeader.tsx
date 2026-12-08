@@ -36,9 +36,12 @@ export function PageHeader({ title, backLabel, onBack, children }: PageHeaderPro
  * the "core:window:allow-set-title" permission in src-tauri/capabilities/default.json.
  */
 function usePageTitle(title: string) {
-  useEffect(() => {
-    const full = `${title} · NuzDiary`;
-    document.title = full;
-    if (isTauri()) getCurrentWindow().setTitle(full).catch(() => {});
-  }, [title]);
+  useEffect(() => setPageTitle(title), [title]);
+}
+
+/** Sets the browser tab's and the native window's title to a page's name. */
+export function setPageTitle(title: string) {
+  const full = `${title} · NuzDiary`;
+  document.title = full;
+  if (isTauri()) getCurrentWindow().setTitle(full).catch(() => {});
 }

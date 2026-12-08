@@ -1,35 +1,38 @@
-import { caughtPokemon, deadPokemon, partySlots } from "../party";
-import type { Run } from "../types";
-import { Sprite } from "./Sprite";
+import { alivePokemon, caughtPokemon, companionOf, deadPokemon } from "../party";
+import type { Death, Run } from "../types";
+import { Companion } from "./Companion";
 import { TrainerSprite } from "./TrainerSprite";
 
 interface RunStatsProps {
   run: Run;
   /** The next unbeaten milestone and its strongest Pokémon's level. */
   next?: { name: string; level: number; sprites: string[] };
-  /** Opens the box screen, where the party is managed. */
-  onOpenBox: () => void;
+  /** The game's generation, for the evolutions the companion can pick */
+  generation?: number;
+  onChooseCompanion: (pokemonId: string) => void;
+  onEvolve: (pokemonId: string, species: string) => void;
+  onDie: (pokemonId: string, death: Death) => void;
+  onRevive: (pokemonId: string) => void;
 }
 
-/** The player's current progress: party, next battle and catch/death counts. */
-export function RunStats({ run, next, onOpenBox }: RunStatsProps) {
-  const slots = partySlots(run.encounters);
-  const caught = caughtPokemon(run.encounters).length;
+/** The player's current progress: their companion, the next battle and catch/death counts. */
+export function RunStats({ run, next, generation, onChooseCompanion, onEvolve, onDie, onRevive }: RunStatsProps) {
+  const caught = caughtPokemon(run.encounters);
   const dead = deadPokemon(run.encounters).length;
 
   return (
     <div className="run-stats">
-      <button className="stat-block stat-party" onClick={onOpenBox} title="Open the box to manage your party">
-        <span className="stat-label">Party · open box →</span>
-        <div className="party-mini">
-          {slots.map((pokemon, index) => (
-            <span key={index} className={`party-mini-slot ${pokemon ? "filled" : ""}`}>
-              {pokemon && <Sprite species={pokemon.species} size={36} />}
-              <span className="party-mini-name">{pokemon ? (pokemon.nickname ?? pokemon.species) : "—"}</span>
-            </span>
-          ))}
-        </div>
-      </button>
+      <Companion
+        companion={companionOf(run.encounters, run.companionId)}
+        caught={caught}
+        generation={generation}
+        status={run.status}
+        progress={{ caught: caught.length, defeated: run.defeated?.length ?? 0, dead }}
+        onChoose={onChooseCompanion}
+        onEvolve={onEvolve}
+        onDie={onDie}
+        onRevive={onRevive}
+      />
 
       {next && (
         <div className="stat-block stat-next" title="The highest level on their team">
@@ -43,8 +46,10 @@ export function RunStats({ run, next, onOpenBox }: RunStatsProps) {
       )}
 
       <div className="stat-block stat-counts">
+        <span className="stat-label">Alive</span>
+        <strong>{alivePokemon(run.encounters).length}</strong>
         <span className="stat-label">Caught</span>
-        <strong>{caught}</strong>
+        <strong>{caught.length}</strong>
         <span className="stat-label">Dead</span>
         <strong>{dead}</strong>
       </div>

@@ -40,6 +40,12 @@ const HACK_DOCS = {
   "bbvw2-pokemon.txt": ["bbvw2-redux-wiki", "Pokemon Changes.txt"],
   "bbvw2-moves.txt": ["bbvw2-redux-wiki", "Move Changes.txt"],
   "bbvw2-types.txt": ["bbvw2-redux-wiki", "Type Changes.txt"],
+  // Trainers and items by area (for build-area-details.mjs)
+  "sgss-trainers.txt": ["sgss-wiki", "Trainer Pokemon.txt"],
+  "bbvw2-trainers.txt": ["bbvw2-redux-wiki", "Trainer Changes.txt"],
+  "renegade-platinum-items.txt": ["renegade-platinum-wiki", "Item Changes.txt"],
+  "sgss-items.txt": ["sgss-wiki", "Item Locations.txt"],
+  "bbvw2-items.txt": ["bbvw2-redux-wiki", "Item Changes.txt"],
 };
 mkdirSync("data-source/hacks", { recursive: true });
 for (const [file, [repo, doc]] of Object.entries(HACK_DOCS)) {

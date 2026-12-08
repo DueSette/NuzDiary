@@ -18,6 +18,7 @@ import {
 } from "../data/dex";
 import type { TeamMember } from "../data/milestones";
 import { TYPE_COLORS } from "../data/pokemonTypes";
+import { Modal } from "./Modal";
 import { Sprite } from "./Sprite";
 import { ItemLabel } from "./ItemIcon";
 
@@ -326,28 +327,23 @@ function PokemonInfoPanel({ dex, datasetId, target, trainerStats, onClose }: Pan
     };
   }, [datasetId, name]);
 
-  // Escape closes the panel.
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => event.key === "Escape" && onClose();
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
-
   if (!entry) return null;
   const chances = catchChances(entry.catchRate);
   const percent = (p: number) => `${p >= 0.995 ? 100 : (p * 100).toFixed(1)}%`;
 
   return (
-    <div className="info-overlay" onClick={onClose}>
-      <aside
-        className="info-panel"
-        role="dialog"
-        aria-label={`${name} info`}
-        // Clicks inside the panel shouldn't reach the overlay, which closes it.
-        onClick={(event) => event.stopPropagation()}
-        style={{ "--type-1": TYPE_COLORS[entry.types[0]], "--type-2": TYPE_COLORS[entry.types[1] ?? entry.types[0]] } as CSSProperties}
-      >
+    // A popup over the page, like the run's other popups (Modal also closes it on Escape).
+    <Modal
+      title={name}
+      backLabel="Back"
+      onClose={onClose}
+      className="info-panel"
+      style={{ "--type-1": TYPE_COLORS[entry.types[0]], "--type-2": TYPE_COLORS[entry.types[1] ?? entry.types[0]] } as CSSProperties}
+      header={
         <header className="info-header">
+          <button className="button-link info-back" onClick={onClose}>
+            ← Back
+          </button>
           <Sprite species={name} size={96} className="info-sprite" />
           <div className="info-title">
             <span className="info-dex">#{String(entry.dex).padStart(3, "0")}</span>
@@ -362,80 +358,80 @@ function PokemonInfoPanel({ dex, datasetId, target, trainerStats, onClose }: Pan
             ✕
           </button>
         </header>
+      }
+    >
+      <div className="info-body">
+        {target.member && (
+          <TrainerMemberInfo dex={dex} entry={entry} member={target.member} trainerStats={trainerStats} />
+        )}
 
-        <div className="info-body">
-          {target.member && (
-            <TrainerMemberInfo dex={dex} entry={entry} member={target.member} trainerStats={trainerStats} />
-          )}
+        <section className="info-section">
+          <h4>Base stats</h4>
+          <BaseStats stats={entry.stats} />
+        </section>
 
+        {entry.abilities.length > 0 && (
           <section className="info-section">
-            <h4>Base stats</h4>
-            <BaseStats stats={entry.stats} />
-          </section>
-
-          {entry.abilities.length > 0 && (
-            <section className="info-section">
-              <h4>Abilities</h4>
-              <ul className="info-abilities">
-                {entry.abilities.map(([ability, hidden]) => (
-                  <li key={ability}>
-                    <strong>{ability}</strong>
-                    {hidden && <span className="info-hidden"> Hidden</span>}
-                    <span className="info-ability-text">{dex.abilities[ability]}</span>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
-
-          <section className="info-section">
-            <h4>Catching</h4>
-            <dl className="info-facts">
-              <dt>Catch rate</dt>
-              <dd>{entry.catchRate}</dd>
-              <dt>Poké Ball</dt>
-              <dd title="No status condition. Based on the Gen 3–4 formula; other games differ a little.">
-                ≈ {percent(chances.fullHp)} at full HP · {percent(chances.lowHp)} at 1 HP
-              </dd>
-              <dt>Gender</dt>
-              <dd>{genderText(entry.genderRate)}</dd>
-            </dl>
-          </section>
-
-          <section className="info-section">
-            <h4>Learnset</h4>
-            <div className="sub-area-tabs" role="tablist">
-              {LEARNSET_TABS.map(([id, label]) => (
-                <button
-                  key={id}
-                  type="button"
-                  role="tab"
-                  aria-selected={tab === id}
-                  className={`sub-area-tab ${tab === id ? "selected" : ""}`}
-                  onClick={() => setTab(id)}
-                >
-                  {label}
-                  {learnset && learnset !== "loading" && ` · ${learnset[id].length}`}
-                </button>
+            <h4>Abilities</h4>
+            <ul className="info-abilities">
+              {entry.abilities.map(([ability, hidden]) => (
+                <li key={ability}>
+                  <strong>{ability}</strong>
+                  {hidden && <span className="info-hidden"> Hidden</span>}
+                  <span className="info-ability-text">{dex.abilities[ability]}</span>
+                </li>
               ))}
-            </div>
-            {learnset === "loading" ? null : learnset === null ? (
-              <p className="info-empty">No learnset data.</p>
-            ) : tab === "level" ? (
-              <MovesTable moves={learnset.level.map(([, m]) => m)} levels={learnset.level.map(([l]) => l)} dex={dex} />
-            ) : (
-              <MovesTable moves={learnset[tab]} dex={dex} />
-            )}
+            </ul>
           </section>
+        )}
 
-          <p className="info-note">
-            Data: {dex.source}
-            {dex.source.includes("Drayano") &&
-              ". TM and tutor moves are the base game's plus the docs' additions; custom move changes aren't included."}
-          </p>
-        </div>
-      </aside>
-    </div>
+        <section className="info-section">
+          <h4>Catching</h4>
+          <dl className="info-facts">
+            <dt>Catch rate</dt>
+            <dd>{entry.catchRate}</dd>
+            <dt>Poké Ball</dt>
+            <dd title="No status condition. Based on the Gen 3–4 formula; other games differ a little.">
+              ≈ {percent(chances.fullHp)} at full HP · {percent(chances.lowHp)} at 1 HP
+            </dd>
+            <dt>Gender</dt>
+            <dd>{genderText(entry.genderRate)}</dd>
+          </dl>
+        </section>
+
+        <section className="info-section">
+          <h4>Learnset</h4>
+          <div className="sub-area-tabs" role="tablist">
+            {LEARNSET_TABS.map(([id, label]) => (
+              <button
+                key={id}
+                type="button"
+                role="tab"
+                aria-selected={tab === id}
+                className={`sub-area-tab ${tab === id ? "selected" : ""}`}
+                onClick={() => setTab(id)}
+              >
+                {label}
+                {learnset && learnset !== "loading" && ` · ${learnset[id].length}`}
+              </button>
+            ))}
+          </div>
+          {learnset === "loading" ? null : learnset === null ? (
+            <p className="info-empty">No learnset data.</p>
+          ) : tab === "level" ? (
+            <MovesTable moves={learnset.level.map(([, m]) => m)} levels={learnset.level.map(([l]) => l)} dex={dex} />
+          ) : (
+            <MovesTable moves={learnset[tab]} dex={dex} />
+          )}
+        </section>
+
+        <p className="info-note">
+          Data: {dex.source}
+          {dex.source.includes("Drayano") &&
+            ". TM and tutor moves are the base game's plus the docs' additions; custom move changes aren't included."}
+        </p>
+      </div>
+    </Modal>
   );
 }
 

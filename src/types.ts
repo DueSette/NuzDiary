@@ -37,6 +37,11 @@ export interface Run {
   playingAs?: string;
   /** Ids of the milestones (major battles) beaten, from src/data/milestones/<game>.json */
   defeated?: string[];
+  /**
+   * The encounter id of the caught Pokémon shown as the run's companion. Missing means the
+   * first one caught that's still alive (see companionOf in src/party.ts).
+   */
+  companionId?: string;
   /** Encounters in the order they were recorded */
   encounters: Encounter[];
 }
@@ -69,6 +74,8 @@ export interface Encounter {
   slot?: number;
   /** How it died. Only set when `status` is "dead". */
   death?: Death;
+  /** The species it was before evolving, oldest first. `species` is always the current one. */
+  evolvedFrom?: string[];
 }
 
 /**

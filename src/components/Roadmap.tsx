@@ -265,6 +265,7 @@ function AreaStop({ area, encounter, owned, details, levelCap, onLog }: AreaStop
                   <li key={i} className={item.hidden ? "hidden-item" : ""}>
                     <ItemLabel item={item.name} size={22} />
                     {item.hidden && <span className="item-hidden-tag">hidden</span>}
+                    {item.note && <span className="item-note">{item.note}</span>}
                   </li>
                 ))}
               </ul>

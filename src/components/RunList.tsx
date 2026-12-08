@@ -1,6 +1,7 @@
 import { findGame, GAMES } from "../data/games";
 import { findHack } from "../data/hacks";
-import { formatDate, runGameLabel, STATUS_LABELS } from "../labels";
+import { formatDate, runGameLabel } from "../labels";
+import { StatusBadge } from "./StatusBadge";
 import { caughtPokemon, deadPokemon } from "../party";
 import type { Run } from "../types";
 import { GameBadge } from "./GameBadge";
@@ -79,7 +80,7 @@ export function RunList({ runs, filter, onFilterChange, onSelect }: RunListProps
           const dead = deadPokemon(run.encounters).length;
           return (
             <li key={run.id}>
-              <button className="run-card" onClick={() => onSelect(run.id)}>
+              <button className={`run-card run-card-${run.status}`} onClick={() => onSelect(run.id)}>
                 {game && <GameBadge game={game} hack={findHack(run.hackId)} />}
                 <div className="run-info">
                   <h3>{run.name}</h3>
@@ -91,7 +92,7 @@ export function RunList({ runs, filter, onFilterChange, onSelect }: RunListProps
                     {dead > 0 && ` · ${dead} dead`}
                   </p>
                 </div>
-                <span className={`status-pill status-${run.status}`}>{STATUS_LABELS[run.status]}</span>
+                <StatusBadge status={run.status} />
               </button>
             </li>
           );

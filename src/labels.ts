@@ -11,6 +11,14 @@ export const STATUS_LABELS: Record<RunStatus, string> = {
   abandoned: "Abandoned",
 };
 
+/** A symbol for each status, shown on its badge */
+export const STATUS_ICONS: Record<RunStatus, string> = {
+  active: "●",
+  won: "★",
+  failed: "✖",
+  abandoned: "⚑",
+};
+
 export const OUTCOME_LABELS: Record<EncounterOutcome, string> = {
   caught: "Caught",
   failed: "Failed",

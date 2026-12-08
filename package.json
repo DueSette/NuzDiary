@@ -9,7 +9,7 @@
     "preview": "vite preview",
     "tauri": "tauri",
     "data:download": "node scripts/download-data.mjs",
-    "data:build": "node scripts/build-encounters.mjs && node scripts/build-hacks.mjs && node scripts/build-dex.mjs && node scripts/build-hack-stats.mjs && node scripts/build-milestones.mjs && node scripts/build-area-details.mjs"
+    "data:build": "node scripts/build-encounters.mjs && node scripts/build-hacks.mjs && node scripts/build-dex.mjs && node scripts/build-evolutions.mjs && node scripts/build-hack-stats.mjs && node scripts/build-milestones.mjs && node scripts/build-area-details.mjs"
   },
   "dependencies": {
     "react": "^19.1.0",

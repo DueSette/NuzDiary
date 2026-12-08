@@ -10,7 +10,9 @@
 // and the item balls lying around, and its background events give the hidden items.
 //
 // Covers the official Gen 1–4 games except Diamond/Pearl (whose map events the decompilation
-// keeps in binary only). ROM hacks change trainers and items, so they aren't covered yet.
+// keeps in binary only). ROM hacks come from Drayano's docs instead (see "ROM hacks" below):
+// their trainers by area, and their items, on top of the base game's where the docs only list
+// what changed.
 
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { decompTrainers, makeSpeciesLookup } from "./decomp-trainers.mjs";
@@ -432,8 +434,248 @@ const GAMES = {
   platinum, heartgold: heartGoldSoulSilver, soulsilver: heartGoldSoulSilver,
 };
 
+// ---------- ROM hacks ----------
+
+const HACK_DOCS = "data-source/hacks/";
+const readDoc = (file) => readFileSync(HACK_DOCS + file, "utf8").replace(/\r/g, "");
+/** A species as the docs write it ("Nidoran♀", "Farfetch'd", "Mime Jr.") → the app's name. */
+// A form ("Rotom-Wash", "Kyurem-Black") becomes its species, which is what sprites and the Pokédex know.
+const docSpecies = (name) => {
+  const n = name.trim().replace(/♀/g, " f").replace(/♂/g, " m");
+  return lookup(n)?.name ?? lookup(n.split("-")[0])?.name ?? name.trim();
+};
+/** "Route 204 ~ South" → ["South", "Route 204"]: the part after "~" is a place inside the first. */
+const docPlace = (header) => header.split("~").map((s) => s.trim()).reverse();
+
+/**
+ * Drops a doc's starter variants: a rival listed once per starter, with the same name on
+ * consecutive lines and teams differing in one Pokémon.
+ */
+function withoutStarterVariants(trainers) {
+  return trainers.filter((t, i) => {
+    const same = trainers.filter((o, j) => Math.abs(j - i) <= 2 && o.name === t.name && o.mons.length === t.mons.length);
+    if (same.length < 2) return true;
+    const differing = (a, b) => a.mons.filter((m, k) => m[0] !== b.mons[k][0]).length;
+    return !same.every((o) => o === t || differing(o, t) <= 1);
+  });
+}
+
+/**
+ * Renegade Platinum and Sacred Gold / Storm Silver: "Route 202\n---\nLass Natalie    Sentret
+ * Lv. 7, Bidoof Lv. 7". Rematches (after "Rematches") and full rosters of important trainers
+ * (one Pokémon per line) are skipped.
+ */
+function drayanoTrainers(file) {
+  const lines = readDoc(file).split("\n");
+  const start = lines.findIndex((l) => /^Area Changes/.test(l));
+  const maps = [];
+  let map = null;
+  let rematches = false;
+  for (let i = start; i < lines.length; i++) {
+    const line = lines[i];
+    if (lines[i + 1]?.startsWith("---") && line.trim() && !line.startsWith("=")) {
+      map = { place: docPlace(line), follow: true, trainers: [], items: [] };
+      maps.push(map);
+      rematches = false;
+      continue;
+    }
+    if (/^Rematches/.test(line)) rematches = true;
+    const m = map && !rematches && line.match(/^(\S.*?)\s{2,}(\S.*\bLv\. \d+)\s*$/);
+    if (!m) continue;
+    const parts = m[2].split(",").map((p) => p.trim().match(/^(.+?) Lv\. (\d+)$/));
+    if (parts.some((p) => !p)) continue;
+    // "Youngster Tristan (!)", "Ace Trainer Ben*", "Youngster Joey (M10a-8p)" → "Youngster Tristan"
+    const name = m[1].replace(/\s*\(.*?\)|\*/g, "").trim();
+    map.trainers.push({ name, mons: parts.map((p) => [docSpecies(p[1]), Number(p[2])]) });
+  }
+  for (const m of maps) m.trainers = withoutStarterVariants(m.trainers);
+  return maps;
+}
+
+/**
+ * Blaze Black 2 / Volt White 2 Redux: "Route 20\n+++", then "● Youngster Terrell:" with one
+ * "Patrat [Analytic], lv.6: moves" line per Pokémon. Names in capitals are the important
+ * battles (milestones already); starter-dependent teams are rivals.
+ */
+function reduxTrainers() {
+  const lines = readDoc("bbvw2-trainers.txt").split("\n");
+  const start = lines.findIndex((l) => /^Trainer Changes/.test(l));
+  const end = lines.findIndex((l, i) => i > start && /^The Postgame/.test(l));
+  const maps = [];
+  let map = null;
+  let trainer = null;
+  for (let i = start; i < lines.length; i++) {
+    const line = lines[i];
+    if (lines[i + 1]?.startsWith("+++")) {
+      map = { place: docPlace(line.replace(/\(.*?\)/g, "")), follow: true, trainers: [], items: [], postGame: end > 0 && i > end };
+      maps.push(map);
+      trainer = null;
+      continue;
+    }
+    const head = map && line.match(/^[●○]\S*\s+(.+?)(?:\s+-\s+.*)?:\s*$/);
+    if (head) {
+      // Challenge Mode's own teams are skipped: the app uses Normal Mode's (like the milestones).
+      const name = head[1].replace(/\s*\(.*?\)/g, "").trim();
+      trainer = name === name.toUpperCase() || /\[Challenge/i.test(line) ? null : { name: name.replace(/\s*\[.*?\]/g, ""), mons: [] };
+      if (trainer) map.trainers.push(trainer);
+      continue;
+    }
+    if (!trainer) continue;
+    if (/^\(If you picked/.test(line)) {
+      map.trainers.pop();
+      trainer = null;
+      continue;
+    }
+    if (line.startsWith("---") || !line.trim()) {
+      trainer = null;
+      continue;
+    }
+    const mon = line.match(/^(.+?) \[.*?\], lv\.(\d+)/);
+    if (mon) trainer.mons.push([docSpecies(mon[1]), Number(mon[2])]);
+  }
+  for (const m of maps) m.trainers = m.trainers.filter((t) => t.mons.length);
+  return maps;
+}
+
+/** "Poké Ball x50", "Lagging Tail (Hidden)" → { name, hidden } */
+function docItem(text) {
+  const hidden = /\(Hidden\)/i.test(text);
+  const name = text.replace(/\(.*?\)/g, "").replace(/\s+x\d+\s*$/i, "").trim().replace(/^X-/, "X ").replace(/^Exp Share$/, "Exp. Share");
+  return { name, ...(hidden ? { hidden: true } : {}) };
+}
+
+/** Redux: "~~~~~ Route 20 ~~~~~" then one item per line, "Old -> New" when it was changed. */
+function reduxItems() {
+  const lines = readDoc("bbvw2-items.txt").split("\n");
+  const start = lines.findIndex((l) => /^Item Locations/.test(l));
+  const maps = [];
+  let map = null;
+  for (let i = start + 2; i < lines.length && !lines[i].startsWith("====="); i++) {
+    const head = lines[i].match(/^~+\s*(.+?)\s*~+$/);
+    if (head) {
+      map = { place: docPlace(head[1].replace(/\(.*?\)/g, "")), follow: true, trainers: [], items: [] };
+      maps.push(map);
+    } else if (map && lines[i].trim() && !lines[i].startsWith("*")) {
+      // A trailing "*" means Easy/Normal Mode only (kept), "**" Challenge Mode only (skipped).
+      const text = lines[i].split("->").pop().trim();
+      if (text.endsWith("**")) continue;
+      const item = docItem(text.replace(/\*+$/, ""));
+      if (item.name) map.items.push(item);
+    }
+  }
+  return maps;
+}
+
+/** A doc's place, without notes: "Route 212 (South)" → "Route 212" */
+const cleanPlace = (text) => text.replace(/\(.*?\)/g, "").trim();
+/** Where an item can't be picked up on the way: shops, prizes, trades, Pokémon holding it. */
+const NOT_ON_THE_WAY = /Buyable|Purchas|Trade|attached|Prize|Dept\.? Store|Mart\b|Game Corner/i;
+
+/**
+ * Renegade Platinum: Platinum's own items, except the TMs and the held and evolution items,
+ * whose places the doc lists ("Item Locations" and "TM Locations" tables).
+ */
+function renegadeItems() {
+  const lines = readDoc("renegade-platinum-items.txt").split("\n");
+  const section = (title) => {
+    const from = lines.findIndex((l) => l.trim() === title);
+    const to = lines.findIndex((l, i) => i > from + 1 && l.startsWith("====="));
+    return lines.slice(from + 2, to < 0 ? undefined : to);
+  };
+  const documented = new Set();
+  const maps = [];
+  const add = (placeText, item) => {
+    if (NOT_ON_THE_WAY.test(placeText)) return;
+    maps.push({ place: [cleanPlace(placeText)], trainers: [], items: [item] });
+  };
+  for (const line of section("Item Locations")) {
+    const m = line.match(/^(\S.*?)\s{2,}(\S.*)$/);
+    if (!m || m[1] === "Item" || m[1].startsWith("---")) continue;
+    documented.add(key(m[1]));
+    for (const place of m[2].split(/,\s*/)) {
+      const hidden = /\(Hidden\)/i.test(place);
+      const gift = /\b(Gift|from NPC|NPC)\b/i.test(place);
+      add(place, { name: m[1], ...(hidden ? { hidden: true } : {}), ...(gift ? { note: "Gift" } : {}) });
+    }
+  }
+  for (const line of section("TM Locations")) {
+    const m = line.match(/^(TM\d+ .+?)\s{2,}(.+?)\s{2,}(.+?)(?:\s+\*)?\s*$/);
+    if (!m) continue;
+    add(m[2], { name: m[1], ...(/^Gift/.test(m[3]) ? { note: m[3].trim() } : {}) });
+  }
+  const base = platinum().map((map) => ({
+    ...map,
+    trainers: [],
+    items: map.items.filter((item) => !/^(TM|HM)\d/.test(item.name) && !documented.has(key(item.name))),
+  }));
+  return [...base, ...maps];
+}
+
+/**
+ * Sacred Gold / Storm Silver: HeartGold/SoulSilver's items, changed as the doc describes in
+ * words ("TM19 Giga Drain: Also found in an item ball on Route 39.", "Removed from Route 26").
+ */
+function sacredGoldItems(areas) {
+  const text = readDoc("sgss-items.txt");
+  const base = heartGoldSoulSilver().map((map) => ({ ...map, trainers: [] }));
+  // The doc names every TM ("TM19 Giga Drain"); use that instead of the bare number.
+  const tmNames = Object.fromEntries([...text.matchAll(/^(TM\d+) ([^:]+):/gm)].map((m) => [m[1], `${m[1]} ${m[2].trim()}`]));
+  for (const map of base) for (const item of map.items) item.name = tmNames[item.name] ?? item.name;
+  // Places the doc can mention, longest first, so "Route 39" isn't read as "Route 3".
+  const places = [...new Set([...areas.map((a) => a.name), ...ATTACH.map((a) => a[2]), "Olivine Lighthouse", "Rocket Hideout", "Team Rocket's Hideout"])]
+    .filter((p) => p !== "Starter")
+    .sort((a, b) => b.length - a.length);
+  const mentioned = (clause) => {
+    const found = [];
+    let rest = clause;
+    for (const place of places) {
+      const re = new RegExp(`\\b${place.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "i");
+      if (re.test(rest)) {
+        found.push(place);
+        rest = rest.replace(re, " ");
+      }
+    }
+    return found;
+  };
+  const added = [];
+  for (const m of text.matchAll(/^((?:TM\d+ )?[A-Z][\w' .-]+?): (.+)$/gm)) {
+    const name = tmNames[m[1].split(" ")[0]] ?? m[1].trim();
+    for (const clause of m[2].split(/[;.]\s*/)) {
+      const at = mentioned(clause);
+      if (!at.length) continue;
+      if (/removed/i.test(clause)) {
+        for (const map of base) {
+          if (at.some((p) => key(map.place).startsWith(key(p).slice(0, 6)) || key(p).includes(key(map.place)))) {
+            map.items = map.items.filter((item) => item.name !== name);
+          }
+        }
+      } else if (!/buy|purchas|Mart|shop|Coins|lottery/i.test(clause)) {
+        const gift = /received|given|gift|from a |from an |from the |exchange|automatically|Obtained from|reward/i.test(clause);
+        const hidden = /hidden/i.test(clause);
+        for (const place of at) {
+          added.push({ place: [place], trainers: [], items: [{ name, ...(hidden ? { hidden: true } : {}), ...(gift ? { note: "Gift" } : {}) }] });
+        }
+      }
+    }
+  }
+  return [...base, ...added];
+}
+
+const HACKS = {
+  "renegade-platinum": () => [...drayanoTrainers("renegade-platinum-trainers.txt"), ...renegadeItems()],
+  "sacred-gold": (areas) => [...drayanoTrainers("sgss-trainers.txt"), ...sacredGoldItems(areas)],
+  "storm-silver": (areas) => [...drayanoTrainers("sgss-trainers.txt"), ...sacredGoldItems(areas)],
+  "blaze-black-2-redux": () => [...reduxTrainers(), ...reduxItems()],
+  "volt-white-2-redux": () => [...reduxTrainers(), ...reduxItems()],
+};
+
+// ---------- Writing ----------
+
+/** Sub-places that only say which part of an area: not worth a heading of their own. */
+const PART_OF_AREA = /^(North|South|East|West|Northeast|Northwest|Southeast|Southwest|Inside|Outside|Entrance|Exit|Upper|Lower|Top|Bottom|Interior|Exterior|B?\d+F|Room \d+|Part \d+)\b/i;
+
 mkdirSync(OUT, { recursive: true });
-for (const [gameId, build] of Object.entries(GAMES)) {
+for (const [gameId, build] of [...Object.entries(GAMES), ...Object.entries(HACKS)]) {
   const { areas } = JSON.parse(readFileSync(`src/data/encounters/${gameId}.json`, "utf8"));
   // Battles the roadmap already shows as milestones (leaders, rivals...) aren't listed again.
   const { milestones } = JSON.parse(readFileSync(`src/data/milestones/${gameId}.json`, "utf8"));
@@ -456,13 +698,27 @@ for (const [gameId, build] of Object.entries(GAMES)) {
   const unplaced = new Set();
   let trainerCount = 0;
   let itemCount = 0;
-  for (const map of build()) {
+  // The last area something was placed in: a doc's places come in story order, so a place
+  // that isn't an area (a gym, a building) goes with the one before it.
+  let previous = null;
+  for (const map of build(areas)) {
     if (!map.trainers.length && !map.items.length) continue;
-    const placed = placeFor(map.place);
+    // A place, or for the docs [sub-place, place] ("Oreburgh Gym" in "Oreburgh City").
+    const candidates = [map.place].flat();
+    let placed = null;
+    for (const [i, candidate] of candidates.entries()) {
+      placed = placeFor(candidate);
+      if (!placed) continue;
+      // Found by the place it's in: show the sub-place's name, unless it's just a part of it.
+      if (i > 0 && !placed[1] && !PART_OF_AREA.test(candidates[0])) placed = [placed[0], candidates[0]];
+      break;
+    }
+    if (!placed && map.follow && previous) placed = [previous, candidates[0]];
     if (!placed) {
-      unplaced.add(map.place);
+      unplaced.add(candidates.join(" ~ "));
       continue;
     }
+    if (map.follow) previous = placed[0];
     const [areaId, place] = placed;
     const entry = (details[areaId] ??= { trainers: [], items: [] });
     const at = place ? { place } : {};
