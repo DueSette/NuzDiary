@@ -25,6 +25,8 @@ export interface AreaEncounter {
 export interface Area {
   id: string;
   name: string;
+  /** After the story, or not on the hand-written story order (see scripts/roadmaps/) */
+  postGame?: boolean;
   encounters: AreaEncounter[];
 }
 

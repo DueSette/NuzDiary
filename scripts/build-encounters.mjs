@@ -209,9 +209,15 @@ for (const [gameId, version, roadmap, starters] of GAMES) {
 
   // Order the areas: roadmap first, then everything else by lowest level.
   const order = [];
+  // Areas from the "# Post-game" line on (and any not in the roadmap) are flagged, so story
+  // battles aren't placed among them and the app can show them apart.
+  const postGame = new Set();
+  let inPostGame = false;
   for (const line of readFileSync(`scripts/roadmaps/${roadmap}.txt`, "utf8").split("\n")) {
+    if (/^#\s*post-game/i.test(line.trim())) inPostGame = true;
     const id = line.replace(/#.*/, "").trim();
     if (id && !order.includes(id)) order.push(id);
+    if (id && inPostGame) postGame.add(id);
   }
   const minLevel = (id) => Math.min(...[...byLocation.get(id).values()].map((x) => x.minLevel));
   const listed = order.filter((id) => byLocation.has(id));
@@ -226,6 +232,7 @@ for (const [gameId, version, roadmap, starters] of GAMES) {
     ...[...listed, ...unlisted].map((id) => ({
       id,
       name: locationNames[id] ?? id,
+      ...((postGame.has(id) || unlisted.includes(id)) && { postGame: true }),
       encounters: [...byLocation.get(id).values()]
         .sort((a, b) => a.areaOrder - b.areaOrder)
         .map(({ times, seasons, rate, areaOrder: _, ...rest }) => {

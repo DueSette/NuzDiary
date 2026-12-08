@@ -4,7 +4,10 @@
 // 1. Make src/data/encounters/<id>.json from the hack's documentation, in the same format as
 //    the official games (see EncounterData in encounterData.ts), with areas in story order.
 //    Drayano's hacks are parsed from their docs by scripts/build-hacks.mjs.
-// 2. Add an entry below. Runs on its base game can then pick it as their encounter data.
+// 2. Add an entry below, and its Pokédex to scripts/build-hack-stats.mjs. It then shows up in
+//    the New Run page's ROM hack list.
+
+import hackStats from "./hack-stats.json";
 
 export interface RomHack {
   /** Also the name of its data file: src/data/encounters/<id>.json */
@@ -16,19 +19,49 @@ export interface RomHack {
   generation: number;
   /** Link to the documentation the data was taken from */
   docsUrl: string;
+  author: string;
+  /** One line on what sets it apart, for the New Run picker */
+  summary: string;
+}
+
+/** Worked out from the hack's data by scripts/build-hack-stats.mjs. */
+export interface HackStats {
+  /** Pokémon in its Pokédex */
+  species: number;
+  /** The generations they come from, e.g. [1, 2, 3, 4] */
+  generations: number[];
+  /** Different Pokémon found in the wild or as gifts */
+  catchable: number;
 }
 
 const RP_DOCS = "https://github.com/zhenga8533-archive/renegade-platinum-wiki/tree/main/data/documentation";
 const SGSS_DOCS = "https://github.com/zhenga8533-archive/sgss-wiki/tree/main/data/documentation";
 const REDUX_DOCS = "https://github.com/zhenga8533-archive/bbvw2-redux-wiki/tree/main/data/documentation";
 
+const RP_SUMMARY = "Harder trainers with set natures and IVs, a reworked Pokédex and modern typings.";
+const SGSS_SUMMARY = "Tougher trainers, a smoother level curve and many more Pokémon in the wild.";
+const REDUX_SUMMARY = "Sword/Shield-era stats, abilities and moves, with much harder battles.";
+
 export const ROM_HACKS: RomHack[] = [
-  { id: "renegade-platinum", name: "Renegade Platinum", baseGameId: "platinum", generation: 4, docsUrl: RP_DOCS },
-  { id: "sacred-gold", name: "Sacred Gold", baseGameId: "heartgold", generation: 4, docsUrl: SGSS_DOCS },
-  { id: "storm-silver", name: "Storm Silver", baseGameId: "soulsilver", generation: 4, docsUrl: SGSS_DOCS },
-  { id: "blaze-black-2-redux", name: "Blaze Black 2 Redux", baseGameId: "black2", generation: 5, docsUrl: REDUX_DOCS },
-  { id: "volt-white-2-redux", name: "Volt White 2 Redux", baseGameId: "white2", generation: 5, docsUrl: REDUX_DOCS },
+  { id: "renegade-platinum", name: "Renegade Platinum", baseGameId: "platinum", generation: 4, docsUrl: RP_DOCS, author: "Drayano", summary: RP_SUMMARY },
+  { id: "sacred-gold", name: "Sacred Gold", baseGameId: "heartgold", generation: 4, docsUrl: SGSS_DOCS, author: "Drayano", summary: SGSS_SUMMARY },
+  { id: "storm-silver", name: "Storm Silver", baseGameId: "soulsilver", generation: 4, docsUrl: SGSS_DOCS, author: "Drayano", summary: SGSS_SUMMARY },
+  { id: "blaze-black-2-redux", name: "Blaze Black 2 Redux", baseGameId: "black2", generation: 5, docsUrl: REDUX_DOCS, author: "Drayano", summary: REDUX_SUMMARY },
+  { id: "volt-white-2-redux", name: "Volt White 2 Redux", baseGameId: "white2", generation: 5, docsUrl: REDUX_DOCS, author: "Drayano", summary: REDUX_SUMMARY },
 ];
+
+const STATS = hackStats as Record<string, HackStats>;
+
+export function statsFor(hackId: string): HackStats | undefined {
+  return STATS[hackId];
+}
+
+/** "Gen 1–4", "Gen 1–7" or "Gen 1, 3" */
+export function generationsLabel(generations: number[]): string {
+  const contiguous = generations.every((g, i) => i === 0 || g === generations[i - 1] + 1);
+  if (generations.length > 1 && contiguous) return `Gen ${generations[0]}–${generations[generations.length - 1]}`;
+  return `Gen ${generations.join(", ")}`;
+}
 
 export function findHack(id: string | undefined): RomHack | undefined {
   return ROM_HACKS.find((hack) => hack.id === id);

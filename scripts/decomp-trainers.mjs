@@ -51,10 +51,12 @@ function gen2(repo, lookup, genderRates) {
   for (const line of read(`${repo}/data/trainers/parties.asm`).split("\n")) {
     const head = line.match(/^\s*;\s*(\w+) \((\d+)\)/);
     if (head) {
-      trainer = { className: head[1], name: head[1], mons: [] };
+      trainer = { className: head[1], name: head[1], index: Number(head[2]), mons: [] };
       trainers.push(trainer);
       continue;
     }
+    const trainerName = trainer && line.match(/^\s*db\s+"([^"@]*)@"/);
+    if (trainerName) trainer.trainerName = trainerName[1];
     const mon = trainer && line.match(/^\s*db\s+(\d+),\s*(\w+)/);
     if (!mon) continue;
     const species = lookup(mon[2]);
@@ -121,7 +123,7 @@ function gen3(repo, headersFile, lookup, genderRates, abilities) {
       const pid = ((double ? 0x80 : female ? 0x78 : 0x88) + nameHash * 256) >>> 0;
       mons.push(described(species.name, mon.level, Math.floor((mon.iv * 31) / 255), pid, genderRates, abilities));
     }
-    trainers.push({ id: m[1], name, mons });
+    trainers.push({ id: m[1], name, className: body.match(/\.trainerClass\s*=\s*(\w+)/)?.[1], mons });
   }
   return trainers;
 }
@@ -205,6 +207,8 @@ function platinum(lookup, genderRates, abilities) {
     if (id < 0 || classId < 0) continue;
     trainers.push({
       id,
+      constant: `TRAINER_${file.replace(/\.json$/, "").toUpperCase()}`,
+      className: t.class,
       name: t.name,
       mons: t.party.flatMap((mon) => {
         const species = lookup(mon.species);
@@ -230,6 +234,7 @@ function heartGoldSoulSilver(lookup, genderRates, abilities) {
     let genderByte = female.has(t.class) ? 0x78 : 0x88;
     return {
       id,
+      className: t.class,
       name: t.name.replace("{TRNAME}", ""),
       mons: t.party.flatMap((mon) => {
         const species = lookup(mon.species);
@@ -255,6 +260,8 @@ function heartGoldSoulSilver(lookup, genderRates, abilities) {
  * Every trainer in a game, with each Pokémon's exact build, or null when the game isn't covered.
  * `species` is species.json; `dex` is the game's Pokédex (for gender rates and ability lists).
  */
+export { makeSpeciesLookup };
+
 export function decompTrainers(gameKey, species, dex) {
   const lookup = makeSpeciesLookup(species);
   const genderRates = Object.fromEntries(Object.entries(dex.species).map(([n, s]) => [n, s.genderRate]));

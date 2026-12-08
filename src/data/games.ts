@@ -1,5 +1,5 @@
 // The mainline Pokémon games NuzDiary knows about (generations 1–5).
-// `color` is the game's "version color", used for its badge instead of box art.
+// `color` is the game's "version color", used for its badge until (or when) its box art can't be shown.
 // `textColor` is whichever of black/white reads best on top of that color.
 
 export type Platform = "Game Boy" | "Game Boy Color" | "Game Boy Advance" | "Nintendo DS";

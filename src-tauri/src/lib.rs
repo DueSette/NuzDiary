@@ -80,36 +80,55 @@ fn remove_art(app: tauri::AppHandle, game_id: String) -> Result<(), String> {
     Ok(())
 }
 
-/// Where a cached sprite is stored: <data folder>/sprites/<national dex number>.png
-/// Sprites are downloaded by the frontend the first time they're shown and kept here, so they
-/// work offline afterwards and never go into the repository.
-fn sprite_path(app: &tauri::AppHandle, dex: u16) -> Result<PathBuf, String> {
-    if !(1..=1025).contains(&dex) {
-        return Err(format!("invalid Pokédex number: {dex}"));
+/// Downloaded artwork (sprites, box art, item icons) cached as PNGs in the data folder:
+/// <data folder>/<kind>/<name>.png, e.g. sprites/25.png or boxart/emerald.png. The frontend
+/// downloads each image the first time it's shown and saves it here, so it works offline
+/// afterwards and none of it goes into the repository.
+const IMAGE_KINDS: [&str; 3] = ["sprites", "boxart", "items"];
+
+fn image_path(app: &tauri::AppHandle, kind: &str, name: &str) -> Result<PathBuf, String> {
+    // Both become part of a file path, so only known kinds and simple names like "oran-berry".
+    if !IMAGE_KINDS.contains(&kind) {
+        return Err(format!("unknown image kind: {kind}"));
     }
-    let dir = app.path().app_data_dir().map_err(|e| e.to_string())?.join("sprites");
+    if name.is_empty() || name.len() > 64 || !name.chars().all(|c| c.is_ascii_alphanumeric() || c == '-') {
+        return Err(format!("invalid image name: {name}"));
+    }
+    let dir = app.path().app_data_dir().map_err(|e| e.to_string())?.join(kind);
     fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
-    Ok(dir.join(format!("{dex}.png")))
+    Ok(dir.join(format!("{name}.png")))
 }
 
-/// Returns a cached sprite's PNG bytes, or no bytes when it isn't cached yet.
+/// Returns a cached image's PNG bytes, or no bytes when it isn't cached yet.
 /// `tauri::ipc::Response` sends the bytes as-is (an ArrayBuffer in JavaScript) instead of
 /// turning them into a JSON array of numbers.
 #[tauri::command]
-fn load_sprite(app: tauri::AppHandle, dex: u16) -> Result<tauri::ipc::Response, String> {
-    let path = sprite_path(&app, dex)?;
+fn load_image(app: tauri::AppHandle, kind: String, name: String) -> Result<tauri::ipc::Response, String> {
+    let path = image_path(&app, &kind, &name)?;
     let bytes = if path.exists() { fs::read(&path).map_err(|e| e.to_string())? } else { Vec::new() };
     Ok(tauri::ipc::Response::new(bytes))
 }
 
+/// Saves a downloaded image. The same trick in the other direction: the frontend sends the raw
+/// bytes as the request body (not JSON), with the kind and name in headers.
 #[tauri::command]
-fn save_sprite(app: tauri::AppHandle, dex: u16, bytes: Vec<u8>) -> Result<(), String> {
-    // Only small PNG files: every PNG starts with these 8 bytes.
+fn save_image(app: tauri::AppHandle, request: tauri::ipc::Request<'_>) -> Result<(), String> {
+    let tauri::ipc::InvokeBody::Raw(bytes) = request.body() else {
+        return Err("expected raw bytes".into());
+    };
+    let header = |key: &str| {
+        request
+            .headers()
+            .get(key)
+            .and_then(|value| value.to_str().ok())
+            .ok_or(format!("missing {key} header"))
+    };
+    // Only PNG files up to 4 MB: every PNG starts with these 8 bytes.
     const PNG_SIGNATURE: [u8; 8] = [0x89, b'P', b'N', b'G', 0x0D, 0x0A, 0x1A, 0x0A];
-    if bytes.len() > 256 * 1024 || !bytes.starts_with(&PNG_SIGNATURE) {
-        return Err("not a sprite PNG".into());
+    if bytes.len() > 4 * 1024 * 1024 || !bytes.starts_with(&PNG_SIGNATURE) {
+        return Err("not a PNG image".into());
     }
-    fs::write(sprite_path(&app, dex)?, bytes).map_err(|e| e.to_string())
+    fs::write(image_path(&app, header("image-kind")?, header("image-name")?)?, bytes).map_err(|e| e.to_string())
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -122,8 +141,8 @@ pub fn run() {
             load_art,
             save_art,
             remove_art,
-            load_sprite,
-            save_sprite
+            load_image,
+            save_image
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

@@ -153,6 +153,21 @@ textarea {
   box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.12);
 }
 
+/* With box art: the cover fills the tile (version color shows around non-square covers) */
+.game-badge-cover {
+  padding: 0;
+  overflow: hidden;
+  align-items: center;
+  justify-content: center;
+}
+
+.game-badge-cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+
 .game-badge-name {
   font-weight: 700;
   font-size: 0.95rem;
@@ -503,6 +518,11 @@ textarea {
   filter: blur(2px) saturate(1.2);
   /* Fade out towards the bottom of the window */
   mask-image: linear-gradient(to bottom, black 0%, black 40%, transparent 100%);
+}
+
+/* Box art is small (512px), so it's blurred more when stretched across the window */
+.backdrop-cover {
+  filter: blur(6px) saturate(1.2);
 }
 
 /* No artwork: soft glows in the game's version color */
@@ -1186,7 +1206,7 @@ textarea {
 .milestone-main {
   flex: 1;
   display: flex;
-  align-items: baseline;
+  align-items: center;
   gap: 8px;
   min-width: 0;
   background: none;
@@ -1291,6 +1311,10 @@ textarea {
 
 .team-member-details {
   color: var(--text-muted);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
 }
 
 .team-member-stats {
@@ -1636,4 +1660,453 @@ textarea {
 
 .info-sprite {
   margin: -10px 0 -10px -8px;
+}
+
+/* ---------- Trainer sprites and item icons ---------- */
+.trainer-sprite {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.trainer-sprite img {
+  image-rendering: pixelated;
+  object-fit: contain;
+}
+
+/* Two trainers (a double battle) overlap a little */
+.trainer-sprite img + img {
+  margin-left: -12px;
+}
+
+.trainer-sprite-initial {
+  aspect-ratio: 1;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+  color: var(--text-muted);
+  background: rgba(127, 127, 127, 0.15);
+}
+
+.stat-next-trainer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.item-icon {
+  image-rendering: pixelated;
+  vertical-align: middle;
+  flex-shrink: 0;
+}
+
+.item-icon-empty {
+  display: inline-block;
+}
+
+.item-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  color: var(--text);
+}
+
+/* A fixed slot in the milestone list, so names line up whether there are one or two trainers */
+.milestone-main .trainer-sprite {
+  width: 68px;
+}
+
+/* ---------- New run: official games / ROM hacks ---------- */
+.segmented button {
+  padding: 8px 14px;
+  font-weight: 600;
+  font-size: 0.9rem;
+  background: none;
+  border: none;
+  border-radius: 0;
+  color: inherit;
+  cursor: pointer;
+}
+
+.segmented button + button {
+  border-left: 1px solid var(--border);
+}
+
+.segmented button.selected {
+  background: var(--accent);
+  color: var(--accent-text);
+}
+
+.form-card > .segmented {
+  align-self: flex-start;
+  margin-bottom: 12px;
+  width: fit-content;
+}
+
+.hack-cards {
+  display: grid;
+  gap: 10px;
+}
+
+.hack-card {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 10px 12px;
+  cursor: pointer;
+  background: var(--bg);
+}
+
+.hack-card.selected {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+.hack-card input {
+  position: absolute;
+  width: 0;
+  height: 0;
+  opacity: 0;
+}
+
+.hack-card-text {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.hack-card-text small,
+.hack-card-summary {
+  color: var(--text-muted);
+  font-size: 0.85rem;
+}
+
+.hack-card-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.fact-chip {
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(127, 127, 127, 0.15);
+}
+
+/* "Hack" ribbon across a game badge's corner */
+.game-badge {
+  position: relative;
+}
+
+.game-badge-hack {
+  position: absolute;
+  top: 6px;
+  right: -20px;
+  transform: rotate(35deg);
+  width: 72px;
+  text-align: center;
+  font-size: 0.6rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  background: #e0457b;
+  color: #fff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+  z-index: 1;
+}
+
+/* ---------- Roadmap ---------- */
+.roadmap-legs {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.roadmap-leg {
+  position: relative;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.leg-current {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+
+.leg-done {
+  opacity: 0.75;
+}
+
+.leg-header {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  background: none;
+  border: none;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.leg-marker {
+  flex: 0 0 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 0.8rem;
+  font-weight: 800;
+  border: 2px solid var(--border);
+  color: var(--text-muted);
+}
+
+.leg-current .leg-marker {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--accent-text);
+}
+
+.leg-done .leg-marker {
+  border-color: #43a047;
+  background: #43a047;
+  color: #fff;
+}
+
+.leg-title {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.leg-title small {
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-muted);
+}
+
+.leg-current .leg-title small {
+  color: var(--accent);
+}
+
+.leg-summary {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.leg-chevron {
+  color: var(--text-muted);
+}
+
+.leg-body {
+  padding: 0 14px 12px 54px; /* line the areas up under the leg's title */
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* Areas hang off a vertical line, like stops on a route */
+.roadmap-areas {
+  list-style: none;
+  margin: 0;
+  padding: 0 0 0 14px;
+  border-left: 2px dashed var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.area-stop {
+  position: relative;
+}
+
+.area-stop::before {
+  content: "";
+  position: absolute;
+  left: -21px;
+  top: 6px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--surface);
+  border: 2px solid var(--text-muted);
+}
+
+.area-caught::before {
+  background: #43a047;
+  border-color: #43a047;
+}
+
+.area-failed::before {
+  background: #e53935;
+  border-color: #e53935;
+}
+
+.area-stop-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.area-stop-methods {
+  display: inline-flex;
+  gap: 3px;
+}
+
+.area-stop-head .outcome-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.area-stop-log {
+  font-size: 0.85rem;
+}
+
+.area-stop-mons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  margin-top: 4px;
+}
+
+.area-mon {
+  display: inline-flex;
+}
+
+/* Already caught: catching it again would break the dupes clause */
+.area-mon.owned {
+  opacity: 0.3;
+  filter: grayscale(1);
+}
+
+.encounter-log > summary {
+  cursor: pointer;
+  margin-bottom: 8px;
+}
+
+/* Trainers and items in a roadmap area: two chips that open a panel */
+.area-stop-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.area-chip {
+  font-size: 0.8rem;
+  padding: 2px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  cursor: pointer;
+}
+
+.area-chip:hover,
+.area-chip.active {
+  border-color: var(--accent);
+}
+
+.area-chip.active {
+  background: color-mix(in srgb, var(--accent) 12%, var(--surface));
+}
+
+.area-chip-later {
+  color: var(--text-muted);
+}
+
+.area-panel {
+  margin-top: 6px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.area-panel-heading {
+  margin: 4px 0 0;
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+}
+
+.area-trainers,
+.area-items {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.area-trainer {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 2px 0;
+}
+
+.area-trainer + .area-trainer {
+  border-top: 1px solid var(--border);
+}
+
+.area-trainer-name {
+  flex: 0 0 11rem;
+  font-size: 0.85rem;
+}
+
+.area-trainer-team {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.area-trainer-mon {
+  display: inline-flex;
+  align-items: center;
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+.area-items {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+}
+
+.area-items li {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.85rem;
+}
+
+.item-hidden-tag {
+  font-size: 0.7rem;
+  padding: 0 5px;
+  border-radius: 4px;
+  border: 1px dashed var(--text-muted);
+  color: var(--text-muted);
 }

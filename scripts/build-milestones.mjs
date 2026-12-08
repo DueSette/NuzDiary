@@ -8,6 +8,8 @@
 // league.json has the trainers and their teams.
 
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { placeMilestones } from "./place-milestones.mjs";
+import { trainerSprites } from "./trainer-sprites.mjs";
 import { decompTrainers } from "./decomp-trainers.mjs";
 import { readCsv } from "./pokeapi-csv.mjs";
 
@@ -227,6 +229,9 @@ for (const [datasetId, gameKey] of Object.entries(DATASETS)) {
   const leagueKey = games[gameKey].lid ?? gameKey;
   const trainers = league[leagueKey];
   const decompStats = { matched: 0, missed: 0 };
+  // Where each battle falls among the game's encounter areas, for the roadmap.
+  const { areas } = JSON.parse(readFileSync(`src/data/encounters/${datasetId}.json`, "utf8"));
+  const placement = placeMilestones(areas, routes[gameKey]);
   const milestones = routes[gameKey]
     .filter((entry) => entry.type !== "route")
     .map((battle) => {
@@ -262,8 +267,15 @@ for (const [datasetId, gameKey] of Object.entries(DATASETS)) {
         name: trainer.name || battle.boss,
         // The rival's name for each player character, where it depends on it
         ...(hoennRival && { nameAs: HOENN_RIVALS }),
+        // Showdown trainer sprite names, in this game's style (and per player character)
+        sprites: trainerSprites(battleName, datasetId),
+        ...(hoennRival && {
+          spritesAs: Object.fromEntries(Object.entries(HOENN_RIVALS).map(([c, rival]) => [c, trainerSprites(rival, datasetId)])),
+        }),
         kind: kindOf(battle),
         location: battle.name,
+        // The encounter area it comes after on the roadmap (null: before the first one)
+        afterArea: placement[battle.value],
         type: trainer.speciality || undefined,
         aceLevel: Math.max(0, ...team.map((m) => m.level)),
         team,

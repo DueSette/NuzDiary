@@ -1,4 +1,5 @@
 import type { CSSProperties } from "react";
+import { useBoxArt } from "../boxart";
 import type { Game } from "../data/games";
 
 interface BackdropProps {
@@ -9,14 +10,17 @@ interface BackdropProps {
 
 /**
  * A faded full-window background behind the run screen: the user's artwork for the game,
- * or a soft glow in the game's version color when there is none.
+ * else the game's box art, else a soft glow in the game's version color.
  */
 export function Backdrop({ game, artUrl }: BackdropProps) {
+  const cover = useBoxArt(artUrl ? undefined : game?.id);
+  const image = artUrl ?? cover;
   // CSS custom properties can be set per element from React; the stylesheet does the rest.
   const style = {
     "--game-color": game?.color ?? "transparent",
-    ...(artUrl ? { backgroundImage: `url("${artUrl}")` } : {}),
+    ...(image ? { backgroundImage: `url("${image}")` } : {}),
   } as CSSProperties;
 
-  return <div className={`backdrop ${artUrl ? "backdrop-art" : "backdrop-glow"}`} style={style} aria-hidden />;
+  const kind = artUrl ? "backdrop-art" : cover ? "backdrop-art backdrop-cover" : "backdrop-glow";
+  return <div className={`backdrop ${kind}`} style={style} aria-hidden />;
 }

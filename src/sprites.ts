@@ -1,9 +1,7 @@
 // Pokémon sprites: Black/White style for every species (1–649), from PokéAPI's sprites
-// repository. They're Nintendo's artwork, so they're never bundled with the app or put in the
-// repo: the desktop app downloads each one the first time it's shown and keeps it in its data
-// folder (see load_sprite/save_sprite in src-tauri/src/lib.rs); the browser relies on its HTTP cache.
+// repository. Downloaded and cached at runtime like all artwork (see imageCache.ts).
 
-import { invoke, isTauri } from "@tauri-apps/api/core";
+import { cachedImageUrl, pngUrl } from "./imageCache";
 import speciesList from "./data/species.json";
 
 /** Black/White has sprites for the first 649 species. */
@@ -19,40 +17,10 @@ export function dexNumber(species: string): number | undefined {
   return dexByName.get(species.trim().toLowerCase());
 }
 
-// One request per sprite however many components ask for it at once.
-const loading = new Map<number, Promise<string | null>>();
-
 /** A URL an <img> can show for this Pokédex number, or null when there's no sprite. */
 export function spriteUrl(dex: number): Promise<string | null> {
   if (dex < 1 || dex > MAX_SPRITE_DEX) return Promise.resolve(null);
-  if (!loading.has(dex)) loading.set(dex, load(dex));
-  return loading.get(dex)!;
-}
-
-async function load(dex: number): Promise<string | null> {
-  try {
-    const bytes = await spriteBytes(dex);
-    return bytes ? await trimmed(bytes) : null;
-  } catch {
-    // Offline or a bad file: forget the failure so the next attempt tries again.
-    loading.delete(dex);
-    return null;
-  }
-}
-
-/** The sprite's PNG bytes: from the disk cache when the desktop app has it, else downloaded. */
-async function spriteBytes(dex: number): Promise<Uint8Array | null> {
-  if (isTauri()) {
-    // Rust sends the bytes as an ArrayBuffer (empty when not cached yet).
-    const cached = await invoke<ArrayBuffer>("load_sprite", { dex });
-    if (cached.byteLength > 0) return new Uint8Array(cached);
-  }
-  const response = await fetch(remoteUrl(dex));
-  if (!response.ok) return null;
-  const bytes = new Uint8Array(await response.arrayBuffer());
-  // Save for next time; a failure here only means it's downloaded again later.
-  if (isTauri()) invoke("save_sprite", { dex, bytes: Array.from(bytes) }).catch(() => {});
-  return bytes;
+  return cachedImageUrl("sprites", String(dex), remoteUrl(dex), trimmed);
 }
 
 /**
@@ -81,7 +49,7 @@ async function trimmed(bytes: Uint8Array): Promise<string> {
       bottom = Math.max(bottom, y);
     }
   }
-  if (right < 0) return URL.createObjectURL(new Blob([bytes as BlobPart], { type: "image/png" }));
+  if (right < 0) return pngUrl(bytes);
 
   const side = Math.max(right - left, bottom - top) + 3; // a pixel of breathing room
   const square = document.createElement("canvas");
@@ -92,5 +60,5 @@ async function trimmed(bytes: Uint8Array): Promise<string> {
       Math.floor((side - (right - left + 1)) / 2), Math.floor((side - (bottom - top + 1)) / 2),
       right - left + 1, bottom - top + 1);
   const blob = await new Promise<Blob | null>((resolve) => square.toBlob(resolve, "image/png"));
-  return URL.createObjectURL(blob ?? new Blob([bytes as BlobPart], { type: "image/png" }));
+  return blob ? URL.createObjectURL(blob) : pngUrl(bytes);
 }

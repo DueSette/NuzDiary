@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
+import { charactersFor } from "../data/characters";
 import { findGame, gamesByGeneration, GAMES } from "../data/games";
-import { hacksForGame } from "../data/hacks";
+import { findHack, generationsLabel, ROM_HACKS, statsFor } from "../data/hacks";
 import { OPTIONAL_RULES, PRESETS, type RulePreset } from "../data/rules";
 import { runGameLabel } from "../labels";
 import type { Run } from "../types";
@@ -19,6 +20,7 @@ export function NewRunForm({ onCreate, onCancel }: NewRunFormProps) {
   const [gameId, setGameId] = useState(GAMES[0].id);
   // "" = the official game's encounter data, otherwise a ROM hack's id.
   const [hackId, setHackId] = useState("");
+  const [playingAs, setPlayingAs] = useState("");
   const [name, setName] = useState("");
   const [startedOn, setStartedOn] = useState(todayIso());
   const [preset, setPreset] = useState<RulePreset>("regular");
@@ -26,8 +28,33 @@ export function NewRunForm({ onCreate, onCancel }: NewRunFormProps) {
   const [custom, setCustom] = useState<string[]>([]);
 
   const game = findGame(gameId);
-  const hacks = hacksForGame(gameId);
+  const isHack = hackId !== "";
+  const characters = charactersFor(gameId);
   const suggestedName = `${runGameLabel({ gameId, hackId: hackId || undefined })} Nuzlocke`;
+
+  function pickGame(id: string) {
+    setGameId(id);
+    setHackId("");
+  }
+
+  /** A hack runs on its base game, so that's the run's game; the hack supplies the data. */
+  function pickHack(id: string) {
+    setHackId(id);
+    setGameId(findHack(id)?.baseGameId ?? gameId);
+  }
+
+  const playingAsField = (
+    <label className="field">
+      <span>Playing as</span>
+      <select value={playingAs || characters[0]?.id} onChange={(e) => setPlayingAs(e.target.value)}>
+        {characters.map((c) => (
+          <option key={c.id} value={c.id}>
+            {c.name}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
 
   function toggleOptional(id: string) {
     setOptional((current) => (current.includes(id) ? current.filter((x) => x !== id) : [...current, id]));
@@ -40,6 +67,8 @@ export function NewRunForm({ onCreate, onCancel }: NewRunFormProps) {
       name: name.trim() || suggestedName,
       gameId,
       hackId: hackId || undefined,
+      // Default to the first character (Brendan) when the game has a choice.
+      playingAs: characters.length ? playingAs || characters[0].id : undefined,
       startedOn,
       status: "active",
       rules: "",
@@ -57,44 +86,68 @@ export function NewRunForm({ onCreate, onCancel }: NewRunFormProps) {
     <form className="new-run-form" onSubmit={handleSubmit}>
       <section className="form-card">
         <h3 className="section-title">Game</h3>
-        <div className="form-game-row">
-          <div className="form-game-fields">
-            <label className="field">
-              <span>Game</span>
-              <select
-                value={gameId}
-                onChange={(e) => {
-                  setGameId(e.target.value);
-                  setHackId(""); // hacks belong to one base game
-                }}
-              >
-                {gamesByGeneration().map(({ generation, games }) => (
-                  <optgroup key={generation} label={`Generation ${generation}`}>
-                    {games.map((g) => (
-                      <option key={g.id} value={g.id}>
-                        {g.name}
-                      </option>
-                    ))}
-                  </optgroup>
-                ))}
-              </select>
-            </label>
-            {hacks.length > 0 && (
+        {/* ROM hacks get their own list: they can play very differently from the game they're built on. */}
+        <div className="segmented" role="tablist">
+          <button type="button" role="tab" aria-selected={!isHack} className={!isHack ? "selected" : ""} onClick={() => pickGame(gameId)}>
+            Official games
+          </button>
+          <button type="button" role="tab" aria-selected={isHack} className={isHack ? "selected" : ""} onClick={() => pickHack(hackId || ROM_HACKS[0].id)}>
+            ROM hacks
+          </button>
+        </div>
+
+        {isHack ? (
+          <div className="hack-cards">
+            {ROM_HACKS.map((hack) => {
+              const base = findGame(hack.baseGameId);
+              const stats = statsFor(hack.id);
+              return (
+                <label key={hack.id} className={`hack-card ${hackId === hack.id ? "selected" : ""}`}>
+                  <input type="radio" name="hack" checked={hackId === hack.id} onChange={() => pickHack(hack.id)} />
+                  {base && <GameBadge game={base} hack={hack} />}
+                  <span className="hack-card-text">
+                    <strong>{hack.name}</strong>
+                    <small>
+                      by {hack.author} · based on Pokémon {base?.name ?? hack.baseGameId}
+                    </small>
+                    <span className="hack-card-summary">{hack.summary}</span>
+                    {stats && (
+                      <span className="hack-card-facts">
+                        <span className="fact-chip">{stats.species} Pokémon</span>
+                        <span className="fact-chip">{generationsLabel(stats.generations)}</span>
+                        <span className="fact-chip" title="Different Pokémon found in the wild or as gifts">
+                          {stats.catchable} in the wild &amp; gifts
+                        </span>
+                      </span>
+                    )}
+                  </span>
+                </label>
+              );
+            })}
+          </div>
+        ) : (
+          <div className="form-game-row">
+            <div className="form-game-fields">
               <label className="field">
-                <span>Encounter data</span>
-                <select value={hackId} onChange={(e) => setHackId(e.target.value)}>
-                  <option value="">Official {game?.name}</option>
-                  {hacks.map((hack) => (
-                    <option key={hack.id} value={hack.id}>
-                      {hack.name} (ROM hack)
-                    </option>
+                <span>Game</span>
+                <select value={gameId} onChange={(e) => pickGame(e.target.value)}>
+                  {gamesByGeneration().map(({ generation, games }) => (
+                    <optgroup key={generation} label={`Generation ${generation}`}>
+                      {games.map((g) => (
+                        <option key={g.id} value={g.id}>
+                          {g.name}
+                        </option>
+                      ))}
+                    </optgroup>
                   ))}
                 </select>
               </label>
-            )}
+              {characters.length > 0 && playingAsField}
+            </div>
+            {game && <GameBadge game={game} />}
           </div>
-          {game && <GameBadge game={game} />}
-        </div>
+        )}
+        {isHack && characters.length > 0 && playingAsField}
 
         <div className="encounter-form-row">
           <label className="field">

@@ -98,3 +98,14 @@ for (let i = 0; i < trainerFiles.length; i += 20) {
   );
 }
 console.log(`downloaded ${trainerFiles.length} Platinum trainer files`);
+
+// The names of Pokémon Showdown's trainer sprites (just the list, not the images), so
+// build-milestones can pick one for each trainer; see trainer-sprites.mjs.
+const SHOWDOWN_TRAINERS = "https://play.pokemonshowdown.com/sprites/trainers/";
+const trainerSprites = [...(await fetchText(SHOWDOWN_TRAINERS)).matchAll(/href="([a-z0-9-]+)\.png"/g)].map((m) => m[1]);
+mkdirSync("data-source/showdown", { recursive: true });
+writeFileSync("data-source/showdown/trainers.txt", [...new Set(trainerSprites)].sort().join("\n") + "\n");
+console.log(`listed ${trainerSprites.length} Showdown trainer sprites`);
+
+// Trainers and items on each map (see download-maps.mjs).
+await import("./download-maps.mjs");

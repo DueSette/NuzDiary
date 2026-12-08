@@ -1,0 +1,54 @@
+{
+  "renegade-platinum": {
+    "species": 493,
+    "generations": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "catchable": 329
+  },
+  "sacred-gold": {
+    "species": 493,
+    "generations": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "catchable": 369
+  },
+  "storm-silver": {
+    "species": 493,
+    "generations": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "catchable": 369
+  },
+  "blaze-black-2-redux": {
+    "species": 649,
+    "generations": [
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "catchable": 514
+  },
+  "volt-white-2-redux": {
+    "species": 649,
+    "generations": [
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "catchable": 514
+  }
+}

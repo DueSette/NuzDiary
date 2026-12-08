@@ -19,6 +19,7 @@ import {
 import type { TeamMember } from "../data/milestones";
 import { TYPE_COLORS } from "../data/pokemonTypes";
 import { Sprite } from "./Sprite";
+import { ItemLabel } from "./ItemIcon";
 
 // ---------- Context ----------
 // Any component inside <PokemonInfoProvider> can read the run's Pokédex and open the info
@@ -219,7 +220,9 @@ function TrainerMemberInfo({ dex, entry, member, trainerStats }: {
         {member.item && (
           <>
             <dt>Item</dt>
-            <dd>{member.item}</dd>
+            <dd>
+              <ItemLabel item={member.item} />
+            </dd>
           </>
         )}
         {member.ability && (

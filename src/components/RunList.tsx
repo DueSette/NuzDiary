@@ -1,4 +1,5 @@
 import { findGame, GAMES } from "../data/games";
+import { findHack } from "../data/hacks";
 import { formatDate, runGameLabel, STATUS_LABELS } from "../labels";
 import { caughtPokemon, deadPokemon } from "../party";
 import type { Run } from "../types";
@@ -79,7 +80,7 @@ export function RunList({ runs, filter, onFilterChange, onSelect }: RunListProps
           return (
             <li key={run.id}>
               <button className="run-card" onClick={() => onSelect(run.id)}>
-                {game && <GameBadge game={game} />}
+                {game && <GameBadge game={game} hack={findHack(run.hackId)} />}
                 <div className="run-info">
                   <h3>{run.name}</h3>
                   <p className="run-meta">

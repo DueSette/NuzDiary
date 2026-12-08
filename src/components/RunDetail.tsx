@@ -3,7 +3,8 @@ import { imageFileToDataUrl, loadArt, removeArt, saveArt } from "../art";
 import { loadEncounterData, speciesUpTo, type EncounterData } from "../data/encounterData";
 import { findGame } from "../data/games";
 import { findHack } from "../data/hacks";
-import { aceLevel, loadMilestones, starterType, teamFor, type MilestoneData } from "../data/milestones";
+import { charactersFor } from "../data/characters";
+import { aceLevel, loadMilestones, milestoneName, milestoneSprites, starterType, teamFor, type MilestoneData } from "../data/milestones";
 import { formatDate, runGameLabel, STATUS_LABELS } from "../labels";
 import type { Encounter, Run, RunStatus } from "../types";
 import { Backdrop } from "./Backdrop";
@@ -14,6 +15,7 @@ import { GameBadge } from "./GameBadge";
 import { PageHeader } from "./PageHeader";
 import { PokemonInfoProvider } from "./PokemonInfo";
 import { RunRules } from "./RunRules";
+import { Roadmap } from "./Roadmap";
 import { RunMilestones } from "./RunMilestones";
 import { RunStats } from "./RunStats";
 
@@ -33,11 +35,15 @@ type View = "overview" | "new-encounter" | "box";
 export function RunDetail({ run, onChange, onBack }: RunDetailProps) {
   const game = findGame(run.gameId);
   const [view, setView] = useState<View>("overview");
+  // The area to start the New Encounter page on, when opened from the roadmap.
+  const [logAreaId, setLogAreaId] = useState<string | undefined>();
   const [artUrl, setArtUrl] = useState<string | null>(null);
   const [artError, setArtError] = useState<string | null>(null);
   // The game's (or ROM hack's) areas and encounters. "loading" until the file has arrived.
   const [encounterData, setEncounterData] = useState<EncounterData | null | "loading">("loading");
   const hack = findHack(run.hackId);
+  // Ruby/Sapphire/Emerald: who you play as decides who your rival is.
+  const characters = charactersFor(run.gameId);
   const datasetId = hack?.id ?? run.gameId;
 
   // Major battles in story order, for the same game or hack. null when there's no data.
@@ -109,6 +115,11 @@ export function RunDetail({ run, onChange, onBack }: RunDetailProps) {
     onChange({ ...run, encounters });
   }
 
+  function logEncounter(areaId?: string) {
+    setLogAreaId(areaId);
+    setView("new-encounter");
+  }
+
   function addEncounter(encounter: Encounter) {
     // Catches always start in the box; the player picks the party themselves.
     const added = encounter.outcome === "caught" ? { ...encounter, status: "box" as const } : encounter;
@@ -130,6 +141,7 @@ export function RunDetail({ run, onChange, onBack }: RunDetailProps) {
             ownedSpecies={run.encounters.filter((e) => e.outcome === "caught").map((e) => e.species)}
             onAdd={addEncounter}
             onCancel={() => setView("overview")}
+            initialAreaId={logAreaId}
           />
         )}
       </section>
@@ -139,22 +151,43 @@ export function RunDetail({ run, onChange, onBack }: RunDetailProps) {
     content = (
       <>
         <RunRules run={run} />
-        <button className="button-primary new-encounter-button" onClick={() => setView("new-encounter")}>
+        <button className="button-primary new-encounter-button" onClick={() => logEncounter()}>
           + New encounter
         </button>
-        {milestones && (
-          <RunMilestones milestones={milestones} defeated={defeated} starter={starter} onToggle={toggleMilestone} />
+        {encounterData && encounterData !== "loading" ? (
+          // The game in story order: areas with their encounters, and the battles between them.
+          <Roadmap
+            datasetId={datasetId}
+            areas={encounterData.areas}
+            milestones={milestones ?? []}
+            defeated={defeated}
+            encounters={run.encounters}
+            starter={starter}
+            playingAs={run.playingAs}
+            onToggleMilestone={toggleMilestone}
+            onLogEncounter={logEncounter}
+          />
+        ) : (
+          milestones && (
+            <RunMilestones
+              milestones={milestones}
+              defeated={defeated}
+              starter={starter}
+              playingAs={run.playingAs}
+              onToggle={toggleMilestone}
+            />
+          )
         )}
-        <section>
-          <h3 className="section-title">
-            Encounters · {run.encounters.length} recorded, {caughtCount} caught
-          </h3>
+        <details className="encounter-log">
+          <summary className="section-title">
+            Encounter log · {run.encounters.length} recorded, {caughtCount} caught
+          </summary>
           <EncounterTable
             encounters={run.encounters}
             onRemove={(id) => setEncounters(run.encounters.filter((e) => e.id !== id))}
-            onAdd={() => setView("new-encounter")}
+            onAdd={() => logEncounter()}
           />
-        </section>
+        </details>
       </>
     );
   }
@@ -179,7 +212,7 @@ export function RunDetail({ run, onChange, onBack }: RunDetailProps) {
         {pageHeader}
 
         <header className="run-detail-header">
-          {game && <GameBadge game={game} />}
+          {game && <GameBadge game={game} hack={hack} />}
           <div className="run-info">
             <h2>{run.name}</h2>
             <p className="run-meta">
@@ -210,11 +243,33 @@ export function RunDetail({ run, onChange, onBack }: RunDetailProps) {
               ))}
             </select>
           </label>
+          {characters.length > 0 && (
+            <label className="field field-status">
+              <span>Playing as</span>
+              <select
+                value={run.playingAs ?? ""}
+                onChange={(e) => onChange({ ...run, playingAs: e.target.value || undefined })}
+              >
+                {!run.playingAs && <option value="">Not set</option>}
+                {characters.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
         </header>
 
         <RunStats
           run={run}
-          next={nextMilestone && { name: nextMilestone.name, level: aceLevel(teamFor(nextMilestone, starter)) }}
+          next={
+            nextMilestone && {
+              name: milestoneName(nextMilestone, run.playingAs),
+              level: aceLevel(teamFor(nextMilestone, starter, run.playingAs)),
+              sprites: milestoneSprites(nextMilestone, run.playingAs),
+            }
+          }
           onOpenBox={() => setView("box")}
         />
 

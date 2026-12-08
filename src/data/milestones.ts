@@ -20,10 +20,11 @@ export interface TeamMember {
   ivs?: number | number[];
   gender?: "male" | "female";
   /**
-   * For rivals, whose Pokémon are built differently for each starter you could pick: the exact
-   * build per starter, merged in by teamFor() once the player's starter is known.
+   * For rivals, whose Pokémon are built differently depending on your starter and (in Hoenn) on
+   * who you play as: the exact build per case, keyed "grass", "brendan" or "brendan/grass".
+   * teamFor() merges in the right one once the run says which it is.
    */
-  byStarter?: Partial<Record<"grass" | "fire" | "water", Pick<TeamMember, "ivs" | "nature" | "gender" | "ability">>>;
+  builds?: Record<string, Pick<TeamMember, "ivs" | "nature" | "gender" | "ability">>;
   /** Only in the team if the player picked this starter type (rivals' teams depend on it). */
   ifStarter?: "grass" | "fire" | "water";
 }
@@ -37,6 +38,14 @@ export interface Milestone {
   /** The type a gym leader or Elite Four member specialises in */
   type?: string;
   team: TeamMember[];
+  /** The trainer's name for each player character, when it depends on it (Hoenn's rival) */
+  nameAs?: Record<string, string>;
+  /** The encounter area it comes after on the roadmap; null when it's before any (see scripts/place-milestones.mjs) */
+  afterArea?: string | null;
+  /** Pokémon Showdown trainer sprite names (see TrainerSprite); several for a double battle */
+  sprites?: string[];
+  /** The sprites for each player character, when they depend on it (Hoenn's rival) */
+  spritesAs?: Record<string, string[]>;
 }
 
 export const KIND_LABELS: Record<MilestoneKind, string> = {
@@ -69,11 +78,32 @@ export function starterType(encounters: Encounter[]): TeamMember["ifStarter"] | 
   return type === "grass" || type === "fire" || type === "water" ? type : undefined;
 }
 
-/** The team the player will face: rival teams are narrowed down to the player's starter. */
-export function teamFor(milestone: Milestone, starter: TeamMember["ifStarter"] | undefined): TeamMember[] {
+/**
+ * The team the player will face: rival teams are narrowed down to the player's starter, with the
+ * exact builds for that starter and the character they're playing as, when known.
+ */
+export function teamFor(
+  milestone: Milestone,
+  starter: TeamMember["ifStarter"] | undefined,
+  playingAs?: string,
+): TeamMember[] {
+  const keys = [playingAs && starter && `${playingAs}/${starter}`, starter, playingAs].filter(Boolean) as string[];
   return milestone.team
     .filter((m) => !m.ifStarter || !starter || m.ifStarter === starter)
-    .map((m) => (starter && m.byStarter?.[starter] ? { ...m, ...m.byStarter[starter] } : m));
+    .map((m) => {
+      const key = keys.find((k) => m.builds?.[k]);
+      return key ? { ...m, ...m.builds![key] } : m;
+    });
+}
+
+/** The trainer's name, which for Hoenn's rival depends on who the player is playing as. */
+export function milestoneName(milestone: Milestone, playingAs?: string): string {
+  return (playingAs && milestone.nameAs?.[playingAs]) || milestone.name;
+}
+
+/** The trainer's sprites, which for Hoenn's rival depend on who the player is playing as. */
+export function milestoneSprites(milestone: Milestone, playingAs?: string): string[] {
+  return (playingAs && milestone.spritesAs?.[playingAs]) || milestone.sprites || [];
 }
 
 /** The highest level on the team: the level cap for a Hardcore run. */

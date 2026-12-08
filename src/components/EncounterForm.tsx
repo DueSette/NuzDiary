@@ -17,6 +17,8 @@ interface EncounterFormProps {
   ownedSpecies: string[];
   onAdd: (encounter: Encounter) => void;
   onCancel: () => void;
+  /** Start with this area picked (e.g. "Log encounter" on the roadmap) */
+  initialAreaId?: string;
 }
 
 const OUTCOMES: EncounterOutcome[] = ["caught", "failed"];
@@ -24,13 +26,15 @@ const OUTCOMES: EncounterOutcome[] = ["caught", "failed"];
 const CUSTOM = "__custom";
 
 /** Form for recording the first encounter in an area. */
-export function EncounterForm({ data, speciesOptions, existing, ownedSpecies, onAdd, onCancel }: EncounterFormProps) {
+export function EncounterForm({ data, speciesOptions, existing, ownedSpecies, onAdd, onCancel, initialAreaId }: EncounterFormProps) {
   const usedAreaIds = new Set(existing.map((e) => e.areaId).filter(Boolean));
   const usedNames = new Set(existing.map((e) => e.location.toLowerCase()));
   const isUsed = (area: Area) => usedAreaIds.has(area.id) || usedNames.has(area.name.toLowerCase());
 
   // Start on the first area of the roadmap that has no encounter yet.
-  const [areaChoice, setAreaChoice] = useState(() => data?.areas.find((a) => !isUsed(a))?.id ?? CUSTOM);
+  const [areaChoice, setAreaChoice] = useState(
+    () => data?.areas.find((a) => a.id === initialAreaId)?.id ?? data?.areas.find((a) => !isUsed(a))?.id ?? CUSTOM,
+  );
   const [customLocation, setCustomLocation] = useState("");
   const [species, setSpecies] = useState("");
   const [level, setLevel] = useState("");

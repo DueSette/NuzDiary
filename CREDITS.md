@@ -15,6 +15,21 @@ Pokémon sprites (Black/White style) are not part of NuzDiary. The app downloads
 [PokéAPI/sprites](https://github.com/PokeAPI/sprites) the first time it's shown and caches it in
 the app's data folder on your computer. The artwork belongs to Nintendo, Game Freak and Creatures Inc.
 
+Item icons come from the same repository and are downloaded and cached the same way.
+
+## Trainer sprites
+
+Trainer pictures are loaded at runtime from [Pokémon Showdown](https://pokemonshowdown.com)'s
+sprite collection (`play.pokemonshowdown.com/sprites/trainers/`). Only the names of the chosen
+sprites are stored in `src/data/milestones/`. The artwork belongs to Nintendo, Game Freak and
+Creatures Inc. and the fan artists who made Showdown's versions.
+
+## Box art
+
+Game covers are not part of NuzDiary either. The app downloads each one from
+[libretro-thumbnails](https://github.com/libretro-thumbnails) the first time it's shown and caches
+it in the app's data folder. The covers belong to Nintendo, Game Freak and Creatures Inc.
+
 ## nuzlocke.app
 
 Milestones (major battles, their order and teams) in `src/data/milestones/`:
@@ -58,6 +73,11 @@ Emerald, FireRed/LeafGreen, Diamond/Pearl, Platinum, HeartGold/SoulSilver) are w
 trainer data in the [pret](https://github.com/pret) community decompilations (pokegold, pokecrystal,
 pokeruby, pokeemerald, pokefirered, pokediamond, pokeplatinum, pokeheartgold), by
 `scripts/decomp-trainers.mjs`. Only the resulting values are stored in `src/data/milestones/`.
+
+The trainers and items in each roadmap area (Red/Blue, Yellow, Gold/Silver, Crystal, Ruby/Sapphire,
+Emerald, FireRed/LeafGreen, Platinum, HeartGold/SoulSilver) are read from the same projects' map
+event files (plus pokered and pokeyellow) by `scripts/build-area-details.mjs`. Only the resulting
+lists are stored in `src/data/area-details/`.
 
 ## Drayano's ROM hack documentation
 

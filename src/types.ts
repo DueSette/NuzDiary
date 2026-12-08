@@ -30,6 +30,11 @@ export interface Run {
   ruleset?: Ruleset;
   /** Gym badges earned so far, kept in step with beaten gym milestones for the run list. Missing means 0. */
   badges?: number;
+  /**
+   * Who the player is playing as, in games where it changes the data (see src/data/characters.ts):
+   * in Ruby/Sapphire/Emerald it decides whether the rival is May or Brendan.
+   */
+  playingAs?: string;
   /** Ids of the milestones (major battles) beaten, from src/data/milestones/<game>.json */
   defeated?: string[];
   /** Encounters in the order they were recorded */

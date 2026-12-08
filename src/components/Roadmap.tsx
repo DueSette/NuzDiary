@@ -1,0 +1,320 @@
+import { useEffect, useState } from "react";
+import { loadAreaDetails, trainerLevel, type AreaDetails, type AreaDetailsData, type AreaItem, type AreaTrainer } from "../data/areaDetails";
+import type { Area } from "../data/encounterData";
+import { aceLevel, milestoneName, teamFor, type Milestone, type TeamMember } from "../data/milestones";
+import type { Encounter } from "../types";
+import { ItemLabel } from "./ItemIcon";
+import { MethodIcon } from "./MethodIcon";
+import { SpeciesLink } from "./PokemonInfo";
+import { MilestoneItem } from "./RunMilestones";
+import { Sprite } from "./Sprite";
+
+interface RoadmapProps {
+  /** The game or hack, for its trainers and items per area */
+  datasetId: string;
+  areas: Area[];
+  milestones: Milestone[];
+  defeated: string[];
+  encounters: Encounter[];
+  starter: TeamMember["ifStarter"] | undefined;
+  playingAs?: string;
+  onToggleMilestone: (milestoneId: string) => void;
+  /** Open the New Encounter page with this area picked */
+  onLogEncounter: (areaId: string) => void;
+}
+
+/** A stretch of the game: the areas you pass through, then the battle(s) that end it. */
+interface Leg {
+  areas: Area[];
+  battles: Milestone[];
+}
+
+/**
+ * Splits the game into legs, each ending with the battles that come after its last area.
+ * Battles placed before every area form a leg of their own; areas after the last battle
+ * (mostly post-game) form the final leg.
+ */
+function buildLegs(areas: Area[], milestones: Milestone[]): Leg[] {
+  const legs: Leg[] = [];
+  const opening = milestones.filter((m) => m.afterArea === null);
+  if (opening.length) legs.push({ areas: [], battles: opening });
+  // Battles whose area isn't in the list (shouldn't happen) go at the end.
+  const known = new Set(areas.map((a) => a.id));
+  let current: Leg = { areas: [], battles: [] };
+  for (const area of areas) {
+    current.areas.push(area);
+    const battles = milestones.filter((m) => m.afterArea === area.id);
+    if (battles.length) {
+      legs.push({ ...current, battles });
+      current = { areas: [], battles: [] };
+    }
+  }
+  const stray = milestones.filter((m) => m.afterArea !== null && !known.has(m.afterArea ?? ""));
+  if (current.areas.length || stray.length) legs.push({ areas: current.areas, battles: stray });
+  return legs;
+}
+
+/**
+ * The whole game in story order: areas with their encounters, and the key battles between
+ * them. The leg you're on is open; the others fold away.
+ */
+export function Roadmap(props: RoadmapProps) {
+  const { datasetId, areas, milestones, defeated, encounters, starter, playingAs, onToggleMilestone, onLogEncounter } = props;
+  const legs = buildLegs(areas, milestones);
+  // Trainers and items per area: a separate file, so it loads after the roadmap shows.
+  const [details, setDetails] = useState<AreaDetailsData | null>(null);
+  useEffect(() => {
+    let cancelled = false;
+    setDetails(null);
+    loadAreaDetails(datasetId)
+      .then((data) => !cancelled && setDetails(data))
+      .catch(() => !cancelled && setDetails(null));
+    return () => {
+      cancelled = true;
+    };
+  }, [datasetId]);
+  const nextBattle = milestones.find((m) => !defeated.includes(m.id));
+  const currentLeg = Math.max(0, legs.findIndex((leg) => leg.battles.some((b) => b.id === nextBattle?.id)));
+  // Which legs are open; the current one to start with.
+  const [open, setOpen] = useState<Set<number>>(() => new Set([currentLeg]));
+  const [openBattle, setOpenBattle] = useState<string | null>(null);
+  const toggleLeg = (index: number) =>
+    setOpen((current) => {
+      const next = new Set(current);
+      if (next.has(index)) next.delete(index);
+      else next.add(index);
+      return next;
+    });
+
+  const owned = new Set(encounters.filter((e) => e.outcome === "caught").map((e) => e.species.toLowerCase()));
+  const encounterIn = (area: Area) =>
+    encounters.find((e) => e.areaId === area.id || (!e.areaId && e.location.toLowerCase() === area.name.toLowerCase()));
+
+  return (
+    <section className="roadmap">
+      <div className="section-header">
+        <h3 className="section-title">
+          Roadmap · {milestones.filter((m) => defeated.includes(m.id)).length}/{milestones.length} battles beaten
+        </h3>
+      </div>
+      <ol className="roadmap-legs">
+        {legs.map((leg, index) => {
+          const done = leg.battles.length > 0 && leg.battles.every((b) => defeated.includes(b.id));
+          const state = done ? "done" : index === currentLeg ? "current" : index < currentLeg ? "skipped" : "upcoming";
+          const logged = leg.areas.filter(encounterIn).length;
+          const boss = leg.battles.find((b) => !defeated.includes(b.id)) ?? leg.battles[leg.battles.length - 1];
+          const levelCap = boss ? aceLevel(teamFor(boss, starter, playingAs)) : undefined;
+          const isOpen = open.has(index);
+          const title = leg.battles.length
+            ? leg.battles.map((b) => milestoneName(b, playingAs)).join(" · ")
+            : leg.areas.every((a) => a.postGame)
+              ? "Post-game"
+              : "Other areas";
+          return (
+            <li key={index} className={`roadmap-leg leg-${state} ${isOpen ? "open" : ""}`}>
+              <button className="leg-header" onClick={() => toggleLeg(index)} aria-expanded={isOpen}>
+                <span className="leg-marker" aria-hidden>
+                  {done ? "✓" : index + 1}
+                </span>
+                <span className="leg-title">
+                  {leg.battles.length > 0 && <small>{done ? "Beaten" : index === currentLeg ? "Next up" : "Then"}</small>}
+                  <strong>{title}</strong>
+                </span>
+                <span className="leg-summary">
+                  {leg.areas.length > 0 && `${logged}/${leg.areas.length} areas logged`}
+                  {levelCap !== undefined && ` · Lv. ${levelCap} cap`}
+                </span>
+                <span className="leg-chevron" aria-hidden>
+                  {isOpen ? "▾" : "▸"}
+                </span>
+              </button>
+              {isOpen && (
+                <div className="leg-body">
+                  {leg.areas.length > 0 && (
+                    <ul className="roadmap-areas">
+                      {leg.areas.map((area) => (
+                        <AreaStop
+                          key={area.id}
+                          area={area}
+                          encounter={encounterIn(area)}
+                          owned={owned}
+                          details={details?.[area.id]}
+                          levelCap={levelCap}
+                          onLog={() => onLogEncounter(area.id)}
+                        />
+                      ))}
+                    </ul>
+                  )}
+                  {leg.battles.length > 0 && (
+                    <ol className="milestone-list">
+                      {leg.battles.map((battle) => (
+                        <MilestoneItem
+                          key={battle.id}
+                          milestone={battle}
+                          team={teamFor(battle, starter, playingAs)}
+                          playingAs={playingAs}
+                          isDefeated={defeated.includes(battle.id)}
+                          isNext={battle.id === nextBattle?.id}
+                          isOpen={openBattle === battle.id}
+                          onToggle={() => onToggleMilestone(battle.id)}
+                          onOpen={() => setOpenBattle(openBattle === battle.id ? null : battle.id)}
+                        />
+                      ))}
+                    </ol>
+                  )}
+                </div>
+              )}
+            </li>
+          );
+        })}
+      </ol>
+    </section>
+  );
+}
+
+interface AreaStopProps {
+  area: Area;
+  /** The run's encounter here, if one's been logged */
+  encounter?: Encounter;
+  /** Species already caught (lower case), shown faded: catching them again would be a dupe */
+  owned: Set<string>;
+  /** Trainers and items here, when the game has them */
+  details?: AreaDetails;
+  /** The level cap of the leg this area is on: stronger trainers are for later */
+  levelCap?: number;
+  onLog: () => void;
+}
+
+/** One area on the roadmap: how you find Pokémon there, which ones, your encounter, and its trainers and items. */
+function AreaStop({ area, encounter, owned, details, levelCap, onLog }: AreaStopProps) {
+  const [shown, setShown] = useState<"trainers" | "items" | null>(null);
+  const toggle = (what: "trainers" | "items") => setShown(shown === what ? null : what);
+  const methods = [...new Set(area.encounters.map((e) => e.method))];
+  const species = [...new Set(area.encounters.map((e) => e.species))];
+  const trainers = details?.trainers ?? [];
+  const items = details?.items ?? [];
+  // Trainers above the leg's level cap are met on a later visit (after Surf, or a story event).
+  const isLater = (t: AreaTrainer) => levelCap !== undefined && trainerLevel(t) > levelCap;
+  const now = trainers.filter((t) => !isLater(t));
+  const later = trainers.filter(isLater);
+  const levels = now.map(trainerLevel);
+  const hidden = items.filter((i) => i.hidden).length;
+  return (
+    <li className={`area-stop ${encounter ? `area-${encounter.outcome}` : ""}`}>
+      <div className="area-stop-head">
+        <strong className="area-stop-name">{area.name}</strong>
+        <span className="area-stop-methods">
+          {methods.map((method) => (
+            <MethodIcon key={method} method={method} areaName={area.name} />
+          ))}
+        </span>
+        {encounter ? (
+          <span className={`outcome-pill outcome-${encounter.outcome}`}>
+            <Sprite species={encounter.species} size={20} />
+            {encounter.outcome === "caught" ? `Caught ${encounter.nickname || encounter.species}` : `Failed · ${encounter.species}`}
+          </span>
+        ) : (
+          <button className="button-link area-stop-log" onClick={onLog}>
+            + Log encounter
+          </button>
+        )}
+      </div>
+      <div className="area-stop-mons">
+        {species.map((name) => (
+          <SpeciesLink key={name} species={name}>
+            <span className={`area-mon ${owned.has(name.toLowerCase()) ? "owned" : ""}`} title={owned.has(name.toLowerCase()) ? `${name} (already caught)` : name}>
+              <Sprite species={name} size={30} />
+            </span>
+          </SpeciesLink>
+        ))}
+      </div>
+      {(trainers.length > 0 || items.length > 0) && (
+        <div className="area-stop-chips">
+          {trainers.length > 0 && (
+            <button className={`area-chip ${shown === "trainers" ? "active" : ""}`} onClick={() => toggle("trainers")} aria-expanded={shown === "trainers"}>
+              {now.length > 0 ? `${now.length} trainer${now.length === 1 ? "" : "s"} · Lv. ${levelRange(levels)}` : "Trainers"}
+              {later.length > 0 && <span className="area-chip-later"> · {later.length} later</span>}
+            </button>
+          )}
+          {items.length > 0 && (
+            <button className={`area-chip ${shown === "items" ? "active" : ""}`} onClick={() => toggle("items")} aria-expanded={shown === "items"}>
+              {items.length} item{items.length === 1 ? "" : "s"}
+              {hidden > 0 && <span className="area-chip-later"> · {hidden} hidden</span>}
+            </button>
+          )}
+        </div>
+      )}
+      {shown === "trainers" && (
+        <div className="area-panel">
+          <TrainerList trainers={now} />
+          {later.length > 0 && (
+            <>
+              <h5 className="area-panel-heading">Later · stronger than this stretch's Lv. {levelCap} cap</h5>
+              <TrainerList trainers={later} />
+            </>
+          )}
+        </div>
+      )}
+      {shown === "items" && (
+        <div className="area-panel">
+          {byPlace(items).map(([place, list]) => (
+            <div key={place ?? ""} className="area-place">
+              {place && <h5 className="area-panel-heading">{place}</h5>}
+              <ul className="area-items">
+                {list.map((item, i) => (
+                  <li key={i} className={item.hidden ? "hidden-item" : ""}>
+                    <ItemLabel item={item.name} size={22} />
+                    {item.hidden && <span className="item-hidden-tag">hidden</span>}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
+      )}
+    </li>
+  );
+}
+
+/** "5–7", or "5" when they're all the same */
+function levelRange(levels: number[]) {
+  const [min, max] = [Math.min(...levels), Math.max(...levels)];
+  return min === max ? `${min}` : `${min}–${max}`;
+}
+
+/** Things in the area itself first, then each place within or next to it. */
+function byPlace<T extends AreaTrainer | AreaItem>(things: T[]): [string | undefined, T[]][] {
+  const groups = new Map<string | undefined, T[]>();
+  for (const thing of things) groups.set(thing.place, [...(groups.get(thing.place) ?? []), thing]);
+  return [...groups].sort(([a], [b]) => (a === undefined ? -1 : b === undefined ? 1 : 0));
+}
+
+/** Trainers with their teams, grouped by where they stand. */
+function TrainerList({ trainers }: { trainers: AreaTrainer[] }) {
+  return (
+    <>
+      {byPlace(trainers).map(([place, list]) => (
+        <div key={place ?? ""} className="area-place">
+          {place && <h5 className="area-panel-heading">{place}</h5>}
+          <ul className="area-trainers">
+            {list.map((trainer, i) => (
+              <li key={i} className="area-trainer">
+                <span className="area-trainer-name">{trainer.name}</span>
+                <span className="area-trainer-team">
+                  {trainer.mons.map(([name, level], j) => (
+                    <SpeciesLink key={j} species={name}>
+                      <span className="area-trainer-mon" title={`${name} Lv. ${level}`}>
+                        <Sprite species={name} size={26} />
+                        <small>{level}</small>
+                      </span>
+                    </SpeciesLink>
+                  ))}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
+    </>
+  );
+}

@@ -1,11 +1,12 @@
 import { caughtPokemon, deadPokemon, partySlots } from "../party";
 import type { Run } from "../types";
 import { Sprite } from "./Sprite";
+import { TrainerSprite } from "./TrainerSprite";
 
 interface RunStatsProps {
   run: Run;
   /** The next unbeaten milestone and its strongest Pokémon's level. */
-  next?: { name: string; level: number };
+  next?: { name: string; level: number; sprites: string[] };
   /** Opens the box screen, where the party is managed. */
   onOpenBox: () => void;
 }
@@ -33,7 +34,10 @@ export function RunStats({ run, next, onOpenBox }: RunStatsProps) {
       {next && (
         <div className="stat-block stat-next" title="The highest level on their team">
           <span className="stat-label">Next battle</span>
-          <strong>{next.name}</strong>
+          <span className="stat-next-trainer">
+            <TrainerSprite sprites={next.sprites} name={next.name} size={36} />
+            <strong>{next.name}</strong>
+          </span>
           <span className="stat-cap">Ace Lv. {next.level}</span>
         </div>
       )}

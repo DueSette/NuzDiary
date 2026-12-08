@@ -1,14 +1,18 @@
 import { useState, type CSSProperties } from "react";
-import { aceLevel, KIND_LABELS, teamFor, type Milestone, type TeamMember } from "../data/milestones";
+import { aceLevel, KIND_LABELS, milestoneName, milestoneSprites, teamFor, type Milestone, type TeamMember } from "../data/milestones";
 import { findSpecies, formatRange, STAT_NAMES } from "../data/dex";
 import { TYPE_COLORS } from "../data/pokemonTypes";
 import { memberStats, natureLabel, SpeciesLink, TypePill, usePokemonInfo } from "./PokemonInfo";
 import { Sprite } from "./Sprite";
+import { ItemLabel } from "./ItemIcon";
+import { TrainerSprite } from "./TrainerSprite";
 
 interface RunMilestonesProps {
   milestones: Milestone[];
   defeated: string[];
   starter: TeamMember["ifStarter"] | undefined;
+  /** Who the player is playing as (Hoenn's rival depends on it) */
+  playingAs?: string;
   onToggle: (milestoneId: string) => void;
 }
 
@@ -16,7 +20,7 @@ interface RunMilestonesProps {
 const UPCOMING = 3;
 
 /** The game's major battles in story order: what's next, and what's been beaten. */
-export function RunMilestones({ milestones, defeated, starter, onToggle }: RunMilestonesProps) {
+export function RunMilestones({ milestones, defeated, starter, playingAs, onToggle }: RunMilestonesProps) {
   const [showAll, setShowAll] = useState(false);
   const [openId, setOpenId] = useState<string | null>(null);
 
@@ -41,43 +45,66 @@ export function RunMilestones({ milestones, defeated, starter, onToggle }: RunMi
         <p className="empty-state empty-state-small">Every milestone beaten. Congratulations!</p>
       ) : (
         <ol className="milestone-list">
-          {shown.map((milestone) => {
-            const team = teamFor(milestone, starter);
-            const isDefeated = defeated.includes(milestone.id);
-            const isNext = milestones[nextIndex]?.id === milestone.id;
-            const isOpen = openId === milestone.id;
-            return (
-              <li
-                key={milestone.id}
-                className={`milestone ${isDefeated ? "defeated" : ""} ${isNext ? "next" : ""}`}
-                style={{ "--type-1": TYPE_COLORS[milestone.type ?? ""] ?? "transparent" } as CSSProperties}
-              >
-                <div className="milestone-row">
-                  <button
-                    className="milestone-check"
-                    onClick={() => onToggle(milestone.id)}
-                    aria-pressed={isDefeated}
-                    title={isDefeated ? "Mark as not beaten" : "Mark as beaten"}
-                  >
-                    {isDefeated ? "✓" : ""}
-                  </button>
-                  <button className="milestone-main" onClick={() => setOpenId(isOpen ? null : milestone.id)}>
-                    <span className={`milestone-kind kind-${milestone.kind}`}>{KIND_LABELS[milestone.kind]}</span>
-                    <strong>{milestone.name}</strong>
-                    <span className="milestone-location">{milestone.location}</span>
-                    {isNext && <span className="milestone-next">Next</span>}
-                    <span className="milestone-cap" title="Highest level on their team: the level cap">
-                      Lv. {aceLevel(team)}
-                    </span>
-                  </button>
-                </div>
-                {isOpen && <TrainerTeam team={team} />}
-              </li>
-            );
-          })}
+          {shown.map((milestone) => (
+            <MilestoneItem
+              key={milestone.id}
+              milestone={milestone}
+              team={teamFor(milestone, starter, playingAs)}
+              playingAs={playingAs}
+              isDefeated={defeated.includes(milestone.id)}
+              isNext={milestones[nextIndex]?.id === milestone.id}
+              isOpen={openId === milestone.id}
+              onToggle={() => onToggle(milestone.id)}
+              onOpen={() => setOpenId(openId === milestone.id ? null : milestone.id)}
+            />
+          ))}
         </ol>
       )}
     </section>
+  );
+}
+
+interface MilestoneItemProps {
+  milestone: Milestone;
+  /** The team for this run (rivals depend on the starter) */
+  team: TeamMember[];
+  playingAs?: string;
+  isDefeated: boolean;
+  isNext: boolean;
+  isOpen: boolean;
+  onToggle: () => void;
+  onOpen: () => void;
+}
+
+/** One battle: a tick box for "beaten", then the trainer; click it to see their team. */
+export function MilestoneItem({ milestone, team, playingAs, isDefeated, isNext, isOpen, onToggle, onOpen }: MilestoneItemProps) {
+  return (
+    <li
+      className={`milestone ${isDefeated ? "defeated" : ""} ${isNext ? "next" : ""}`}
+      style={{ "--type-1": TYPE_COLORS[milestone.type ?? ""] ?? "transparent" } as CSSProperties}
+    >
+      <div className="milestone-row">
+        <button
+          className="milestone-check"
+          onClick={onToggle}
+          aria-pressed={isDefeated}
+          title={isDefeated ? "Mark as not beaten" : "Mark as beaten"}
+        >
+          {isDefeated ? "✓" : ""}
+        </button>
+        <button className="milestone-main" onClick={onOpen}>
+          <TrainerSprite sprites={milestoneSprites(milestone, playingAs)} name={milestoneName(milestone, playingAs)} />
+          <span className={`milestone-kind kind-${milestone.kind}`}>{KIND_LABELS[milestone.kind]}</span>
+          <strong>{milestoneName(milestone, playingAs)}</strong>
+          <span className="milestone-location">{milestone.location}</span>
+          {isNext && <span className="milestone-next">Next</span>}
+          <span className="milestone-cap" title="Highest level on their team: the level cap">
+            Lv. {aceLevel(team)}
+          </span>
+        </button>
+      </div>
+      {isOpen && <TrainerTeam team={team} />}
+    </li>
   );
 }
 
@@ -90,7 +117,7 @@ function TrainerTeam({ team }: { team: TeamMember[] }) {
         const entry = dex && findSpecies(dex, member.species);
         const stats = dex && memberStats(dex, trainerStats, member);
         const nature = natureLabel(member, trainerStats);
-        const details = [member.item && `@ ${member.item}`, member.ability, nature].filter(Boolean);
+        const details = [member.ability, nature].filter(Boolean);
         return (
           <div key={index} className="team-member">
             <div className="team-member-head">
@@ -106,7 +133,12 @@ function TrainerTeam({ team }: { team: TeamMember[] }) {
               <span className="team-member-level">Lv. {member.level}</span>
               {entry?.types.map((type) => <TypePill key={type} type={type} />)}
             </div>
-            {details.length > 0 && <p className="team-member-details">{details.join(" · ")}</p>}
+            {(member.item || details.length > 0) && (
+              <p className="team-member-details">
+                {member.item && <ItemLabel item={member.item} size={20} />}
+                {details.join(" · ")}
+              </p>
+            )}
             {stats && (
               <p className="team-member-stats">
                 {stats.map((range, i) => (
