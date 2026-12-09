@@ -102,6 +102,11 @@ export function Roadmap(props: RoadmapProps) {
           const done = leg.battles.length > 0 && leg.battles.every((b) => defeated.includes(b.id));
           const state = done ? "done" : index === currentLeg ? "current" : index < currentLeg ? "skipped" : "upcoming";
           const logged = leg.areas.filter(encounterIn).length;
+          // Areas left behind with nothing logged: the player has moved on to a later split.
+          // Only where something can be found on foot: water, rods and gifts often come later.
+          const isSkipped = (area: Area) =>
+            index < currentLeg && !area.postGame && !encounterIn(area) && (area.id === "starter" || reachableOnFoot(area));
+          const skipped = leg.areas.filter(isSkipped).length;
           const boss = leg.battles.find((b) => !defeated.includes(b.id)) ?? leg.battles[leg.battles.length - 1];
           const bossTeam = boss && teamFor(boss, starter, playingAs);
           // No fixed cap when the boss scales with the player's team.
@@ -127,6 +132,12 @@ export function Roadmap(props: RoadmapProps) {
                   {leg.areas.length > 0 && `${logged}/${leg.areas.length} areas logged`}
                   {levelCap !== undefined && ` · Lv. ${levelCap} cap`}
                   {scaling && " · Scales with you"}
+                  {skipped > 0 && (
+                    <span className="leg-skipped" title="Areas you've moved past without logging an encounter">
+                      {" "}
+                      · ⚠ {skipped} skipped
+                    </span>
+                  )}
                 </span>
                 <span className="leg-chevron" aria-hidden>
                   {isOpen ? "▾" : "▸"}
@@ -144,6 +155,7 @@ export function Roadmap(props: RoadmapProps) {
                           owned={owned}
                           details={details?.[area.id]}
                           levelCap={levelCap}
+                          skipped={isSkipped(area)}
                           onLog={() => onLogEncounter(area.id)}
                         />
                       ))}
@@ -176,6 +188,10 @@ export function Roadmap(props: RoadmapProps) {
   );
 }
 
+/** Methods that need nothing but walking around (no Surf, rods, Rock Smash or story gifts). */
+const ON_FOOT = new Set(["walk", "wild", "dark-grass", "grass-spots", "cave-spots", "bridge-spots"]);
+const reachableOnFoot = (area: Area) => area.encounters.some((e) => ON_FOOT.has(e.method));
+
 interface AreaStopProps {
   area: Area;
   /** The run's encounter here, if one's been logged */
@@ -186,11 +202,13 @@ interface AreaStopProps {
   details?: AreaDetails;
   /** The level cap of the leg this area is on: stronger trainers are for later */
   levelCap?: number;
+  /** Nothing logged here, though the player is already on a later split */
+  skipped?: boolean;
   onLog: () => void;
 }
 
 /** One area on the roadmap: how you find Pokémon there, which ones, your encounter, and its trainers and items. */
-function AreaStop({ area, encounter, owned, details, levelCap, onLog }: AreaStopProps) {
+function AreaStop({ area, encounter, owned, details, levelCap, skipped, onLog }: AreaStopProps) {
   const [shown, setShown] = useState<"trainers" | "items" | null>(null);
   const toggle = (what: "trainers" | "items") => setShown(shown === what ? null : what);
   const methods = [...new Set(area.encounters.map((e) => e.method))];
@@ -204,7 +222,7 @@ function AreaStop({ area, encounter, owned, details, levelCap, onLog }: AreaStop
   const levels = now.map(trainerLevel);
   const hidden = items.filter((i) => i.hidden).length;
   return (
-    <li className={`area-stop ${encounter ? `area-${encounter.outcome}` : ""}`}>
+    <li className={`area-stop ${encounter ? `area-${encounter.outcome}` : ""} ${skipped ? "area-skipped" : ""}`}>
       <div className="area-stop-head">
         <strong className="area-stop-name">{area.name}</strong>
         <span className="area-stop-methods">
@@ -218,9 +236,19 @@ function AreaStop({ area, encounter, owned, details, levelCap, onLog }: AreaStop
             {encounter.outcome === "caught" ? `Caught ${encounter.nickname || encounter.species}` : `Failed · ${encounter.species}`}
           </span>
         ) : (
-          <button className="button-link area-stop-log" onClick={onLog}>
-            + Log encounter
-          </button>
+          <>
+            {skipped && (
+              <span
+                className="area-skipped-tag"
+                title="You're past this split with nothing logged here. Log what you found, or it's a missed encounter."
+              >
+                ⚠ Skipped?
+              </span>
+            )}
+            <button className="button-link area-stop-log" onClick={onLog}>
+              + Log encounter
+            </button>
+          </>
         )}
       </div>
       <div className="area-stop-mons">
