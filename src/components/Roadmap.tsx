@@ -225,7 +225,7 @@ function AreaStop({ area, encounter, owned, details, levelCap, onLog }: AreaStop
       </div>
       <div className="area-stop-mons">
         {species.map((name) => (
-          <SpeciesLink key={name} species={name}>
+          <SpeciesLink key={name} species={name} area={area}>
             <span className={`area-mon ${owned.has(name.toLowerCase()) ? "owned" : ""}`} title={owned.has(name.toLowerCase()) ? `${name} (already caught)` : name}>
               <Sprite species={name} size={30} />
             </span>

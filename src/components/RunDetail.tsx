@@ -23,7 +23,7 @@ import { GameBadge } from "./GameBadge";
 import { Modal } from "./Modal";
 import { PageHeader } from "./PageHeader";
 import { evolve, recordDeath, revive } from "../party";
-import { PokemonInfoProvider } from "./PokemonInfo";
+import { PokemonInfoProvider, type Catching } from "./PokemonInfo";
 import { RunRules } from "./RunRules";
 import { Roadmap } from "./Roadmap";
 import { RunMilestones } from "./RunMilestones";
@@ -140,6 +140,14 @@ export function RunDetail({ run, onChange, onBack }: RunDetailProps) {
     setView("overview");
   }
 
+  // "Caught it!" in a route Pokémon's info panel: straight into the box, like any catch
+  const catching: Catching = {
+    encounterIn: (area) =>
+      run.encounters.find((e) => e.areaId === area.id || (!e.areaId && e.location.toLowerCase() === area.name.toLowerCase())),
+    onCatch: (species, area) =>
+      setEncounters([...run.encounters, { id: crypto.randomUUID(), location: area.name, areaId: area.id, species, outcome: "caught", status: "box" }]),
+  };
+
   // New Encounter opens as a popup over the overview, which stays behind it.
   const backToOverview = { backLabel: "Run Overview", onClose: () => setView("overview") };
   let popup = null;
@@ -211,7 +219,7 @@ export function RunDetail({ run, onChange, onBack }: RunDetailProps) {
 
   return (
     // Everything inside can show a Pokémon's Pokédex entry (see PokemonInfo.tsx).
-    <PokemonInfoProvider datasetId={datasetId} trainerStats={milestoneData?.trainerStats ?? null}>
+    <PokemonInfoProvider datasetId={datasetId} trainerStats={milestoneData?.trainerStats ?? null} catching={catching}>
       <div className="run-detail">
         <Backdrop game={game} artUrl={artUrl} />
 

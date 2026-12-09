@@ -20,16 +20,30 @@ import { levelLabel, SCALING_HINT, type TeamMember } from "../data/milestones";
 import { TYPE_COLORS } from "../data/pokemonTypes";
 import { Modal } from "./Modal";
 import { Sprite } from "./Sprite";
-import { ItemLabel } from "./ItemIcon";
+import { ItemIcon, ItemLabel } from "./ItemIcon";
+import type { Encounter } from "../types";
 
 // ---------- Context ----------
 // Any component inside <PokemonInfoProvider> can read the run's Pokédex and open the info
 // panel, without every component in between passing them down as props.
 
-/** What the panel shows: a species, and optionally a trainer's Pokémon of that species. */
+/** An encounter area a Pokémon was opened from, so the panel can log it as caught there. */
+export interface CatchArea {
+  id: string;
+  name: string;
+}
+
+/** What the panel shows: a species, and optionally a trainer's Pokémon of that species or the area it's found in. */
 interface InfoTarget {
   species: string;
   member?: TeamMember;
+  area?: CatchArea;
+}
+
+/** Lets the panel log a catch: what's already logged in an area, and how to add a catch there. */
+export interface Catching {
+  encounterIn: (area: CatchArea) => Encounter | undefined;
+  onCatch: (species: string, area: CatchArea) => void;
 }
 
 interface PokemonInfoValue {
@@ -48,11 +62,13 @@ interface ProviderProps {
   /** The game or ROM hack id whose Pokédex to use */
   datasetId: string;
   trainerStats: TrainerStats | null;
+  /** Lets the panel log a Pokémon opened from an area as caught there */
+  catching?: Catching;
   children: ReactNode;
 }
 
 /** Loads the run's Pokédex and shows the info panel on top of `children` when asked. */
-export function PokemonInfoProvider({ datasetId, trainerStats, children }: ProviderProps) {
+export function PokemonInfoProvider({ datasetId, trainerStats, catching, children }: ProviderProps) {
   const [dex, setDex] = useState<Dex | null>(null);
   const [target, setTarget] = useState<InfoTarget | null>(null);
 
@@ -75,6 +91,7 @@ export function PokemonInfoProvider({ datasetId, trainerStats, children }: Provi
           datasetId={datasetId}
           target={target}
           trainerStats={trainerStats}
+          catching={catching}
           onClose={() => setTarget(null)}
         />
       )}
@@ -82,12 +99,12 @@ export function PokemonInfoProvider({ datasetId, trainerStats, children }: Provi
   );
 }
 
-/** A species name that opens the info panel when clicked. */
-export function SpeciesLink({ species, member, children }: { species: string; member?: TeamMember; children?: ReactNode }) {
+/** A species name that opens the info panel when clicked. Pass `area` to offer catching it there. */
+export function SpeciesLink({ species, member, area, children }: { species: string; member?: TeamMember; area?: CatchArea; children?: ReactNode }) {
   const { dex, show } = usePokemonInfo();
   if (!dex || !findSpecies(dex, species)) return <>{children ?? species}</>;
   return (
-    <button type="button" className="species-link" onClick={() => show({ species, member })} title="Show Pokédex info">
+    <button type="button" className="species-link" onClick={() => show({ species, member, area })} title="Show Pokédex info">
       {children ?? species}
     </button>
   );
@@ -308,11 +325,59 @@ interface PanelProps {
   datasetId: string;
   target: InfoTarget;
   trainerStats: TrainerStats | null;
+  catching?: Catching;
   onClose: () => void;
 }
 
+/**
+ * "Caught it!": logs the Pokémon as the area's encounter, for players catching up the app on a
+ * run they're already playing. Once the area has an encounter it says what's there instead.
+ */
+function CatchButton({ species, area, catching }: { species: string; area: CatchArea; catching: Catching }) {
+  const logged = catching.encounterIn(area);
+  // Remembers that this panel did the catching, to celebrate it rather than just state it
+  const [justCaught, setJustCaught] = useState(false);
+  if (logged) {
+    const same = logged.outcome === "caught" && logged.species === species;
+    return (
+      <div className={`catch-done ${same ? "catch-done-same" : ""} ${justCaught ? "catch-done-new" : ""}`} role="status">
+        <span className="catch-done-icon">{same ? "✓" : "•"}</span>
+        <span>
+          <strong>{same ? (justCaught ? "Gotcha!" : "Caught here") : `${area.name} is logged`}</strong>
+          <small>
+            {same
+              ? `${species} is your ${area.name} encounter`
+              : logged.outcome === "caught"
+                ? `You caught ${logged.nickname || logged.species} there`
+                : `Your encounter there was ${logged.species} (failed)`}
+          </small>
+        </span>
+      </div>
+    );
+  }
+  return (
+    <button
+      type="button"
+      className="catch-button"
+      onClick={() => {
+        catching.onCatch(species, area);
+        setJustCaught(true);
+      }}
+      title={`Log ${species} as caught on ${area.name}. It goes to your box.`}
+    >
+      <span className="catch-ball">
+        <ItemIcon item="Poké Ball" size={30} />
+      </span>
+      <span>
+        <strong>Caught it!</strong>
+        <small>on {area.name}</small>
+      </span>
+    </button>
+  );
+}
+
 /** Slide-over panel with a species' Pokédex entry, learnset and (for a trainer's Pokémon) its build. */
-function PokemonInfoPanel({ dex, datasetId, target, trainerStats, onClose }: PanelProps) {
+function PokemonInfoPanel({ dex, datasetId, target, trainerStats, catching, onClose }: PanelProps) {
   const entry = findSpecies(dex, target.species);
   const name = entry ? Object.keys(dex.species).find((n) => dex.species[n] === entry)! : target.species;
   const [learnset, setLearnset] = useState<Learnset | null | "loading">("loading");
@@ -357,6 +422,7 @@ function PokemonInfoPanel({ dex, datasetId, target, trainerStats, onClose }: Pan
               ))}
             </div>
           </div>
+          {target.area && catching && <CatchButton species={name} area={target.area} catching={catching} />}
           <button className="button-icon" onClick={onClose} aria-label="Close" autoFocus>
             ✕
           </button>
