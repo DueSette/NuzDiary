@@ -1,8 +1,9 @@
 // Each game's mascot (the Pokémon on its cover), as Ken Sugimori's official artwork from
 // PokéAPI's sprite repository, for the run screen's background. Like the sprites, it's
-// downloaded and cached at runtime (see imageCache.ts), never bundled. ROM hacks use their
-// base game's mascot.
+// downloaded and cached at runtime (see imageCache.ts), never bundled. ROM hacks have their
+// own (`mascot` in hacks.ts).
 
+import type { RomHack } from "./data/hacks";
 import { cachedImageUrl, useImageUrl } from "./imageCache";
 
 /** Game id → PokéAPI Pokémon id (forms such as Black Kyurem have ids above 10000). */
@@ -17,8 +18,11 @@ const MASCOTS: Record<string, number> = {
 const remoteUrl = (id: number) =>
   `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${id}.png`;
 
-/** The mascot artwork URL for a game, for a component: null until loaded, or when there's none. */
-export function useMascotArt(gameId: string | undefined): string | null {
-  const id = gameId ? MASCOTS[gameId] : undefined;
+/**
+ * The mascot artwork URL for a game, or for a ROM hack of it, for a component: null until
+ * loaded, or when there's none.
+ */
+export function useMascotArt(gameId: string | undefined, hack?: RomHack): string | null {
+  const id = hack?.mascot ?? (gameId ? MASCOTS[gameId] : undefined);
   return useImageUrl(id ? () => cachedImageUrl("artwork", String(id), remoteUrl(id)) : null, String(id ?? ""));
 }

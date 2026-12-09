@@ -221,7 +221,7 @@ export function RunDetail({ run, onChange, onBack }: RunDetailProps) {
     // Everything inside can show a Pokémon's Pokédex entry (see PokemonInfo.tsx).
     <PokemonInfoProvider datasetId={datasetId} trainerStats={milestoneData?.trainerStats ?? null} catching={catching}>
       <div className="run-detail">
-        <Backdrop game={game} artUrl={artUrl} />
+        <Backdrop game={game} hack={hack} artUrl={artUrl} />
 
         <PageHeader title="Run Overview" backLabel="Runs" onBack={onBack} />
 

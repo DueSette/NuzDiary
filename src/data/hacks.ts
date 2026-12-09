@@ -32,6 +32,14 @@ export interface RomHack {
   region?: string;
   /** What the data leaves out, for the New Run picker, e.g. "No encounter methods or levels" */
   dataNote?: string;
+  /**
+   * The Pokémon on its title screen or banner, as a PokéAPI id (forms such as Mega Houndoom
+   * have ids above 10000; see data-source/pokeapi/pokemon.csv). Hacks have no box art, so this
+   * makes its cover, the run page's backdrop and the home page hero.
+   */
+  mascot: number;
+  /** Its cover's background color; white text goes on top */
+  color: string;
 }
 
 /** Worked out from the hack's data by scripts/build-hack-stats.mjs. */
@@ -59,30 +67,30 @@ const SGSS_SUMMARY = "Tougher trainers, a smoother level curve and many more Pok
 const REDUX_SUMMARY = "Sword/Shield-era stats, abilities and moves, with much harder battles.";
 
 export const ROM_HACKS: RomHack[] = [
-  { id: "renegade-platinum", name: "Renegade Platinum", baseGameId: "platinum", generation: 4, docsUrl: RP_DOCS, author: "Drayano", summary: RP_SUMMARY },
-  { id: "sacred-gold", name: "Sacred Gold", baseGameId: "heartgold", generation: 4, docsUrl: SGSS_DOCS, author: "Drayano", summary: SGSS_SUMMARY },
-  { id: "storm-silver", name: "Storm Silver", baseGameId: "soulsilver", generation: 4, docsUrl: SGSS_DOCS, author: "Drayano", summary: SGSS_SUMMARY },
-  { id: "blaze-black-2-redux", name: "Blaze Black 2 Redux", baseGameId: "black2", generation: 5, docsUrl: REDUX_DOCS, author: "Drayano", summary: REDUX_SUMMARY },
-  { id: "volt-white-2-redux", name: "Volt White 2 Redux", baseGameId: "white2", generation: 5, docsUrl: REDUX_DOCS, author: "Drayano", summary: REDUX_SUMMARY },
+  { id: "renegade-platinum", name: "Renegade Platinum", baseGameId: "platinum", generation: 4, docsUrl: RP_DOCS, author: "Drayano", mascot: 10007, color: "#4b3a63", summary: RP_SUMMARY },
+  { id: "sacred-gold", name: "Sacred Gold", baseGameId: "heartgold", generation: 4, docsUrl: SGSS_DOCS, author: "Drayano", mascot: 250, color: "#b8862a", summary: SGSS_SUMMARY },
+  { id: "storm-silver", name: "Storm Silver", baseGameId: "soulsilver", generation: 4, docsUrl: SGSS_DOCS, author: "Drayano", mascot: 249, color: "#56789c", summary: SGSS_SUMMARY },
+  { id: "blaze-black-2-redux", name: "Blaze Black 2 Redux", baseGameId: "black2", generation: 5, docsUrl: REDUX_DOCS, author: "Drayano", mascot: 10022, color: "#2b2d42", summary: REDUX_SUMMARY },
+  { id: "volt-white-2-redux", name: "Volt White 2 Redux", baseGameId: "white2", generation: 5, docsUrl: REDUX_DOCS, author: "Drayano", mascot: 10023, color: "#6f8fb0", summary: REDUX_SUMMARY },
   {
     id: "inclement-emerald", name: "Inclement Emerald", baseGameId: "emerald", generation: 7, docsUrl: APP_DATA, author: "BLAx501!",
-    summary: "Emerald with Pokémon up to Gen 7, modern mechanics and a steep difficulty curve.", dataNote: APP_NOTE,
+    mascot: 10079, color: "#1f5f4f", summary: "Emerald with Pokémon up to Gen 7, modern mechanics and a steep difficulty curve.", dataNote: APP_NOTE,
   },
   {
     id: "rising-ruby", name: "Rising Ruby", baseGameId: "ruby", generation: 6, docsUrl: APP_DATA, author: "Drayano",
-    summary: RRSS_SUMMARY, basedOn: "Omega Ruby", dataNote: APP_NOTE,
+    mascot: 10078, color: "#a8231c", summary: RRSS_SUMMARY, basedOn: "Omega Ruby", dataNote: APP_NOTE,
   },
   {
     id: "sinking-sapphire", name: "Sinking Sapphire", baseGameId: "sapphire", generation: 6, docsUrl: APP_DATA, author: "Drayano",
-    summary: RRSS_SUMMARY, basedOn: "Alpha Sapphire", dataNote: APP_NOTE,
+    mascot: 10077, color: "#1d4c9c", summary: RRSS_SUMMARY, basedOn: "Alpha Sapphire", dataNote: APP_NOTE,
   },
   {
     id: "radical-red", name: "Radical Red", baseGameId: "firered", generation: 9, docsUrl: APP_DATA, author: "soupercell",
-    summary: "FireRed with Pokémon up to Gen 9, Mega Evolution, modern mechanics and very hard trainers.", dataNote: APP_NOTE,
+    mascot: 10048, color: "#7a1414", summary: "FireRed with Pokémon up to Gen 9, Mega Evolution, modern mechanics and very hard trainers.", dataNote: APP_NOTE,
   },
   {
     id: "unbound", name: "Unbound", baseGameId: "firered", generation: 8, docsUrl: APP_DATA, author: "Skeli",
-    summary: "A whole new region, Borrius, with its own story and Pokémon up to Gen 8.", region: "Borrius", dataNote: APP_NOTE,
+    mascot: 10086, color: "#55287a", summary: "A whole new region, Borrius, with its own story and Pokémon up to Gen 8.", region: "Borrius", dataNote: APP_NOTE,
   },
 ];
 

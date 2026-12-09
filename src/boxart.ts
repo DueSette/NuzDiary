@@ -1,7 +1,7 @@
 // Box art for each game, from libretro's thumbnail collections on GitHub (the same covers
 // RetroArch shows). Like sprites, it's Nintendo's artwork, so it's never bundled or put in the
-// repo: it's downloaded and cached at runtime (see imageCache.ts). ROM hacks use their base
-// game's cover.
+// repo: it's downloaded and cached at runtime (see imageCache.ts). ROM hacks have no box art:
+// GameBadge makes them a cover from their mascot instead.
 
 import { cachedImageUrl, useImageUrl } from "./imageCache";
 

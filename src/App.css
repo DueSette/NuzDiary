@@ -1967,6 +1967,43 @@ body.modal-open {
   z-index: 1;
 }
 
+/* A ROM hack's made-up cover: its mascot bursting out of a glow in its color, name at the
+   bottom. The tile clips the mascot, which is drawn larger than the tile on purpose. */
+.game-badge-made {
+  overflow: hidden;
+  justify-content: flex-end;
+  background-image:
+    radial-gradient(circle at 70% 30%, rgba(255, 255, 255, 0.35), transparent 60%),
+    linear-gradient(160deg, transparent 40%, rgba(0, 0, 0, 0.45));
+}
+
+.game-badge-mascot {
+  position: absolute;
+  top: -8%;
+  right: -22%;
+  width: 115%;
+  height: 115%;
+  object-fit: contain;
+  filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.45));
+  pointer-events: none;
+}
+
+.game-badge-made .game-badge-name {
+  position: relative;
+  z-index: 1;
+  font-size: 0.78rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  line-height: 1.05;
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.6), 0 0 6px rgba(0, 0, 0, 0.7);
+}
+
+.game-badge-made .game-badge-gen {
+  position: relative;
+  z-index: 1;
+}
+
 /* ---------- Roadmap ---------- */
 .roadmap-legs {
   list-style: none;

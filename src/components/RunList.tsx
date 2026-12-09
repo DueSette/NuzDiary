@@ -39,7 +39,7 @@ export function RunList({ runs, filter, onFilterChange, onSelect }: RunListProps
     } else {
       groups.set(key, {
         label: runGameLabel(run),
-        color: findGame(run.gameId)?.color ?? "#888888",
+        color: findHack(run.hackId)?.color ?? findGame(run.gameId)?.color ?? "#888888",
         count: 1,
         order: GAMES.findIndex((g) => g.id === run.gameId),
       });
