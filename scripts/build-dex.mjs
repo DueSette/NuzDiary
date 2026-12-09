@@ -22,7 +22,7 @@ const TYPE_NAMES = [
 ];
 // Before Gen 4, whether a move was physical or special depended only on its type.
 const SPECIAL_TYPES = new Set(["fire", "water", "grass", "electric", "psychic", "ice", "dragon", "dark"]);
-const MAX_SPECIES = { 1: 151, 2: 251, 3: 386, 4: 493, 5: 649 };
+const MAX_SPECIES = { 1: 151, 2: 251, 3: 386, 4: 493, 5: 649, 6: 721, 7: 809, 8: 905, 9: 1025 };
 
 const species = JSON.parse(readFileSync("src/data/species.json", "utf8"));
 const versionGroups = Object.fromEntries(csv("version_groups").map((v) => [v.identifier, v]));
@@ -426,6 +426,24 @@ const hackDoc = (name) => readFileSync(`data-source/hacks/${name}`, "utf8");
     resolveAbility: makeResolver(Object.values(abilityNames), "Redux ability", unknown),
   });
   write("bbvw2-redux", { source: "PokéAPI + Drayano's docs", generation: 5, dex, moveTable, learnsets });
+}
+
+// ROM hacks with no machine-readable Pokémon changes (see scripts/build-app-hacks.mjs): the
+// species up to their newest generation, with that generation's official values. Their own
+// changes aren't known, and their learnsets differ, so they get none rather than wrong ones.
+for (const [id, { maxGen, versionGroup }] of Object.entries({
+  "inclement-emerald": { maxGen: 7, versionGroup: "ultra-sun-ultra-moon" },
+  "rising-ruby-sinking-sapphire": { maxGen: 6, versionGroup: "omega-ruby-alpha-sapphire" },
+  "radical-red": { maxGen: 9, versionGroup: "scarlet-violet" },
+  unbound: { maxGen: 8, versionGroup: "sword-shield" },
+})) {
+  write(id, {
+    source: "PokéAPI (official values: the hack's own changes aren't included)",
+    generation: maxGen,
+    dex: speciesAt(maxGen),
+    moveTable: movesAt(versionGroups[versionGroup]),
+    learnsets: {},
+  });
 }
 
 if (unknown.size) console.log(`\nNames not found (kept as written):\n  ${[...unknown].join("\n  ")}`);

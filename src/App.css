@@ -1798,6 +1798,12 @@ body.modal-open {
   font-size: 0.85rem;
 }
 
+.hack-card-note {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  font-style: italic;
+}
+
 .hack-card-facts {
   display: flex;
   flex-wrap: wrap;

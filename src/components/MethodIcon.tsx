@@ -57,6 +57,8 @@ export function methodLook(method: string, areaName = ""): MethodLook {
     if (CAVE_NAMES.test(areaName)) return { label: "Cave", color: CAVE, icon: "cave" };
     return { label: "Tall grass", color: GRASS, icon: "grass" };
   }
+  // The source doesn't say how (see "wild" in encounterData.ts): the area's look, labelled as unknown.
+  if (method === "wild") return { ...methodLook("walk", areaName), label: "Found here (method not listed)" };
   const look = LOOKS[method] ?? { color: SPECIAL, icon: "star" as const };
   return { ...look, label: methodLabel(method) };
 }

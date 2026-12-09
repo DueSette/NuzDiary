@@ -4,7 +4,16 @@ import { loadEncounterData, speciesUpTo, type EncounterData } from "../data/enco
 import { findGame } from "../data/games";
 import { findHack } from "../data/hacks";
 import { charactersFor } from "../data/characters";
-import { aceLevel, loadMilestones, milestoneName, milestoneSprites, starterType, teamFor, type MilestoneData } from "../data/milestones";
+import {
+  aceLabel,
+  loadMilestones,
+  milestoneName,
+  milestonesFor,
+  milestoneSprites,
+  starterType,
+  teamFor,
+  type MilestoneData,
+} from "../data/milestones";
 import { formatDate, runGameLabel, STATUS_LABELS } from "../labels";
 import type { Encounter, Run, RunStatus } from "../types";
 import { Backdrop } from "./Backdrop";
@@ -51,7 +60,8 @@ export function RunDetail({ run, onChange, onBack }: RunDetailProps) {
 
   // Major battles in story order, for the same game or hack. null when there's no data.
   const [milestoneData, setMilestoneData] = useState<MilestoneData | null>(null);
-  const milestones = milestoneData?.milestones;
+  // Leaves out battles against the player's own character (see onlyAs in milestones.ts).
+  const milestones = milestoneData && milestonesFor(milestoneData.milestones, run.playingAs);
   useEffect(() => {
     let cancelled = false;
     loadMilestones(datasetId)
@@ -214,7 +224,7 @@ export function RunDetail({ run, onChange, onBack }: RunDetailProps) {
             <h2>{run.name}</h2>
             <p className="run-meta">
               Pokémon {runGameLabel(run)}
-              {game && ` · ${game.region}`} · started {formatDate(run.startedOn)}
+              {game && ` · ${hack?.region ?? game.region}`} · started {formatDate(run.startedOn)}
             </p>
             <div className="art-controls">
               {/* A <label> wrapping a hidden file input: clicking the text opens the file picker. */}
@@ -263,7 +273,7 @@ export function RunDetail({ run, onChange, onBack }: RunDetailProps) {
           next={
             nextMilestone && {
               name: milestoneName(nextMilestone, run.playingAs),
-              level: aceLevel(teamFor(nextMilestone, starter, run.playingAs)),
+              ace: aceLabel(teamFor(nextMilestone, starter, run.playingAs)),
               sprites: milestoneSprites(nextMilestone, run.playingAs),
             }
           }

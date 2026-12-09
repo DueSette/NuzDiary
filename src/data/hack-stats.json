@@ -50,5 +50,66 @@
       5
     ],
     "catchable": 514
+  },
+  "inclement-emerald": {
+    "generations": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7
+    ],
+    "catchable": 476
+  },
+  "rising-ruby": {
+    "generations": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+    ],
+    "catchable": 576
+  },
+  "sinking-sapphire": {
+    "generations": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+    ],
+    "catchable": 576
+  },
+  "radical-red": {
+    "generations": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9
+    ],
+    "catchable": 563
+  },
+  "unbound": {
+    "generations": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+    ],
+    "catchable": 454
   }
 }

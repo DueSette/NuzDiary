@@ -12,6 +12,7 @@ import { placeMilestones } from "./place-milestones.mjs";
 import { trainerSprites } from "./trainer-sprites.mjs";
 import { decompTrainers } from "./decomp-trainers.mjs";
 import { readCsv } from "./pokeapi-csv.mjs";
+import { speciesName, unknownSpecies as unknown } from "./species-names.mjs";
 
 const SRC = "data-source/nuzlocke-app/";
 const OUT = "src/data/milestones/";
@@ -30,30 +31,10 @@ const DATASETS = {
   black: "bl", white: "wh", black2: "bl2", white2: "wh2",
   "renegade-platinum": "renplat", "sacred-gold": "sacredgold", "storm-silver": "stormsilv",
   "blaze-black-2-redux": "blazevolt2", "volt-white-2-redux": "blazevolt2",
+  "inclement-emerald": "incem", "rising-ruby": "rrss", "sinking-sapphire": "ssaph",
+  "radical-red": "radred", unbound: "unbound",
 };
 
-// PokéAPI identifiers ("mr-mime") → display names ("Mr. Mime"), from the PokéAPI CSVs.
-const speciesNames = Object.fromEntries(
-  readCsv("data-source/pokeapi/pokemon_species_names.csv")
-    .filter((n) => n.local_language_id === "9")
-    .map((n) => [n.pokemon_species_id, n.name]),
-);
-const nameByIdentifier = Object.fromEntries(
-  readCsv("data-source/pokeapi/pokemon.csv").map((p) => [p.identifier, speciesNames[p.species_id]]),
-);
-const unknown = new Set();
-const identifiers = Object.keys(nameByIdentifier);
-function speciesName(identifier) {
-  const name =
-    nameByIdentifier[identifier] ??
-    // A form PokéAPI names differently, e.g. "jellicent" → "jellicent-male"
-    nameByIdentifier[identifiers.find((id) => id.startsWith(`${identifier}-`))] ??
-    // A form nuzlocke.app names differently, e.g. "rotom-wash" → "rotom"
-    nameByIdentifier[identifier.split("-")[0]];
-  if (!name) unknown.add(identifier);
-  // A few entries are placeholders in the source data (e.g. "f00"); don't invent a name.
-  return name ?? "Unknown Pokémon";
-}
 /** "rock-tomb" → "Rock Tomb" */
 const title = (id) => id.replace(/-/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
 
@@ -101,9 +82,30 @@ for (const line of readFileSync("data-source/hacks/renegade-platinum-trainers.tx
   });
 }
 
+// The source files every special trainer under "rival". Only the region's actual rivals keep
+// that; Team Plasma's leaders are villains, and everyone else (Wally, Steven, Red, the Subway
+// Bosses...) is a boss fight.
+const RIVALS = {
+  kanto: /^(Blue|Gary|Rival)\b/,
+  johto: /^(Silver|Rival)\b/,
+  hoenn: /^(May|Brendan|Rival)\b/,
+  sinnoh: /^(Barry|Rival)\b/,
+  unova: /^(Cheren|Bianca)$/, // Black/White
+  borrius: /^Rival\b/, // Unbound
+};
+// In Black 2/White 2 Cheren is a Gym Leader and Bianca the professor's assistant.
+const B2W2_RIVALS = /^Hugh\b/;
+const B2W2_GAMES = ["black2", "white2", "blaze-black-2-redux", "volt-white-2-redux"];
+const VILLAINS = /^(N|Colress|Ghetsis)$/;
+
 /** gym-leader / rival / evil-team / elite-four / mini-boss, with the Champion split out. */
-function kindOf(battle) {
+function kindOf(battle, name, datasetId, region) {
   if (battle.group === "elite-four" && /^c\d*(_[nc])?$/.test(battle.value)) return "champion";
+  if (battle.group === "rival") {
+    const rivals = B2W2_GAMES.includes(datasetId) ? B2W2_RIVALS : RIVALS[region];
+    if (rivals?.test(name)) return "rival";
+    return VILLAINS.test(name) ? "evil-team" : "mini-boss";
+  }
   return battle.group || "mini-boss";
 }
 
@@ -118,6 +120,11 @@ const DECOMP_GAMES = {
 // Playing as Brendan, your rival is May, and the other way round (src/data/characters.ts).
 const HOENN_RIVAL_GAMES = ["ruby", "sapphire", "emerald"];
 const HOENN_RIVALS = { brendan: "May", may: "Brendan" };
+// Hacks whose data has a separate battle against each (see onlyAs in src/data/milestones.ts).
+const HOENN_PAIRED_RIVALS = ["inclement-emerald"];
+// Hacks that call the rival just "Rival", like Ruby/Sapphire, but have no decomp builds.
+const HOENN_RIVAL_HACKS = ["rising-ruby", "sinking-sapphire"];
+const RIVAL_OF = { May: "brendan", Brendan: "may" };
 const speciesList = JSON.parse(readFileSync("src/data/species.json", "utf8"));
 const decompCache = {};
 function decompIndex(dexId) {
@@ -237,7 +244,10 @@ for (const [datasetId, gameKey] of Object.entries(DATASETS)) {
     .map((battle) => {
       const trainer = trainers[battle.value];
       const team = (trainer.pokemon ?? []).map((p) => {
-        const member = { species: speciesName(p.name), level: Number(p.level) };
+        // Some hacks scale trainers to the player's team: "-3" means 3 below your highest level.
+        const relative = /^[+-]\d+$/.test(p.level);
+        const member = { species: speciesName(p.name), level: relative ? 0 : Number(p.level) };
+        if (relative) member.relativeLevel = Number(p.level);
         if (p.held) member.item = title(typeof p.held === "string" ? p.held : p.held.name ?? "");
         if (p.ability) member.ability = abilityNames[p.ability] ?? title(p.ability);
         if (p.moves?.length) member.moves = p.moves.map((m) => moveNames[m] ?? title(m));
@@ -253,8 +263,9 @@ for (const [datasetId, gameKey] of Object.entries(DATASETS)) {
         return member;
       });
       const battleName = trainer.name || battle.boss || "";
+      const kind = kindOf(battle, battleName, datasetId, games[gameKey].region);
       // Hoenn's rival depends on the player character (see addDecompBuilds).
-      const hoennRival = HOENN_RIVAL_GAMES.includes(datasetId) && kindOf(battle) === "rival" && /^(Rival|May|Brendan)$/.test(battleName);
+      const hoennRival = HOENN_RIVAL_GAMES.includes(datasetId) && kind === "rival" && /^(Rival|May|Brendan)$/.test(battleName);
       if (hoennRival) {
         for (const [character, rival] of Object.entries(HOENN_RIVALS)) {
           addDecompBuilds(team, DECOMP_GAMES[datasetId], rival, decompStats, character);
@@ -262,17 +273,22 @@ for (const [datasetId, gameKey] of Object.entries(DATASETS)) {
       } else if (DECOMP_GAMES[datasetId]) {
         addDecompBuilds(team, DECOMP_GAMES[datasetId], battleName, decompStats);
       }
+      // Named and drawn as May or Brendan, depending on who the player is.
+      const namedByCharacter = hoennRival || (HOENN_RIVAL_HACKS.includes(datasetId) && kind === "rival" && battleName === "Rival");
+      // Some Hoenn hacks list both rivals with their own teams: you only meet the one who isn't you.
+      const onlyAs = kind === "rival" && !hoennRival && HOENN_PAIRED_RIVALS.includes(datasetId) && RIVAL_OF[battleName];
       return {
         id: battle.value,
         name: trainer.name || battle.boss,
+        ...(onlyAs && { onlyAs }),
         // The rival's name for each player character, where it depends on it
-        ...(hoennRival && { nameAs: HOENN_RIVALS }),
+        ...(namedByCharacter && { nameAs: HOENN_RIVALS }),
         // Showdown trainer sprite names, in this game's style (and per player character)
         sprites: trainerSprites(battleName, datasetId),
-        ...(hoennRival && {
+        ...(namedByCharacter && {
           spritesAs: Object.fromEntries(Object.entries(HOENN_RIVALS).map(([c, rival]) => [c, trainerSprites(rival, datasetId)])),
         }),
-        kind: kindOf(battle),
+        kind,
         location: battle.name,
         // The encounter area it comes after on the roadmap (null: before the first one)
         afterArea: placement[battle.value],

@@ -11,6 +11,8 @@ const available = new Set(readFileSync("data-source/showdown/trainers.txt", "utf
 const BASE_GAME = {
   "renegade-platinum": "platinum", "sacred-gold": "heartgold", "storm-silver": "soulsilver",
   "blaze-black-2-redux": "black2", "volt-white-2-redux": "white2",
+  "inclement-emerald": "emerald", "rising-ruby": "ruby", "sinking-sapphire": "sapphire",
+  "radical-red": "firered", unbound: "firered",
 };
 
 // Showdown's suffixes for each game's sprite style, best first.
@@ -45,7 +47,7 @@ const GRUNTS = {
 // Names that aren't simply the trainer's name in Showdown (or are misspelt in the data).
 const ALIASES = {
   ghestsis: "ghetsis", erica: "erika", jessieandjames: "teamrocket", jessiejames: "teamrocket",
-  kimonogirls: "kimonogirl", shadow: "shadowtriad",
+  kimonogirls: "kimonogirl", shadow: "shadowtriad", gary: "blue", prye: "pryce", grunts: "grunt",
 };
 
 const slug = (name) => name.toLowerCase().normalize("NFD").replace(/&/g, "and").replace(/[^a-z0-9]/g, "");
@@ -71,7 +73,7 @@ export function trainerSprites(battleName, datasetId) {
   const game = BASE_GAME[datasetId] ?? datasetId;
   const name = battleName
     .replace(/\(.*?\)/g, "") // "Blue (Optional)", "Aaron (Team A)"
-    .replace(/^(Executive|Rocket Boss|Castle Valet|Arcade Star|Elder|\w+ Trainer)\s+/i, "")
+    .replace(/^(Executive|Rocket Boss|Castle Valet|Arcade Star|Elder|Admin|Champion|\w+ Trainer)\s+/i, "")
     .trim();
   const whole = spriteFor(name, game); // "Tate & Liza" has a sprite of its own
   if (whole) return [whole];

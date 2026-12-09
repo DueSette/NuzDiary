@@ -10,7 +10,13 @@ export type MilestoneKind = "gym-leader" | "rival" | "evil-team" | "elite-four" 
 
 export interface TeamMember {
   species: string;
+  /** 0 when it scales with the player (see relativeLevel) */
   level: number;
+  /**
+   * For hacks that scale trainers to the player's team (Inclement Emerald, Radical Red's
+   * rematches): levels above (+) or below (−) the highest level in the player's party.
+   */
+  relativeLevel?: number;
   item?: string;
   ability?: string;
   moves?: string[];
@@ -46,6 +52,11 @@ export interface Milestone {
   sprites?: string[];
   /** The sprites for each player character, when they depend on it (Hoenn's rival) */
   spritesAs?: Record<string, string[]>;
+  /**
+   * Only fought when playing as this character (a player character id, see characters.ts):
+   * some hacks give Brendan and May their own teams, and you only meet the one who isn't you.
+   */
+  onlyAs?: string;
 }
 
 export const KIND_LABELS: Record<MilestoneKind, string> = {
@@ -106,7 +117,34 @@ export function milestoneSprites(milestone: Milestone, playingAs?: string): stri
   return (playingAs && milestone.spritesAs?.[playingAs]) || milestone.sprites || [];
 }
 
-/** The highest level on the team: the level cap for a Hardcore run. */
+/** The milestones the player will actually fight, given who they're playing as. */
+export function milestonesFor(milestones: Milestone[], playingAs?: string): Milestone[] {
+  return milestones.filter((m) => !m.onlyAs || !playingAs || m.onlyAs === playingAs);
+}
+
+/** The highest level on the team: the level cap for a Hardcore run. 0 when it scales with the player. */
 export function aceLevel(team: TeamMember[]): number {
   return Math.max(0, ...team.map((m) => m.level));
+}
+
+/** Whether the team's levels follow the player's (see TeamMember.relativeLevel). */
+export function scalesWithPlayer(team: TeamMember[]): boolean {
+  return team.some((m) => m.relativeLevel !== undefined);
+}
+
+/** Shown when a level scales with the player's team. */
+export const SCALING_HINT = "Scales with the highest level in your party";
+
+/** "−3", "+2" or "±0", for a level relative to the player's highest. */
+const signed = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : "±0");
+
+/** "Lv. 12", or "Your Lv. −3" when it scales with the player. */
+export function levelLabel(member: TeamMember): string {
+  return member.relativeLevel === undefined ? `Lv. ${member.level}` : `Your Lv. ${signed(member.relativeLevel)}`;
+}
+
+/** The ace's level for a team: "Lv. 45", or "Your Lv. +2" when the team scales with the player. */
+export function aceLabel(team: TeamMember[]): string {
+  if (!scalesWithPlayer(team)) return `Lv. ${aceLevel(team)}`;
+  return `Your Lv. ${signed(Math.max(...team.map((m) => m.relativeLevel ?? -Infinity)))}`;
 }

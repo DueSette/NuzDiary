@@ -11,7 +11,7 @@ export interface AreaEncounter {
    * area is still one Nuzlocke encounter. Missing when the area has no parts.
    */
   subArea?: string;
-  /** How it's found, e.g. "walk", "surf", "old-rod", "gift" (see METHOD_LABELS) */
+  /** How it's found, e.g. "walk", "surf", "old-rod", "gift", or "wild" when the source doesn't say (see METHOD_LABELS) */
   method: string;
   /** Missing when the source doesn't say (some ROM hack docs leave levels out) */
   minLevel?: number;
@@ -38,6 +38,8 @@ export interface EncounterData {
 
 export const METHOD_LABELS: Record<string, string> = {
   walk: "Grass / cave",
+  // Some ROM hack sources only say which Pokémon are in an area, not how they're found.
+  wild: "Wild",
   "dark-grass": "Dark grass",
   "grass-spots": "Shaking grass",
   "cave-spots": "Dust clouds",

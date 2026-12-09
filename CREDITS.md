@@ -38,7 +38,9 @@ cached like the covers. The artwork belongs to Nintendo, Game Freak and Creature
 
 ## nuzlocke.app
 
-Milestones (major battles, their order and teams) in `src/data/milestones/`:
+Milestones (major battles, their order and teams) in `src/data/milestones/`, and the encounter
+lists of Inclement Emerald (by BLAx501!), Rising Ruby and Sinking Sapphire (by Drayano), Radical
+Red (by soupercell) and Unbound (by Skeli) in `src/data/encounters/`:
 [nuzlocke.app](https://github.com/domtronn/nuzlocke.app) by Diego Ballesteros. Its licence:
 
 ```

@@ -1,14 +1,16 @@
-// Pokémon sprites: Black/White style for every species (1–649), from PokéAPI's sprites
-// repository. Downloaded and cached at runtime like all artwork (see imageCache.ts).
+// Pokémon sprites: Black/White style for the first 649 species, and PokéAPI's default sprites
+// (3DS-era style) for the rest, from PokéAPI's sprites repository. Downloaded and cached at
+// runtime like all artwork (see imageCache.ts).
 
 import { cachedImageUrl, pngUrl } from "./imageCache";
 import speciesList from "./data/species.json";
 
 /** Black/White has sprites for the first 649 species. */
-export const MAX_SPRITE_DEX = 649;
+const BLACK_WHITE_LAST = 649;
+const SPRITES = "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon";
 
 const remoteUrl = (dex: number) =>
-  `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/versions/generation-v/black-white/${dex}.png`;
+  dex <= BLACK_WHITE_LAST ? `${SPRITES}/versions/generation-v/black-white/${dex}.png` : `${SPRITES}/${dex}.png`;
 
 const dexByName = new Map(speciesList.map((name, index) => [name.toLowerCase(), index + 1]));
 
@@ -19,12 +21,12 @@ export function dexNumber(species: string): number | undefined {
 
 /** A URL an <img> can show for this Pokédex number, or null when there's no sprite. */
 export function spriteUrl(dex: number): Promise<string | null> {
-  if (dex < 1 || dex > MAX_SPRITE_DEX) return Promise.resolve(null);
+  if (dex < 1 || dex > speciesList.length) return Promise.resolve(null);
   return cachedImageUrl("sprites", String(dex), remoteUrl(dex), trimmed);
 }
 
 /**
- * Black/White sprites sit in a 96×96 frame with lots of empty space, so a small Pokémon looks
+ * The sprites sit in a 96×96 frame with lots of empty space, so a small Pokémon looks
  * tiny. This crops to the visible pixels (kept square and centred) so every sprite fills its spot.
  */
 async function trimmed(bytes: Uint8Array): Promise<string> {

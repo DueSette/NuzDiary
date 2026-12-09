@@ -3,7 +3,8 @@
 // To add one:
 // 1. Make src/data/encounters/<id>.json from the hack's documentation, in the same format as
 //    the official games (see EncounterData in encounterData.ts), with areas in story order.
-//    Drayano's hacks are parsed from their docs by scripts/build-hacks.mjs.
+//    Drayano's hacks are parsed from their docs by scripts/build-hacks.mjs; hacks nuzlocke.app
+//    covers are built from its lists by scripts/build-app-hacks.mjs.
 // 2. Add an entry below, and its Pokédex to scripts/build-hack-stats.mjs. It then shows up in
 //    the New Run page's ROM hack list.
 
@@ -22,12 +23,21 @@ export interface RomHack {
   author: string;
   /** One line on what sets it apart, for the New Run picker */
   summary: string;
+  /**
+   * The game it's really built on, when that isn't one NuzDiary has (Rising Ruby is a hack of
+   * Omega Ruby, so it's listed under Ruby). Shown in place of the base game's name.
+   */
+  basedOn?: string;
+  /** Its region, when it isn't the base game's (Unbound is set in Borrius) */
+  region?: string;
+  /** What the data leaves out, for the New Run picker, e.g. "No encounter methods or levels" */
+  dataNote?: string;
 }
 
 /** Worked out from the hack's data by scripts/build-hack-stats.mjs. */
 export interface HackStats {
-  /** Pokémon in its Pokédex */
-  species: number;
+  /** Pokémon in its Pokédex; missing when the source doesn't say */
+  species?: number;
   /** The generations they come from, e.g. [1, 2, 3, 4] */
   generations: number[];
   /** Different Pokémon found in the wild or as gifts */
@@ -37,6 +47,12 @@ export interface HackStats {
 const RP_DOCS = "https://github.com/zhenga8533-archive/renegade-platinum-wiki/tree/main/data/documentation";
 const SGSS_DOCS = "https://github.com/zhenga8533-archive/sgss-wiki/tree/main/data/documentation";
 const REDUX_DOCS = "https://github.com/zhenga8533-archive/bbvw2-redux-wiki/tree/main/data/documentation";
+
+// From nuzlocke.app's lists (scripts/build-app-hacks.mjs): which Pokémon are in each area and
+// the bosses' teams, but not how or at what level each Pokémon is found.
+const APP_DATA = "https://github.com/domtronn/nuzlocke.app";
+const APP_NOTE = "Encounters list each area's Pokémon but not how they're found, their levels or rates.";
+const RRSS_SUMMARY = "Drayano's take on Omega Ruby/Alpha Sapphire: every Pokémon up to Gen 6 and much tougher trainers.";
 
 const RP_SUMMARY = "Harder trainers with set natures and IVs, a reworked Pokédex and modern typings.";
 const SGSS_SUMMARY = "Tougher trainers, a smoother level curve and many more Pokémon in the wild.";
@@ -48,6 +64,26 @@ export const ROM_HACKS: RomHack[] = [
   { id: "storm-silver", name: "Storm Silver", baseGameId: "soulsilver", generation: 4, docsUrl: SGSS_DOCS, author: "Drayano", summary: SGSS_SUMMARY },
   { id: "blaze-black-2-redux", name: "Blaze Black 2 Redux", baseGameId: "black2", generation: 5, docsUrl: REDUX_DOCS, author: "Drayano", summary: REDUX_SUMMARY },
   { id: "volt-white-2-redux", name: "Volt White 2 Redux", baseGameId: "white2", generation: 5, docsUrl: REDUX_DOCS, author: "Drayano", summary: REDUX_SUMMARY },
+  {
+    id: "inclement-emerald", name: "Inclement Emerald", baseGameId: "emerald", generation: 7, docsUrl: APP_DATA, author: "BLAx501!",
+    summary: "Emerald with Pokémon up to Gen 7, modern mechanics and a steep difficulty curve.", dataNote: APP_NOTE,
+  },
+  {
+    id: "rising-ruby", name: "Rising Ruby", baseGameId: "ruby", generation: 6, docsUrl: APP_DATA, author: "Drayano",
+    summary: RRSS_SUMMARY, basedOn: "Omega Ruby", dataNote: APP_NOTE,
+  },
+  {
+    id: "sinking-sapphire", name: "Sinking Sapphire", baseGameId: "sapphire", generation: 6, docsUrl: APP_DATA, author: "Drayano",
+    summary: RRSS_SUMMARY, basedOn: "Alpha Sapphire", dataNote: APP_NOTE,
+  },
+  {
+    id: "radical-red", name: "Radical Red", baseGameId: "firered", generation: 9, docsUrl: APP_DATA, author: "soupercell",
+    summary: "FireRed with Pokémon up to Gen 9, Mega Evolution, modern mechanics and very hard trainers.", dataNote: APP_NOTE,
+  },
+  {
+    id: "unbound", name: "Unbound", baseGameId: "firered", generation: 8, docsUrl: APP_DATA, author: "Skeli",
+    summary: "A whole new region, Borrius, with its own story and Pokémon up to Gen 8.", region: "Borrius", dataNote: APP_NOTE,
+  },
 ];
 
 const STATS = hackStats as Record<string, HackStats>;

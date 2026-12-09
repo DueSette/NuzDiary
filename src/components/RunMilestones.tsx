@@ -1,5 +1,16 @@
 import { useState, type CSSProperties } from "react";
-import { aceLevel, KIND_LABELS, milestoneName, milestoneSprites, teamFor, type Milestone, type TeamMember } from "../data/milestones";
+import {
+  aceLabel,
+  KIND_LABELS,
+  levelLabel,
+  milestoneName,
+  milestoneSprites,
+  SCALING_HINT,
+  scalesWithPlayer,
+  teamFor,
+  type Milestone,
+  type TeamMember,
+} from "../data/milestones";
 import { findSpecies, formatRange, STAT_NAMES } from "../data/dex";
 import { TYPE_COLORS } from "../data/pokemonTypes";
 import { memberStats, natureLabel, SpeciesLink, TypePill, usePokemonInfo } from "./PokemonInfo";
@@ -98,8 +109,11 @@ export function MilestoneItem({ milestone, team, playingAs, isDefeated, isNext, 
           <strong>{milestoneName(milestone, playingAs)}</strong>
           <span className="milestone-location">{milestone.location}</span>
           {isNext && <span className="milestone-next">Next</span>}
-          <span className="milestone-cap" title="Highest level on their team: the level cap">
-            Lv. {aceLevel(team)}
+          <span
+            className="milestone-cap"
+            title={scalesWithPlayer(team) ? SCALING_HINT : "Highest level on their team: the level cap"}
+          >
+            {aceLabel(team)}
           </span>
         </button>
       </div>
@@ -130,7 +144,9 @@ function TrainerTeam({ team }: { team: TeamMember[] }) {
                   {member.gender === "male" ? "♂" : "♀"}
                 </span>
               )}
-              <span className="team-member-level">Lv. {member.level}</span>
+              <span className="team-member-level" title={member.relativeLevel !== undefined ? SCALING_HINT : undefined}>
+                {levelLabel(member)}
+              </span>
               {entry?.types.map((type) => <TypePill key={type} type={type} />)}
             </div>
             {(member.item || details.length > 0) && (

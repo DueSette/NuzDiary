@@ -22,7 +22,7 @@ export function GameBadge({ game, hack }: GameBadgeProps) {
     <div
       className={`game-badge ${showCover ? "game-badge-cover" : ""}`}
       style={{ backgroundColor: game.color, color: game.textColor }}
-      title={hack ? `${hack.name} · a ROM hack of Pokémon ${game.name}` : `Pokémon ${game.name} · ${game.region} · ${game.platform}`}
+      title={hack ? `${hack.name} · a ROM hack of Pokémon ${hack.basedOn ?? game.name}` : `Pokémon ${game.name} · ${game.region} · ${game.platform}`}
     >
       {hack && <span className="game-badge-hack">Hack</span>}
       {showCover ? (

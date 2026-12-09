@@ -16,7 +16,7 @@ import {
   type MoveInfo,
   type TrainerStats,
 } from "../data/dex";
-import type { TeamMember } from "../data/milestones";
+import { levelLabel, SCALING_HINT, type TeamMember } from "../data/milestones";
 import { TYPE_COLORS } from "../data/pokemonTypes";
 import { Modal } from "./Modal";
 import { Sprite } from "./Sprite";
@@ -180,7 +180,8 @@ function MovesTable({ moves, dex, levels }: { moves: string[]; dex: Dex; levels?
 /** A trainer's Pokémon's actual stats at its level, as exact numbers or ranges. */
 export function memberStats(dex: Dex, trainerStats: TrainerStats | null, member: TeamMember): [number, number][] | null {
   const entry = findSpecies(dex, member.species);
-  if (!entry || !trainerStats) return null;
+  // A level that scales with the player's team has no fixed stats.
+  if (!entry || !trainerStats || member.relativeLevel !== undefined) return null;
   return statRanges(entry.stats, {
     level: member.level,
     generation: dex.generation,
@@ -217,7 +218,9 @@ function TrainerMemberInfo({ dex, entry, member, trainerStats }: {
       <h4>Trainer's Pokémon</h4>
       <dl className="info-facts">
         <dt>Level</dt>
-        <dd>{member.level}</dd>
+        <dd title={member.relativeLevel !== undefined ? SCALING_HINT : undefined}>
+          {member.relativeLevel !== undefined ? levelLabel(member) : member.level}
+        </dd>
         {member.item && (
           <>
             <dt>Item</dt>

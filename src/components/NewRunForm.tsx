@@ -108,12 +108,13 @@ export function NewRunForm({ onCreate, onCancel }: NewRunFormProps) {
                   <span className="hack-card-text">
                     <strong>{hack.name}</strong>
                     <small>
-                      by {hack.author} · based on Pokémon {base?.name ?? hack.baseGameId}
+                      by {hack.author} · based on Pokémon {hack.basedOn ?? base?.name ?? hack.baseGameId}
                     </small>
                     <span className="hack-card-summary">{hack.summary}</span>
+                    {hack.dataNote && <span className="hack-card-note">{hack.dataNote}</span>}
                     {stats && (
                       <span className="hack-card-facts">
-                        <span className="fact-chip">{stats.species} Pokémon</span>
+                        {stats.species !== undefined && <span className="fact-chip">{stats.species} Pokémon</span>}
                         <span className="fact-chip">{generationsLabel(stats.generations)}</span>
                         <span className="fact-chip" title="Different Pokémon found in the wild or as gifts">
                           {stats.catchable} in the wild &amp; gifts

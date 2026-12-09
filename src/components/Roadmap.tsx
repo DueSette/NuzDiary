@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { loadAreaDetails, trainerLevel, type AreaDetails, type AreaDetailsData, type AreaItem, type AreaTrainer } from "../data/areaDetails";
 import type { Area } from "../data/encounterData";
-import { aceLevel, milestoneName, teamFor, type Milestone, type TeamMember } from "../data/milestones";
+import { aceLevel, milestoneName, scalesWithPlayer, teamFor, type Milestone, type TeamMember } from "../data/milestones";
 import type { Encounter } from "../types";
 import { ItemLabel } from "./ItemIcon";
 import { MethodIcon } from "./MethodIcon";
@@ -103,7 +103,10 @@ export function Roadmap(props: RoadmapProps) {
           const state = done ? "done" : index === currentLeg ? "current" : index < currentLeg ? "skipped" : "upcoming";
           const logged = leg.areas.filter(encounterIn).length;
           const boss = leg.battles.find((b) => !defeated.includes(b.id)) ?? leg.battles[leg.battles.length - 1];
-          const levelCap = boss ? aceLevel(teamFor(boss, starter, playingAs)) : undefined;
+          const bossTeam = boss && teamFor(boss, starter, playingAs);
+          // No fixed cap when the boss scales with the player's team.
+          const scaling = bossTeam ? scalesWithPlayer(bossTeam) : false;
+          const levelCap = bossTeam && !scaling ? aceLevel(bossTeam) : undefined;
           const isOpen = open.has(index);
           const title = leg.battles.length
             ? leg.battles.map((b) => milestoneName(b, playingAs)).join(" · ")
@@ -123,6 +126,7 @@ export function Roadmap(props: RoadmapProps) {
                 <span className="leg-summary">
                   {leg.areas.length > 0 && `${logged}/${leg.areas.length} areas logged`}
                   {levelCap !== undefined && ` · Lv. ${levelCap} cap`}
+                  {scaling && " · Scales with you"}
                 </span>
                 <span className="leg-chevron" aria-hidden>
                   {isOpen ? "▾" : "▸"}

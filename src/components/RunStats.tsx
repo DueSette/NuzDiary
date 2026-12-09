@@ -5,8 +5,8 @@ import { TrainerSprite } from "./TrainerSprite";
 
 interface RunStatsProps {
   run: Run;
-  /** The next unbeaten milestone and its strongest Pokémon's level. */
-  next?: { name: string; level: number; sprites: string[] };
+  /** The next unbeaten milestone and its strongest Pokémon's level, e.g. "Lv. 19" or "Your Lv. +2". */
+  next?: { name: string; ace: string; sprites: string[] };
   /** The game's generation, for the evolutions the companion can pick */
   generation?: number;
   onChooseCompanion: (pokemonId: string) => void;
@@ -41,7 +41,8 @@ export function RunStats({ run, next, generation, onChooseCompanion, onEvolve, o
             <TrainerSprite sprites={next.sprites} name={next.name} size={36} />
             <strong>{next.name}</strong>
           </span>
-          <span className="stat-cap">Ace Lv. {next.level}</span>
+          {/* "Ace Lv. 19", or just "Your Lv. +2" for a team that scales with the player */}
+          <span className="stat-cap">{next.ace.startsWith("Lv.") ? `Ace ${next.ace}` : next.ace}</span>
         </div>
       )}
 

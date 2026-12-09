@@ -1,6 +1,7 @@
 // Facts about each ROM hack for the New Run picker: how many Pokémon it has, which generations
 // they come from and how many can be found in the wild or as gifts. Worked out from the hack's
-// Pokédex (build-dex.mjs) and encounter data (build-hacks.mjs), so run it after both.
+// Pokédex (build-dex.mjs), encounter data (build-hacks.mjs, build-app-hacks.mjs) and milestones
+// (build-milestones.mjs), so run it after those.
 // Writes src/data/hack-stats.json.
 
 import { readFileSync, writeFileSync } from "node:fs";
@@ -18,14 +19,28 @@ const HACKS = {
 const GENERATION_ENDS = [151, 251, 386, 493, 649, 721, 809, 905, 1025];
 const generationOf = (dex) => GENERATION_ENDS.findIndex((end) => dex <= end) + 1;
 
+// Hacks built from nuzlocke.app's lists (build-app-hacks.mjs). Their Pokédex is the National
+// one up to their newest generation, not their own, so the number of Pokémon isn't known;
+// generations come from the Pokémon found in the wild and on bosses' teams instead.
+const APP_HACKS = ["inclement-emerald", "rising-ruby", "sinking-sapphire", "radical-red", "unbound"];
+
 const read = (path) => JSON.parse(readFileSync(path, "utf8"));
+const sortedGenerations = (dexNumbers) => [...new Set(dexNumbers.map(generationOf))].sort((a, b) => a - b);
 const stats = {};
 for (const [id, dexId] of Object.entries(HACKS)) {
   const dex = read(`src/data/dex/${dexId}.json`);
-  const generations = [...new Set(Object.values(dex.species).map((s) => generationOf(s.dex)))].sort((a, b) => a - b);
+  const generations = sortedGenerations(Object.values(dex.species).map((s) => s.dex));
   const { areas } = read(`src/data/encounters/${id}.json`);
   const catchable = new Set(areas.flatMap((area) => area.encounters.map((e) => e.species)));
   stats[id] = { species: Object.keys(dex.species).length, generations, catchable: catchable.size };
 }
+const SPECIES = read("src/data/species.json");
+for (const id of APP_HACKS) {
+  const { areas } = read(`src/data/encounters/${id}.json`);
+  const catchable = new Set(areas.flatMap((area) => area.encounters.map((e) => e.species)));
+  const fought = read(`src/data/milestones/${id}.json`).milestones.flatMap((m) => m.team.map((p) => p.species));
+  const seen = [...catchable, ...fought].map((name) => SPECIES.indexOf(name) + 1).filter((dex) => dex > 0);
+  stats[id] = { generations: sortedGenerations(seen), catchable: catchable.size };
+}
 writeFileSync("src/data/hack-stats.json", JSON.stringify(stats, null, 2) + "\n");
-console.log("hack-stats.json:", Object.entries(stats).map(([id, s]) => `${id} ${s.species}/${s.catchable}`).join(", "));
+console.log("hack-stats.json:", Object.entries(stats).map(([id, s]) => `${id} ${s.species ?? "?"}/${s.catchable}`).join(", "));
