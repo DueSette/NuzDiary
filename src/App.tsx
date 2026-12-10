@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { NewRunForm } from "./components/NewRunForm";
 import { PageHeader } from "./components/PageHeader";
 import { RunDetail } from "./components/RunDetail";
+import { RunHero } from "./components/RunHero";
 import { RunList } from "./components/RunList";
 import { loadRuns, saveRuns } from "./storage";
 import type { Run } from "./types";
@@ -82,7 +83,10 @@ function App() {
     );
   }
 
-  // Runs page
+  // Runs page: the latest run in progress (or the latest of all) up top, everything else below.
+  const byNewest = [...runs].sort((a, b) => b.startedOn.localeCompare(a.startedOn));
+  const featured = byNewest.find((run) => run.status === "active") ?? byNewest[0];
+  const others = runs.filter((run) => run !== featured);
   return (
     <main className="app">
       <PageHeader title="Runs">
@@ -93,7 +97,15 @@ function App() {
         )}
       </PageHeader>
       {errorBanner}
-      <RunList runs={runs} filter={gameFilter} onFilterChange={setGameFilter} onSelect={setSelectedRunId} />
+      {featured ? (
+        <>
+          <RunHero run={featured} onOpen={() => setSelectedRunId(featured.id)} />
+          {others.length > 0 && <h3 className="section-title runs-heading">Other runs</h3>}
+          <RunList runs={others} filter={gameFilter} onFilterChange={setGameFilter} onSelect={setSelectedRunId} />
+        </>
+      ) : (
+        loadState === "ready" && <p className="empty-state">No runs yet. Start your first Nuzlocke!</p>
+      )}
     </main>
   );
 }

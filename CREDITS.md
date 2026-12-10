@@ -36,6 +36,10 @@ The run screen's background shows each game's mascot as Ken Sugimori's official 
 from [PokéAPI's sprite repository](https://github.com/PokeAPI/sprites) the first time it's shown and
 cached like the covers. The artwork belongs to Nintendo, Game Freak and Creatures Inc.
 
+The home page shows each game's region map, downloaded from
+[Bulbapedia's image archive](https://archives.bulbagarden.net/) the first time it's shown and cached
+the same way (see `src/regionMaps.ts`). The maps belong to Nintendo, Game Freak and Creatures Inc.
+
 ## nuzlocke.app
 
 Milestones (major battles, their order and teams) in `src/data/milestones/`, and the encounter

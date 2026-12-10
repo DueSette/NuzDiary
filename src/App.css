@@ -391,13 +391,6 @@ textarea {
   --status: #6b7280;
 }
 
-/* Finished runs fade back a little, so the ones in progress stand out */
-.run-card-failed .run-info,
-.run-card-abandoned .run-info,
-.run-card-failed .game-badge,
-.run-card-abandoned .game-badge {
-  opacity: 0.7;
-}
 
 /* The run screen's header gets the same stripe */
 .run-detail-header {
@@ -2883,6 +2876,466 @@ body.modal-open {
   .companion-shadow,
   .companion-empty,
   .companion-zzz {
+    animation: none;
+  }
+}
+
+/* ---------- Home page: the latest run (RunHero.tsx) ---------- */
+.run-hero {
+  position: relative;
+  display: block;
+  width: 100%;
+  min-height: 320px;
+  margin: 0 0 26px;
+  padding: 0;
+  border: 1px solid color-mix(in srgb, var(--game-color) 55%, transparent);
+  border-radius: 20px;
+  overflow: hidden;
+  text-align: left;
+  color: #f4f4f7;
+  background: #0d0d14;
+  cursor: pointer;
+  box-shadow: 0 24px 60px -30px var(--game-color);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.run-hero:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 30px 70px -28px var(--game-color);
+}
+
+/* The region map, drifting slowly like a camera over it */
+.run-hero-map {
+  position: absolute;
+  inset: -8%;
+  z-index: 0;
+  background: var(--map, radial-gradient(circle at 70% 40%, var(--game-color), transparent 70%)) center / cover no-repeat;
+  animation: hero-pan 48s ease-in-out infinite alternate;
+}
+
+@keyframes hero-pan {
+  0% { transform: scale(1) translate(0, 0); }
+  50% { transform: scale(1.08) translate(-3%, 2%); }
+  100% { transform: scale(1.04) translate(3%, -2%); }
+}
+
+/* Dark on the left so the text reads, opening up to the map on the right */
+.run-hero-shade {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background:
+    linear-gradient(90deg, rgba(10, 10, 16, 0.94) 0%, rgba(10, 10, 16, 0.78) 42%, rgba(10, 10, 16, 0.2) 75%, rgba(10, 10, 16, 0.05) 100%),
+    linear-gradient(0deg, rgba(10, 10, 16, 0.7) 0%, transparent 40%),
+    radial-gradient(circle at 0% 100%, color-mix(in srgb, var(--game-color) 45%, transparent), transparent 55%);
+}
+
+.run-hero-mascot {
+  position: absolute;
+  z-index: 2;
+  right: -50px;
+  top: -40px;
+  width: 360px;
+  height: 360px;
+  background: var(--mascot) center / contain no-repeat;
+  opacity: 0.3;
+  filter: drop-shadow(0 0 30px var(--game-color));
+  pointer-events: none;
+}
+
+.run-hero-body {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 26px 28px 24px;
+  max-width: 64%;
+}
+
+.run-hero-kicker {
+  font-size: 0.75rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  color: color-mix(in srgb, var(--game-color) 55%, #ffffff);
+}
+
+.run-hero-title {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.run-hero-title > span {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  min-width: 0;
+}
+
+.run-hero-name {
+  font-size: 2rem;
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.5);
+}
+
+.run-hero-meta {
+  font-size: 0.9rem;
+  color: rgba(244, 244, 247, 0.7);
+}
+
+.run-hero-flavor {
+  font-style: italic;
+  color: rgba(244, 244, 247, 0.85);
+}
+
+.run-hero-stats {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Frosted-glass pills over the map */
+.hero-stat,
+.run-hero-next {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  font-size: 0.85rem;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  backdrop-filter: blur(6px);
+}
+
+.hero-stat strong {
+  font-size: 1rem;
+}
+
+.hero-stat-icon.alive {
+  color: #f472b6;
+}
+
+.hero-stat-icon.dead {
+  color: #a1a1aa;
+}
+
+.run-hero-progress {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 420px;
+}
+
+.hero-progress-bar {
+  flex: 1;
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  overflow: hidden;
+}
+
+.hero-progress-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--game-color), #facc15);
+  box-shadow: 0 0 12px var(--game-color);
+  transition: width 0.6s ease;
+}
+
+.hero-progress-label {
+  font-size: 0.8rem;
+  color: rgba(244, 244, 247, 0.75);
+  white-space: nowrap;
+}
+
+.run-hero-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+  margin-top: 4px;
+}
+
+.run-hero-next {
+  border-radius: 14px;
+  padding: 4px 14px 4px 6px;
+}
+
+.run-hero-next > span {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.2;
+}
+
+.run-hero-next small {
+  font-size: 0.72rem;
+  color: rgba(244, 244, 247, 0.65);
+}
+
+.run-hero-cta {
+  font-weight: 800;
+  padding: 8px 18px;
+  border-radius: 999px;
+  /* Darkened, so white text reads even on light version colours (Platinum, Silver, White) */
+  background: color-mix(in srgb, var(--game-color) 70%, #000);
+  border: 1px solid color-mix(in srgb, var(--game-color) 80%, #fff);
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+  box-shadow: 0 6px 18px -6px var(--game-color);
+  transition: padding 0.2s ease;
+}
+
+.run-hero:hover .run-hero-cta {
+  padding-right: 24px;
+}
+
+/* The companion, standing on the map in the bottom-right corner */
+.run-hero-companion {
+  position: absolute;
+  z-index: 3;
+  right: 36px;
+  bottom: 22px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+
+.run-hero-companion::before {
+  content: "";
+  position: absolute;
+  bottom: 22px;
+  width: 80px;
+  height: 14px;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.45);
+  filter: blur(2px);
+}
+
+.run-hero-companion-sprite {
+  position: relative;
+  animation: companion-bob 2.4s ease-in-out infinite;
+  filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.5));
+  image-rendering: pixelated;
+}
+
+.run-hero:hover .run-hero-companion-sprite {
+  animation: companion-hop 0.55s ease-out;
+}
+
+.run-hero-companion-name {
+  position: relative;
+  font-size: 0.78rem;
+  font-weight: 700;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.5);
+}
+
+/* Status flavours */
+.run-hero-won {
+  border-color: #facc15;
+  box-shadow: 0 24px 60px -24px rgba(250, 204, 21, 0.6);
+}
+
+.run-hero-failed .run-hero-map,
+.run-hero-abandoned .run-hero-map {
+  filter: grayscale(0.85) brightness(0.8);
+}
+
+.run-hero-failed .run-hero-shade {
+  background:
+    linear-gradient(90deg, rgba(20, 6, 8, 0.95) 0%, rgba(20, 6, 8, 0.8) 45%, rgba(40, 8, 12, 0.35) 100%);
+}
+
+.run-hero-failed .run-hero-companion-sprite {
+  filter: grayscale(1) opacity(0.7);
+  animation: none;
+  transform: rotate(-90deg);
+}
+
+.runs-heading {
+  margin: 0 0 10px;
+}
+
+@media (max-width: 720px) {
+  .run-hero-body {
+    max-width: 100%;
+    padding-bottom: 150px;
+  }
+  .run-hero-mascot {
+    width: 240px;
+    height: 240px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .run-hero-map,
+  .run-hero-companion-sprite {
+    animation: none;
+  }
+}
+
+/* ---------- Run cards (RunList.tsx) ---------- */
+.run-card {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(100deg, color-mix(in srgb, var(--game-color) 16%, var(--surface)) 0%, var(--surface) 46%);
+  transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+}
+
+.run-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--game-color);
+  box-shadow: 0 12px 28px -16px var(--game-color);
+}
+
+.run-card > :not(.run-card-map) {
+  position: relative; /* above the map */
+}
+
+/* The region map, faded in on the right */
+.run-card-map {
+  position: absolute;
+  inset: 0 0 0 38%;
+  background: var(--map) center / cover no-repeat;
+  opacity: 0.32;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 65%);
+  mask-image: linear-gradient(90deg, transparent 0%, #000 65%);
+  transition: transform 0.6s ease, opacity 0.3s ease;
+}
+
+.run-card:hover .run-card-map {
+  opacity: 0.5;
+  transform: scale(1.06);
+}
+
+.run-flavor {
+  margin: 4px 0 0;
+  font-size: 0.85rem;
+  font-style: italic;
+  color: color-mix(in srgb, var(--text) 80%, transparent);
+}
+
+.run-card-stats {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 8px;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.run-card-stat {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.run-card-dead {
+  color: var(--text-muted);
+}
+
+.run-card-side {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+  align-self: stretch;
+  justify-content: space-between;
+}
+
+.run-card-companion {
+  filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.35));
+  image-rendering: pixelated;
+}
+
+.run-card:hover .run-card-companion {
+  animation: companion-hop 0.55s ease-out;
+}
+
+.run-card-companion.fainted,
+.run-card-failed .run-card-companion {
+  filter: grayscale(1) opacity(0.6);
+  transform: rotate(-90deg);
+  animation: none !important;
+}
+
+/* Won: a gold edge that catches the light */
+.run-card-won {
+  border-color: color-mix(in srgb, #facc15 60%, var(--border));
+}
+
+.run-card-won::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(110deg, transparent 40%, rgba(250, 204, 21, 0.18) 50%, transparent 60%);
+  background-size: 250% 100%;
+  animation: card-shine 5s ease-in-out infinite;
+  pointer-events: none;
+}
+
+@keyframes card-shine {
+  0%, 60% { background-position: 120% 0; }
+  100% { background-position: -120% 0; }
+}
+
+/* Failed and abandoned: the colour drains out */
+.run-card-failed .run-card-map,
+.run-card-abandoned .run-card-map {
+  filter: grayscale(1);
+}
+
+.run-card-failed .game-badge,
+.run-card-abandoned .game-badge {
+  filter: grayscale(0.7);
+  opacity: 0.8;
+}
+
+.run-card-abandoned .run-info {
+  opacity: 0.75;
+}
+
+/* Badge slots, filled gold for each badge */
+.badge-pips {
+  display: inline-flex;
+  gap: 3px;
+}
+
+.badge-pip {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  border: 1px solid color-mix(in srgb, currentColor 35%, transparent);
+}
+
+.badge-pip.earned {
+  border-color: #b45309;
+  background: radial-gradient(circle at 35% 35%, #fef08a, #facc15 45%, #ca8a04);
+  box-shadow: 0 0 4px rgba(250, 204, 21, 0.6);
+}
+
+.run-hero .badge-pips {
+  margin-left: 4px;
+  gap: 4px;
+}
+
+.run-hero .badge-pip {
+  width: 12px;
+  height: 12px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .run-card-won::after {
     animation: none;
   }
 }
