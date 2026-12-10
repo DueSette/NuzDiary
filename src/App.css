@@ -2292,6 +2292,31 @@ body.modal-open {
   display: inline-flex;
 }
 
+/* Pokémon that only turn up after the story: set apart, dimmed, with a small label */
+.area-mons-later {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 2px;
+  margin-left: 8px;
+  padding-left: 8px;
+  border-left: 1px dashed var(--border);
+}
+
+.area-mons-later .area-mon {
+  filter: grayscale(0.6);
+  opacity: 0.55;
+}
+
+.area-mons-later-label {
+  font-size: 0.65rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-muted);
+  margin-right: 4px;
+}
+
 /* Already caught: catching it again would break the dupes clause */
 .area-mon.owned {
   opacity: 0.3;

@@ -20,6 +20,8 @@ export interface AreaEncounter {
   rate?: number;
   /** When it only appears sometimes, e.g. "Night", "Swarm" */
   note?: string;
+  /** Only after the story (e.g. it needs the National Pokédex), though the area is visited before */
+  postGame?: boolean;
 }
 
 export interface Area {

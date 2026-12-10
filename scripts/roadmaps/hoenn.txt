@@ -25,7 +25,6 @@ hoenn-route-115
 jagged-pass
 lavaridge-town
 mirage-tower
-littleroot-town
 hoenn-route-105
 hoenn-route-107
 hoenn-route-108
@@ -65,6 +64,8 @@ hoenn-route-134
 ever-grande-city
 hoenn-victory-road
 # Post-game
+# Emerald: Birch's Johto starter, once the Hoenn Pokédex is complete
+littleroot-town
 hoenn-altering-cave
 desert-underpass
 artisan-cave

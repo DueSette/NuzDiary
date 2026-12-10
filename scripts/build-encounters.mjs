@@ -71,6 +71,17 @@ const NOTES = {
   "slot2-firered": "FireRed in slot 2",
   "slot2-leafgreen": "LeafGreen in slot 2",
 };
+// Gifts whose catch PokéAPI doesn't explain, by game and location: when you can get them.
+const GIFT_NOTES = {
+  emerald: { "littleroot-town": { note: "From Professor Birch once your Hoenn Pokédex is complete", postGame: true } },
+};
+// Conditions that mean the Pokémon only turns up after the story (the National Pokédex comes
+// after the Elite Four). Encounters with one are flagged `postGame`; an area left with nothing
+// else moves to the post-game part of the roadmap.
+const POST_GAME_CONDITIONS = new Set([
+  "story-progress-national-dex", "story-progress-hall-of-fame", "story-progress-beat-elite-four-round-two",
+  "story-progress-beat-red", "other-snorlax-11-beat-league", "other-received-kanto-starter",
+]);
 /** "story-progress-national-dex" → "National dex", for conditions without a hand-written note. */
 const humanize = (id) =>
   id.replace(/^(story-progress|other|item)-/, "").replace(/-/g, " ").replace(/^./, (c) => c.toUpperCase());
@@ -156,6 +167,9 @@ for (const [gameId, version, roadmap, starters] of GAMES) {
     const noteParts = conditions
       .filter((c) => !DEFAULT_CONDITIONS.has(c) && !TIMES[c] && !SEASONS[c])
       .map((c) => NOTES[c] ?? humanize(c));
+    const giftNote = method === "gift" ? GIFT_NOTES[gameId]?.[location] : undefined;
+    if (giftNote) noteParts.push(giftNote.note);
+    const afterStory = Boolean(giftNote?.postGame) || conditions.some((c) => POST_GAME_CONDITIONS.has(c));
     const note = [...new Set(noteParts)].join(", ");
     const speciesName = speciesNames[speciesOfPokemon[e.pokemon_id]];
     // Starters get their own "Starter" area, so don't repeat them where they're handed out.
@@ -174,6 +188,7 @@ for (const [gameId, version, roadmap, starters] of GAMES) {
       maxLevel: 0,
       rate: 0,
       note,
+      ...(afterStory && { postGame: true }),
       times: new Set(),
       seasons: new Set(),
     };
@@ -252,6 +267,15 @@ for (const [gameId, version, roadmap, starters] of GAMES) {
         ),
     })),
   ];
+
+  // A story area where everything needs the post-game moves there, ahead of the rest of it.
+  const onlyAfterStory = areasOut.filter((a) => !a.postGame && a.id !== "starter" && a.encounters.every((e) => e.postGame));
+  for (const area of onlyAfterStory) {
+    areasOut.splice(areasOut.indexOf(area), 1);
+    const firstPostGame = areasOut.findIndex((a) => a.postGame);
+    areasOut.splice(firstPostGame < 0 ? areasOut.length : firstPostGame, 0, { ...area, postGame: true });
+  }
+  if (onlyAfterStory.length) console.log(`  ${gameId}: moved to post-game: ${onlyAfterStory.map((a) => a.id).join(", ")}`);
 
   const data = { gameId, source: "PokéAPI", areas: areasOut };
   writeFileSync(`${OUT}${gameId}.json`, JSON.stringify(data) + "\n");

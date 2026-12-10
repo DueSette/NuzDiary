@@ -190,7 +190,7 @@ export function Roadmap(props: RoadmapProps) {
 
 /** Methods that need nothing but walking around (no Surf, rods, Rock Smash or story gifts). */
 const ON_FOOT = new Set(["walk", "wild", "dark-grass", "grass-spots", "cave-spots", "bridge-spots"]);
-const reachableOnFoot = (area: Area) => area.encounters.some((e) => ON_FOOT.has(e.method));
+const reachableOnFoot = (area: Area) => area.encounters.some((e) => ON_FOOT.has(e.method) && !e.postGame);
 
 interface AreaStopProps {
   area: Area;
@@ -211,8 +211,13 @@ interface AreaStopProps {
 function AreaStop({ area, encounter, owned, details, levelCap, skipped, onLog }: AreaStopProps) {
   const [shown, setShown] = useState<"trainers" | "items" | null>(null);
   const toggle = (what: "trainers" | "items") => setShown(shown === what ? null : what);
-  const methods = [...new Set(area.encounters.map((e) => e.method))];
-  const species = [...new Set(area.encounters.map((e) => e.species))];
+  // Pokémon that only turn up after the story (National Pokédex and the like) are listed apart,
+  // unless that's all the area has (then it's in the post-game part of the roadmap anyway).
+  const story = area.encounters.filter((e) => !e.postGame);
+  const shownNow = story.length > 0 ? story : area.encounters;
+  const methods = [...new Set(shownNow.map((e) => e.method))];
+  const species = [...new Set(shownNow.map((e) => e.species))];
+  const laterSpecies = story.length > 0 ? [...new Set(area.encounters.filter((e) => e.postGame).map((e) => e.species))].filter((name) => !species.includes(name)) : [];
   const trainers = details?.trainers ?? [];
   const items = details?.items ?? [];
   // Trainers above the leg's level cap are met on a later visit (after Surf, or a story event).
@@ -259,6 +264,18 @@ function AreaStop({ area, encounter, owned, details, levelCap, skipped, onLog }:
             </span>
           </SpeciesLink>
         ))}
+        {laterSpecies.length > 0 && (
+          <span className="area-mons-later" title="Only after the story, e.g. once you have the National Pokédex">
+            <span className="area-mons-later-label">Post-game</span>
+            {laterSpecies.map((name) => (
+              <SpeciesLink key={name} species={name} area={area}>
+                <span className={`area-mon ${owned.has(name.toLowerCase()) ? "owned" : ""}`} title={`${name} (post-game)`}>
+                  <Sprite species={name} size={30} />
+                </span>
+              </SpeciesLink>
+            ))}
+          </span>
+        )}
       </div>
       {(trainers.length > 0 || items.length > 0) && (
         <div className="area-stop-chips">
