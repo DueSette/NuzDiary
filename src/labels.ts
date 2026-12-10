@@ -1,7 +1,7 @@
 // Human-readable text for values stored in the data, shared by several components.
 
 import { findGame } from "./data/games";
-import { findHack } from "./data/hacks";
+import { findDifficulty, findHack } from "./data/hacks";
 import type { EncounterOutcome, Run, RunStatus } from "./types";
 
 export const STATUS_LABELS: Record<RunStatus, string> = {
@@ -37,4 +37,10 @@ export function formatDate(isoDate: string): string {
 export function runGameLabel(run: Pick<Run, "gameId" | "variant" | "hackId">): string {
   const name = findHack(run.hackId)?.name ?? findGame(run.gameId)?.name ?? "Unknown game";
   return run.variant ? `${name} ${run.variant}` : name;
+}
+
+/** " · Expert" for a run on a hack's difficulty mode, else "": to follow runGameLabel. */
+export function difficultySuffix(run: Pick<Run, "hackId" | "difficulty">): string {
+  const difficulty = findDifficulty(run.hackId, run.difficulty);
+  return difficulty ? ` · ${difficulty.name}` : "";
 }

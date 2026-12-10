@@ -41,6 +41,19 @@ export interface RomHack {
   mascot: number;
   /** Its cover's background color; white text goes on top */
   color: string;
+  /**
+   * The difficulty modes it lets you pick, when it has any. They change trainers' levels,
+   * teams, items and EV/IV spreads, so a run of this hack has to say which one it's on.
+   */
+  difficulties?: Difficulty[];
+}
+
+export interface Difficulty {
+  /** Stored on the run (`Run.difficulty`), and names per-mode data files (see loadMilestones) */
+  id: string;
+  name: string;
+  /** One line on what it changes, for the New Run picker */
+  description: string;
 }
 
 /** Worked out from the hack's data by scripts/build-hack-stats.mjs. */
@@ -67,20 +80,49 @@ const RP_SUMMARY = "Harder trainers with set natures and IVs, a reworked Pokéde
 const SGSS_SUMMARY = "Tougher trainers, a smoother level curve and many more Pokémon in the wild.";
 const REDUX_SUMMARY = "Sword/Shield-era stats, abilities and moves, with much harder battles.";
 
+// The modes each hack offers. Where they come from: Drayano's Redux docs (data-source/hacks/
+// bbvw2-trainers.txt); Seaglass's PDF; for the others, their release threads and community
+// guides, which agree on the modes but less on the details.
+const REDUX_MODES: Difficulty[] = [
+  { id: "easy", name: "Easy", description: "Normal's teams, a little lower in level." },
+  { id: "normal", name: "Normal", description: "The standard teams and levels." },
+  { id: "challenge", name: "Challenge", description: "Higher levels, and important trainers have their own, tougher teams." },
+];
+const SEAGLASS_MODES: Difficulty[] = [
+  { id: "normal", name: "Normal", description: "The default, with soft level caps." },
+  { id: "hard", name: "Hard Mode", description: "Turned on from the book on the desk in your room." },
+];
+const INCLEMENT_MODES: Difficulty[] = [
+  { id: "normal", name: "Normal", description: "Trainers' Pokémon have no EVs." },
+  { id: "hard", name: "Hard", description: "Trainers gain EVs as you progress, up to full spreads." },
+  { id: "challenge", name: "Challenge", description: "Hard, and no items from the bag in trainer battles." },
+];
+const RADICAL_RED_MODES: Difficulty[] = [
+  { id: "normal", name: "Normal", description: "The standard teams; you and trainers can have EVs." },
+  { id: "minimal-grinding", name: "Normal + Minimal Grinding", description: "No EVs for you or the trainers, so less grinding." },
+  { id: "hardcore", name: "Hardcore", description: "Much tougher teams, route trainers turned mini-bosses; always Minimal Grinding." },
+];
+const UNBOUND_MODES: Difficulty[] = [
+  { id: "vanilla", name: "Vanilla", description: "Closest to a regular Pokémon game." },
+  { id: "difficult", name: "Difficult", description: "Stronger teams and AI, higher level caps." },
+  { id: "expert", name: "Expert", description: "Competitive teams: expects you to breed and EV train." },
+  { id: "insane", name: "Insane", description: "Fully EV-trained teams, no items in trainer battles, brutal AI." },
+];
+
 export const ROM_HACKS: RomHack[] = [
   { id: "renegade-platinum", name: "Renegade Platinum", baseGameId: "platinum", generation: 4, docsUrl: RP_DOCS, author: "Drayano", mascot: 10007, color: "#4b3a63", summary: RP_SUMMARY },
   { id: "sacred-gold", name: "Sacred Gold", baseGameId: "heartgold", generation: 4, docsUrl: SGSS_DOCS, author: "Drayano", mascot: 250, color: "#b8862a", summary: SGSS_SUMMARY },
   { id: "storm-silver", name: "Storm Silver", baseGameId: "soulsilver", generation: 4, docsUrl: SGSS_DOCS, author: "Drayano", mascot: 249, color: "#56789c", summary: SGSS_SUMMARY },
-  { id: "blaze-black-2-redux", name: "Blaze Black 2 Redux", baseGameId: "black2", generation: 5, docsUrl: REDUX_DOCS, author: "Drayano", mascot: 10022, color: "#2b2d42", summary: REDUX_SUMMARY },
-  { id: "volt-white-2-redux", name: "Volt White 2 Redux", baseGameId: "white2", generation: 5, docsUrl: REDUX_DOCS, author: "Drayano", mascot: 10023, color: "#6f8fb0", summary: REDUX_SUMMARY },
+  { id: "blaze-black-2-redux", name: "Blaze Black 2 Redux", baseGameId: "black2", generation: 5, docsUrl: REDUX_DOCS, author: "Drayano", mascot: 10022, color: "#2b2d42", difficulties: REDUX_MODES, summary: REDUX_SUMMARY },
+  { id: "volt-white-2-redux", name: "Volt White 2 Redux", baseGameId: "white2", generation: 5, docsUrl: REDUX_DOCS, author: "Drayano", mascot: 10023, color: "#6f8fb0", difficulties: REDUX_MODES, summary: REDUX_SUMMARY },
   {
     id: "emerald-seaglass", name: "Emerald Seaglass", baseGameId: "emerald", generation: 9, docsUrl: "https://ko-fi.com/nemo622", author: "Nemo622",
-    mascot: 384, color: "#21867a", summary: "A GBC-style makeover of Emerald: every Gen 1–3 Pokémon, new types, Following Pokémon and minigames.",
+    mascot: 384, color: "#21867a", difficulties: SEAGLASS_MODES, summary: "A GBC-style makeover of Emerald: every Gen 1–3 Pokémon, new types, Following Pokémon and minigames.",
     dataNote: "No encounter levels or rates. Boss teams list species and levels only, and Steven's is unknown.",
   },
   {
     id: "inclement-emerald", name: "Inclement Emerald", baseGameId: "emerald", generation: 7, docsUrl: APP_DATA, author: "BLAx501!",
-    mascot: 10079, color: "#1f5f4f", summary: "Emerald with Pokémon up to Gen 7, modern mechanics and a steep difficulty curve.", dataNote: APP_NOTE,
+    mascot: 10079, color: "#1f5f4f", difficulties: INCLEMENT_MODES, summary: "Emerald with Pokémon up to Gen 7, modern mechanics and a steep difficulty curve.", dataNote: APP_NOTE,
   },
   {
     id: "rising-ruby", name: "Rising Ruby", baseGameId: "ruby", generation: 6, docsUrl: APP_DATA, author: "Drayano",
@@ -92,11 +134,11 @@ export const ROM_HACKS: RomHack[] = [
   },
   {
     id: "radical-red", name: "Radical Red", baseGameId: "firered", generation: 9, docsUrl: APP_DATA, author: "soupercell",
-    mascot: 10048, color: "#7a1414", summary: "FireRed with Pokémon up to Gen 9, Mega Evolution, modern mechanics and very hard trainers.", dataNote: APP_NOTE,
+    mascot: 10048, color: "#7a1414", difficulties: RADICAL_RED_MODES, summary: "FireRed with Pokémon up to Gen 9, Mega Evolution, modern mechanics and very hard trainers.", dataNote: APP_NOTE,
   },
   {
     id: "unbound", name: "Unbound", baseGameId: "firered", generation: 8, docsUrl: APP_DATA, author: "Skeli",
-    mascot: 10086, color: "#55287a", summary: "A whole new region, Borrius, with its own story and Pokémon up to Gen 8.", region: "Borrius", dataNote: APP_NOTE,
+    mascot: 10086, color: "#55287a", difficulties: UNBOUND_MODES, summary: "A whole new region, Borrius, with its own story and Pokémon up to Gen 8.", region: "Borrius", dataNote: APP_NOTE,
   },
 ];
 
@@ -115,6 +157,10 @@ export function generationsLabel(generations: number[]): string {
 
 export function findHack(id: string | undefined): RomHack | undefined {
   return ROM_HACKS.find((hack) => hack.id === id);
+}
+
+export function findDifficulty(hackId: string | undefined, difficultyId: string | undefined): Difficulty | undefined {
+  return findHack(hackId)?.difficulties?.find((d) => d.id === difficultyId);
 }
 
 export function hacksForGame(gameId: string): RomHack[] {

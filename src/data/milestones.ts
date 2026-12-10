@@ -76,9 +76,13 @@ export interface MilestoneData {
 
 const dataFiles = import.meta.glob<{ default: MilestoneData }>("./milestones/*.json");
 
-/** Loads a game's or hack's milestones, or null if there are none. */
-export async function loadMilestones(datasetId: string): Promise<MilestoneData | null> {
-  const load = dataFiles[`./milestones/${datasetId}.json`];
+/**
+ * Loads a game's or hack's milestones, or null if there are none. A hack whose teams differ by
+ * difficulty can have a file per mode, milestones/<hack>.<difficulty>.json, used over the
+ * plain one for runs on that mode.
+ */
+export async function loadMilestones(datasetId: string, difficulty?: string): Promise<MilestoneData | null> {
+  const load = (difficulty && dataFiles[`./milestones/${datasetId}.${difficulty}.json`]) || dataFiles[`./milestones/${datasetId}.json`];
   return load ? (await load()).default : null;
 }
 

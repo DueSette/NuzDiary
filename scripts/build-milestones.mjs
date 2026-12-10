@@ -22,7 +22,8 @@ const league = read("league.json");
 const games = read("games.json");
 
 // NuzDiary game/hack id → nuzlocke.app game id (its key in routes.json and games.json).
-// Black 2 / White 2 and Redux have Normal and Challenge mode teams; we use Normal for now.
+// Black 2 / White 2 and Redux have Normal and Challenge mode teams. The main file uses
+// Normal's; Redux also gets a file per other mode (see REDUX_MODES below).
 const DATASETS = {
   red: "red", blue: "blue", yellow: "yel",
   gold: "gold", silver: "silv", crystal: "crys",
@@ -230,6 +231,82 @@ function addDecompBuilds(team, dexId, battleName, stats, character) {
   }
 }
 
+// ---------- Redux's difficulty modes ----------
+// Drayano's trainer doc: Easy and Normal share teams, Easy's levels lowered by the same amount
+// Challenge raises them; Challenge gives important trainers their own team (nuzlocke.app has
+// those as "<battle>_c" next to Normal's "<battle>_n"), and raises the rest's levels. How much
+// is noted per area: " - Levels -2 on Easy mode, +2 on Challenge mode."
+const REDUX_GAMES = ["blaze-black-2-redux", "volt-white-2-redux"];
+const normName = (name) => name.toLowerCase().normalize("NFD").replace(/[^a-z0-9]/g, "");
+
+/** The doc's trainers: their area's level shift (null when it doesn't say), mode and party. */
+function reduxDocTrainers() {
+  const lines = readFileSync("data-source/hacks/bbvw2-trainers.txt", "utf8").split(/\r?\n/);
+  const trainers = [];
+  let shift = null, current = null;
+  lines.forEach((line, i) => {
+    // An area starts with its name over "+++". Its parts ("~~~ Cheren's Gym ~~~") keep its
+    // shift unless they give their own.
+    if (/^\+\+\+/.test(lines[i + 1] ?? "")) shift = current = null;
+    const levels = line.match(/Levels -(\d+) on Easy mode, \+\1 on Challenge mode/);
+    if (levels) shift = Number(levels[1]);
+    else if (/No level shift based on difficulty/.test(line)) shift = 0;
+    if (/^[●○]/.test(line)) {
+      current = { header: line, shift, challenge: /\[Challenge/i.test(line), mons: [], levels: [] };
+      trainers.push(current);
+      return;
+    }
+    const mon = line.match(/^(.+?) \[.*?\], lv\.\s*(\d+)/);
+    // A trainer's Pokémon can come after notes and blank lines: it lasts until the next one.
+    if (mon && current) current.mons.push(`${normName(mon[1])}:${mon[2]}`), current.levels.push(Number(mon[2]));
+  });
+  return trainers.filter((t) => t.mons.length && !t.challenge);
+}
+
+/**
+ * The level shift of the doc trainer whose party best matches a Normal Mode team; failing
+ * that (a Pokémon nuzlocke.app names differently), the one with the battle's name and top level.
+ */
+function reduxShift(team, docTrainers, battleName) {
+  const wanted = team.map((m) => `${normName(m.species)}:${m.level}`);
+  let best = null, bestScore = 0;
+  for (const trainer of docTrainers) {
+    const score = trainer.mons.filter((m) => wanted.includes(m)).length;
+    if (score > bestScore) [best, bestScore] = [trainer, score];
+  }
+  const enough = best && (bestScore >= 2 || (bestScore === 1 && best.mons.length === 1 && wanted.length === 1));
+  if (enough) return best.shift;
+  const ace = Math.max(...team.map((m) => m.level));
+  const named = docTrainers.filter((t) => t.header.toUpperCase().includes(battleName.toUpperCase()) && Math.max(...t.levels) === ace);
+  return named.length === 1 ? named[0].shift : null;
+}
+
+/**
+ * Redux's Easy and Challenge milestones, from Normal's. Where the doc doesn't say a battle's
+ * shift, it's taken from the battle before it (areas only ever raise it).
+ */
+function reduxModes(milestones, trainers, teamOf) {
+  const docTrainers = reduxDocTrainers();
+  let previous = 0;
+  const guessed = [];
+  const shifts = milestones.map((m) => {
+    const shift = reduxShift(m.team, docTrainers, m.name);
+    if (shift === null) guessed.push(m.id);
+    return (previous = shift ?? previous);
+  });
+  const withLevels = (m, team) => ({ ...m, team, aceLevel: Math.max(0, ...team.map((p) => p.level)) });
+  const moved = (team, by) => team.map((p) => (p.level > 0 ? { ...p, level: Math.max(1, p.level + by) } : p));
+  let ownTeams = 0;
+  const challenge = milestones.map((m, i) => {
+    const own = m.id.endsWith("_n") && trainers[m.id.replace(/_n$/, "_c")];
+    if (own) ownTeams++;
+    return withLevels(m, own ? teamOf(own) : moved(m.team, shifts[i]));
+  });
+  const easy = milestones.map((m, i) => withLevels(m, moved(m.team, -shifts[i])));
+  console.log(`  Redux modes: ${ownTeams} Challenge Mode teams, level shifts for ${milestones.length - guessed.length}/${milestones.length} battles from the docs (the rest, from the battle before: ${guessed.join(", ")})`);
+  return { easy, challenge };
+}
+
 mkdirSync(OUT, { recursive: true });
 let rpMatched = 0, rpMissed = 0;
 for (const [datasetId, gameKey] of Object.entries(DATASETS)) {
@@ -239,11 +316,9 @@ for (const [datasetId, gameKey] of Object.entries(DATASETS)) {
   // Where each battle falls among the game's encounter areas, for the roadmap.
   const { areas } = JSON.parse(readFileSync(`src/data/encounters/${datasetId}.json`, "utf8"));
   const placement = placeMilestones(areas, routes[gameKey]);
-  const milestones = routes[gameKey]
-    .filter((entry) => entry.type !== "route")
-    .map((battle) => {
-      const trainer = trainers[battle.value];
-      const team = (trainer.pokemon ?? []).map((p) => {
+  /** A trainer's team from nuzlocke.app's data */
+  const teamOf = (trainer) =>
+    (trainer.pokemon ?? []).map((p) => {
         // Some hacks scale trainers to the player's team: "-3" means 3 below your highest level.
         const relative = /^[+-]\d+$/.test(p.level);
         const member = { species: speciesName(p.name), level: relative ? 0 : Number(p.level) };
@@ -262,6 +337,11 @@ for (const [datasetId, gameKey] of Object.entries(DATASETS)) {
         if (["grass", "fire", "water"].includes(p.starter)) member.ifStarter = p.starter;
         return member;
       });
+  const milestones = routes[gameKey]
+    .filter((entry) => entry.type !== "route")
+    .map((battle) => {
+      const trainer = trainers[battle.value];
+      const team = teamOf(trainer);
       const battleName = trainer.name || battle.boss || "";
       const kind = kindOf(battle, battleName, datasetId, games[gameKey].region);
       // Hoenn's rival depends on the player character (see addDecompBuilds).
@@ -298,6 +378,12 @@ for (const [datasetId, gameKey] of Object.entries(DATASETS)) {
       };
     });
   writeFileSync(`${OUT}${datasetId}.json`, JSON.stringify({ source: "nuzlocke.app", trainerStats: TRAINER_STATS[datasetId] ?? VANILLA, milestones }) + "\n");
+  if (REDUX_GAMES.includes(datasetId)) {
+    for (const [mode, modeMilestones] of Object.entries(reduxModes(milestones, trainers, teamOf))) {
+      const file = { source: "nuzlocke.app + Drayano's Redux docs", trainerStats: TRAINER_STATS[datasetId], milestones: modeMilestones };
+      writeFileSync(`${OUT}${datasetId}.${mode}.json`, JSON.stringify(file) + "\n");
+    }
+  }
   const decompNote = DECOMP_GAMES[datasetId] ? ` (exact builds for ${decompStats.matched} Pokémon, ${decompStats.missed} not found)` : "";
   console.log(`${datasetId}.json: ${milestones.length} milestones${decompNote}`);
 }

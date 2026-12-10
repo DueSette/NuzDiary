@@ -24,6 +24,8 @@ export interface Run {
   variant?: string;
   /** Id of the ROM hack whose encounter data this run uses (src/data/hacks.ts). Missing means the official game. */
   hackId?: string;
+  /** The hack's difficulty mode (a `Difficulty.id` in hacks.ts), for hacks that have them */
+  difficulty?: string;
   /** Free-text rules notes. Older runs kept all their rules here; new runs use `ruleset`. */
   rules: string;
   /** The rules chosen when the run was created. Missing on runs made before rule presets existed. */

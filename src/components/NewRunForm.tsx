@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { charactersFor } from "../data/characters";
 import { findGame, gamesByGeneration, GAMES } from "../data/games";
-import { findHack, generationsLabel, ROM_HACKS, statsFor } from "../data/hacks";
+import { findHack, generationsLabel, ROM_HACKS, statsFor, type RomHack } from "../data/hacks";
 import { OPTIONAL_RULES, PRESETS, type RulePreset } from "../data/rules";
 import { runGameLabel } from "../labels";
 import type { Run } from "../types";
@@ -18,8 +18,14 @@ const PRESET_IDS: RulePreset[] = ["regular", "hardcore"];
 /** The New Run page: pick a game, name the run, and choose its rules. */
 export function NewRunForm({ onCreate, onCancel }: NewRunFormProps) {
   const [gameId, setGameId] = useState(GAMES[0].id);
-  // "" = the official game's encounter data, otherwise a ROM hack's id.
+  // Which tab of the Game section is showing
+  const [source, setSource] = useState<"official" | "hack">("official");
+  // The ROM hack picked on the ROM hacks tab, "" until one is
   const [hackId, setHackId] = useState("");
+  // The hack's difficulty mode; hacks that have them need one before the run can start
+  const [difficulty, setDifficulty] = useState("");
+  // The ROM hack list folds away once one is picked, so the rest of the form is in reach
+  const [hackListOpen, setHackListOpen] = useState(true);
   const [playingAs, setPlayingAs] = useState("");
   const [name, setName] = useState("");
   const [startedOn, setStartedOn] = useState(todayIso());
@@ -28,19 +34,36 @@ export function NewRunForm({ onCreate, onCancel }: NewRunFormProps) {
   const [custom, setCustom] = useState<string[]>([]);
 
   const game = findGame(gameId);
-  const isHack = hackId !== "";
+  const isHack = source === "hack";
+  const hack = isHack ? findHack(hackId) : undefined;
   const characters = charactersFor(gameId);
-  const suggestedName = `${runGameLabel({ gameId, hackId: hackId || undefined })} Nuzlocke`;
+  const suggestedName = `${runGameLabel({ gameId, hackId: hack?.id })} Nuzlocke`;
 
-  function pickGame(id: string) {
-    setGameId(id);
+  // Why the run can't start yet, shown next to the disabled Start button
+  const missing = isHack && !hack
+    ? "Pick a ROM hack first."
+    : hack?.difficulties && !hack.difficulties.some((d) => d.id === difficulty)
+      ? `Pick the difficulty you're playing ${hack.name} on.`
+      : null;
+
+  function showOfficial() {
+    setSource("official");
+    if (hack) setGameId(GAMES[0].id);
     setHackId("");
+    setDifficulty("");
+  }
+
+  function showHacks() {
+    setSource("hack");
+    setHackListOpen(!hack);
   }
 
   /** A hack runs on its base game, so that's the run's game; the hack supplies the data. */
   function pickHack(id: string) {
+    if (id !== hackId) setDifficulty("");
     setHackId(id);
     setGameId(findHack(id)?.baseGameId ?? gameId);
+    setHackListOpen(false);
   }
 
   const playingAsField = (
@@ -62,11 +85,13 @@ export function NewRunForm({ onCreate, onCancel }: NewRunFormProps) {
 
   function handleSubmit(event: FormEvent) {
     event.preventDefault();
+    if (missing) return;
     onCreate({
       id: crypto.randomUUID(),
       name: name.trim() || suggestedName,
       gameId,
-      hackId: hackId || undefined,
+      hackId: hack?.id,
+      difficulty: hack?.difficulties ? difficulty : undefined,
       // Default to the first character (Brendan) when the game has a choice.
       playingAs: characters.length ? playingAs || characters[0].id : undefined,
       startedOn,
@@ -88,50 +113,35 @@ export function NewRunForm({ onCreate, onCancel }: NewRunFormProps) {
         <h3 className="section-title">Game</h3>
         {/* ROM hacks get their own list: they can play very differently from the game they're built on. */}
         <div className="segmented" role="tablist">
-          <button type="button" role="tab" aria-selected={!isHack} className={!isHack ? "selected" : ""} onClick={() => pickGame(gameId)}>
+          <button type="button" role="tab" aria-selected={!isHack} className={!isHack ? "selected" : ""} onClick={showOfficial}>
             Official games
           </button>
-          <button type="button" role="tab" aria-selected={isHack} className={isHack ? "selected" : ""} onClick={() => pickHack(hackId || ROM_HACKS[0].id)}>
+          <button type="button" role="tab" aria-selected={isHack} className={isHack ? "selected" : ""} onClick={showHacks}>
             ROM hacks
           </button>
         </div>
 
         {isHack ? (
-          <div className="hack-cards">
-            {ROM_HACKS.map((hack) => {
-              const base = findGame(hack.baseGameId);
-              const stats = statsFor(hack.id);
-              return (
-                <label key={hack.id} className={`hack-card ${hackId === hack.id ? "selected" : ""}`}>
-                  <input type="radio" name="hack" checked={hackId === hack.id} onChange={() => pickHack(hack.id)} />
-                  {base && <GameBadge game={base} hack={hack} />}
-                  <span className="hack-card-text">
-                    <strong>{hack.name}</strong>
-                    <small>
-                      by {hack.author} · based on Pokémon {hack.basedOn ?? base?.name ?? hack.baseGameId}
-                    </small>
-                    <span className="hack-card-summary">{hack.summary}</span>
-                    {hack.dataNote && <span className="hack-card-note">{hack.dataNote}</span>}
-                    {stats && (
-                      <span className="hack-card-facts">
-                        {stats.species !== undefined && <span className="fact-chip">{stats.species} Pokémon</span>}
-                        <span className="fact-chip">{generationsLabel(stats.generations)}</span>
-                        <span className="fact-chip" title="Different Pokémon found in the wild or as gifts">
-                          {stats.catchable} in the wild &amp; gifts
-                        </span>
-                      </span>
-                    )}
-                  </span>
-                </label>
-              );
-            })}
-          </div>
+          hackListOpen || !hack ? (
+            <div className="hack-cards">
+              {ROM_HACKS.map((h) => (
+                <HackCard key={h.id} hack={h} selected={h.id === hackId} onPick={() => pickHack(h.id)} />
+              ))}
+            </div>
+          ) : (
+            <div className="hack-picked">
+              <HackCard hack={hack} selected />
+              <button type="button" className="button-secondary hack-change" onClick={() => setHackListOpen(true)}>
+                Change ROM hack
+              </button>
+            </div>
+          )
         ) : (
           <div className="form-game-row">
             <div className="form-game-fields">
               <label className="field">
                 <span>Game</span>
-                <select value={gameId} onChange={(e) => pickGame(e.target.value)}>
+                <select value={gameId} onChange={(e) => setGameId(e.target.value)}>
                   {gamesByGeneration().map(({ generation, games }) => (
                     <optgroup key={generation} label={`Generation ${generation}`}>
                       {games.map((g) => (
@@ -148,7 +158,25 @@ export function NewRunForm({ onCreate, onCancel }: NewRunFormProps) {
             {game && <GameBadge game={game} />}
           </div>
         )}
-        {isHack && characters.length > 0 && playingAsField}
+
+        {hack?.difficulties && !hackListOpen && (
+          <fieldset className="difficulty-field">
+            <legend>
+              Difficulty <span className="required-mark">required</span>
+            </legend>
+            <p className="difficulty-hint">Levels, teams, items and EV/IV spreads depend on it.</p>
+            <div className="difficulty-cards">
+              {hack.difficulties.map((d) => (
+                <label key={d.id} className={`difficulty-card ${difficulty === d.id ? "selected" : ""}`}>
+                  <input type="radio" name="difficulty" checked={difficulty === d.id} onChange={() => setDifficulty(d.id)} required />
+                  <strong>{d.name}</strong>
+                  <small>{d.description}</small>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+        )}
+        {hack && !hackListOpen && characters.length > 0 && playingAsField}
 
         <div className="encounter-form-row">
           <label className="field">
@@ -221,11 +249,44 @@ export function NewRunForm({ onCreate, onCancel }: NewRunFormProps) {
         <button type="button" className="button-secondary" onClick={onCancel}>
           Cancel
         </button>
-        <button type="submit" className="button-primary">
+        {missing && <span className="form-actions-hint">{missing}</span>}
+        <button type="submit" className="button-primary" disabled={missing !== null}>
           Start run
         </button>
       </div>
     </form>
+  );
+}
+
+/** A ROM hack in the New Run list: its cover, who made it, and what its data covers. */
+function HackCard({ hack, selected, onPick }: { hack: RomHack; selected: boolean; onPick?: () => void }) {
+  const base = findGame(hack.baseGameId);
+  const stats = statsFor(hack.id);
+  // In the list it's a radio button; once picked and folded away it's just a summary.
+  const Tag = onPick ? "label" : "div";
+  return (
+    <Tag className={`hack-card ${selected ? "selected" : ""}`}>
+      {onPick && <input type="radio" name="hack" checked={selected} onChange={onPick} />}
+      {base && <GameBadge game={base} hack={hack} />}
+      <span className="hack-card-text">
+        <strong>{hack.name}</strong>
+        <small>
+          by {hack.author} · based on Pokémon {hack.basedOn ?? base?.name ?? hack.baseGameId}
+        </small>
+        <span className="hack-card-summary">{hack.summary}</span>
+        {hack.dataNote && <span className="hack-card-note">{hack.dataNote}</span>}
+        {stats && (
+          <span className="hack-card-facts">
+            {stats.species !== undefined && <span className="fact-chip">{stats.species} Pokémon</span>}
+            <span className="fact-chip">{generationsLabel(stats.generations)}</span>
+            <span className="fact-chip" title="Different Pokémon found in the wild or as gifts">
+              {stats.catchable} in the wild &amp; gifts
+            </span>
+            {hack.difficulties && <span className="fact-chip">{hack.difficulties.length} difficulty modes</span>}
+          </span>
+        )}
+      </span>
+    </Tag>
   );
 }
 

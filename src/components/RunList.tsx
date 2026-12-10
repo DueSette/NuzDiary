@@ -1,6 +1,6 @@
 import { findGame, GAMES } from "../data/games";
 import { findHack } from "../data/hacks";
-import { formatDate, runGameLabel } from "../labels";
+import { difficultySuffix, formatDate, runGameLabel } from "../labels";
 import { StatusBadge } from "./StatusBadge";
 import { caughtPokemon, deadPokemon } from "../party";
 import type { Run } from "../types";
@@ -85,7 +85,7 @@ export function RunList({ runs, filter, onFilterChange, onSelect }: RunListProps
                 <div className="run-info">
                   <h3>{run.name}</h3>
                   <p className="run-meta">
-                    Pokémon {runGameLabel(run)} · started {formatDate(run.startedOn)}
+                    Pokémon {runGameLabel(run)}{difficultySuffix(run)} · started {formatDate(run.startedOn)}
                   </p>
                   <p className="run-meta">
                     {run.badges ?? 0} badges · {caught} caught

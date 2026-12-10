@@ -14,7 +14,7 @@ import {
   teamFor,
   type MilestoneData,
 } from "../data/milestones";
-import { formatDate, runGameLabel, STATUS_LABELS } from "../labels";
+import { difficultySuffix, formatDate, runGameLabel, STATUS_LABELS } from "../labels";
 import type { Encounter, Run, RunStatus } from "../types";
 import { Backdrop } from "./Backdrop";
 import { EncounterForm } from "./EncounterForm";
@@ -64,13 +64,13 @@ export function RunDetail({ run, onChange, onBack }: RunDetailProps) {
   const milestones = milestoneData && milestonesFor(milestoneData.milestones, run.playingAs);
   useEffect(() => {
     let cancelled = false;
-    loadMilestones(datasetId)
+    loadMilestones(datasetId, run.difficulty)
       .then((data) => !cancelled && setMilestoneData(data))
       .catch(() => !cancelled && setMilestoneData(null));
     return () => {
       cancelled = true;
     };
-  }, [datasetId]);
+  }, [datasetId, run.difficulty]);
 
   const defeated = run.defeated ?? [];
   const starter = starterType(run.encounters);
@@ -232,6 +232,7 @@ export function RunDetail({ run, onChange, onBack }: RunDetailProps) {
             <h2>{run.name}</h2>
             <p className="run-meta">
               Pokémon {runGameLabel(run)}
+              {difficultySuffix(run)}
               {game && ` · ${hack?.region ?? game.region}`} · started {formatDate(run.startedOn)}
             </p>
             <div className="art-controls">
