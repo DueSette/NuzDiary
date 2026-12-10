@@ -50,6 +50,8 @@ export const METHOD_LABELS: Record<string, string> = {
   "good-rod": "Good Rod",
   "super-rod": "Super Rod",
   "super-rod-spots": "Super Rod (ripples)",
+  // Fishing where the source doesn't say which rod
+  fishing: "Fishing",
   "feebas-tile-fishing": "Fishing (Feebas tiles)",
   "rock-smash": "Rock Smash",
   headbutt: "Headbutt",

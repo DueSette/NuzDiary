@@ -96,3 +96,17 @@ Pokémon changes (stats, types, abilities, learnsets) and Renegade Platinum's tr
 
 Pokémon and all related names are trademarks of Nintendo, Game Freak and Creatures Inc.
 NuzDiary is an unofficial fan project and is not affiliated with or endorsed by them.
+
+## Emerald Seaglass documentation
+
+Emerald Seaglass's encounters (`src/data/encounters/emerald-seaglass.json`) and its Pokémon's
+types (`src/data/dex/emerald-seaglass.json`) come from the *Pokémon Emerald Seaglass
+Documentation v3.0* by Nemo622, the hack's author ([ko-fi.com/nemo622](https://ko-fi.com/nemo622)).
+The PDF isn't in the repository: `scripts/build-seaglass.mjs` reads it from
+`data-source/hacks/emerald-seaglass.pdf` when it's there.
+
+Its boss teams (`src/data/milestones/emerald-seaglass.json`: each Pokémon's species and level)
+come from [Mr. Walkthroughs' Emerald Seaglass walkthrough](https://mrwalkthroughs.com/pokemon-emerald-seaglass/).
+Only those facts are taken. The pages aren't in the repository: `scripts/build-seaglass.mjs`
+reads them from `data-source/hacks/seaglass-walkthrough/part-1.html` … `part-30.html` when
+they're there.

@@ -1,10 +1,10 @@
 // Facts about each ROM hack for the New Run picker: how many Pokémon it has, which generations
 // they come from and how many can be found in the wild or as gifts. Worked out from the hack's
-// Pokédex (build-dex.mjs), encounter data (build-hacks.mjs, build-app-hacks.mjs) and milestones
+// Pokédex (build-dex.mjs), encounter data (build-hacks.mjs, build-app-hacks.mjs, build-seaglass.mjs) and milestones
 // (build-milestones.mjs), so run it after those.
 // Writes src/data/hack-stats.json.
 
-import { readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 
 // Hack id → its Pokédex file (hacks that share a Pokédex share a file).
 const HACKS = {
@@ -13,6 +13,8 @@ const HACKS = {
   "storm-silver": "sacred-gold-storm-silver",
   "blaze-black-2-redux": "bbvw2-redux",
   "volt-white-2-redux": "bbvw2-redux",
+  // Only when its documentation was there to build from (see seaglass-doc.mjs)
+  ...(existsSync("src/data/encounters/emerald-seaglass.json") && { "emerald-seaglass": "emerald-seaglass" }),
 };
 
 // The last National Pokédex number of each generation.

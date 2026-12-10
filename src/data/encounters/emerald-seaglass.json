@@ -1,0 +1,4318 @@
+{
+  "gameId": "emerald",
+  "source": "Pokémon Emerald Seaglass Documentation v3.0, by Nemo622",
+  "areas": [
+    {
+      "id": "starter",
+      "name": "Starter",
+      "encounters": [
+        {
+          "species": "Treecko",
+          "method": "gift",
+          "minLevel": 5,
+          "maxLevel": 5
+        },
+        {
+          "species": "Torchic",
+          "method": "gift",
+          "minLevel": 5,
+          "maxLevel": 5
+        },
+        {
+          "species": "Mudkip",
+          "method": "gift",
+          "minLevel": 5,
+          "maxLevel": 5
+        }
+      ]
+    },
+    {
+      "id": "littleroot-town",
+      "name": "Littleroot Town",
+      "encounters": [
+        {
+          "species": "Rattata",
+          "method": "walk"
+        },
+        {
+          "species": "Spearow",
+          "method": "walk"
+        },
+        {
+          "species": "Drowzee",
+          "method": "walk"
+        },
+        {
+          "species": "Eevee",
+          "method": "walk"
+        },
+        {
+          "species": "Natu",
+          "method": "walk"
+        },
+        {
+          "species": "Mareep",
+          "method": "walk"
+        },
+        {
+          "species": "Yanma",
+          "method": "walk"
+        },
+        {
+          "species": "Phanpy",
+          "method": "walk"
+        },
+        {
+          "species": "Applin",
+          "method": "walk"
+        }
+      ]
+    },
+    {
+      "id": "hoenn-route-101",
+      "name": "Route 101",
+      "encounters": [
+        {
+          "species": "Sentret",
+          "method": "walk"
+        },
+        {
+          "species": "Hoothoot",
+          "method": "walk"
+        },
+        {
+          "species": "Poochyena",
+          "method": "walk"
+        },
+        {
+          "species": "Zigzagoon",
+          "method": "walk"
+        },
+        {
+          "species": "Wurmple",
+          "method": "walk"
+        }
+      ]
+    },
+    {
+      "id": "hoenn-route-103",
+      "name": "Route 103",
+      "encounters": [
+        {
+          "species": "Caterpie",
+          "method": "walk"
+        },
+        {
+          "species": "Weedle",
+          "method": "walk"
+        },
+        {
+          "species": "Spearow",
+          "method": "walk"
+        },
+        {
+          "species": "Hoppip",
+          "method": "walk"
+        },
+        {
+          "species": "Zigzagoon",
+          "method": "walk"
+        },
+        {
+          "species": "Wingull",
+          "method": "walk"
+        },
+        {
+          "species": "Tentacool",
+          "method": "surf"
+        },
+        {
+          "species": "Wingull",
+          "method": "surf"
+        },
+        {
+          "species": "Pelipper",
+          "method": "surf"
+        },
+        {
+          "species": "Tentacool",
+          "method": "old-rod"
+        },
+        {
+          "species": "Magikarp",
+          "method": "old-rod"
+        },
+        {
+          "species": "Remoraid",
+          "method": "old-rod"
+        },
+        {
+          "species": "Wailmer",
+          "method": "good-rod"
+        },
+        {
+          "species": "Sharpedo",
+          "method": "super-rod"
+        },
+        {
+          "species": "Wailmer",
+          "method": "super-rod"
+        }
+      ]
+    },
+    {
+      "id": "hoenn-route-102",
+      "name": "Route 102",
+      "encounters": [
+        {
+          "species": "Oddish",
+          "method": "walk"
+        },
+        {
+          "species": "Bellsprout",
+          "method": "walk"
+        },
+        {
+          "species": "Sunkern",
+          "method": "walk"
+        },
+        {
+          "species": "Poochyena",
+          "method": "walk"
+        },
+        {
+          "species": "Wurmple",
+          "method": "walk"
+        },
+        {
+          "species": "Lotad",
+          "method": "walk"
+        },
+        {
+          "species": "Seedot",
+          "method": "walk"
+        },
+        {
+          "species": "Ralts",
+          "method": "walk"
+        },
+        {
+          "species": "Surskit",
+          "method": "walk"
+        },
+        {
+          "species": "Azurill",
+          "method": "walk"
+        },
+        {
+          "species": "Goldeen",
+          "method": "surf"
+        },
+        {
+          "species": "Marill",
+          "method": "surf"
+        },
+        {
+          "species": "Goldeen",
+          "method": "old-rod"
+        },
+        {
+          "species": "Magikarp",
+          "method": "old-rod"
+        },
+        {
+          "species": "Goldeen",
+          "method": "good-rod"
+        },
+        {
+          "species": "Corphish",
+          "method": "good-rod"
+        },
+        {
+          "species": "Corphish",
+          "method": "super-rod"
+        }
+      ]
+    },
+    {
+      "id": "petalburg-city",
+      "name": "Petalburg City",
+      "encounters": [
+        {
+          "species": "Squirtle",
+          "method": "surf"
+        },
+        {
+          "species": "Marill",
+          "method": "surf"
+        },
+        {
+          "species": "Goldeen",
+          "method": "old-rod"
+        },
+        {
+          "species": "Magikarp",
+          "method": "old-rod"
+        },
+        {
+          "species": "Goldeen",
+          "method": "good-rod"
+        },
+        {
+          "species": "Corphish",
+          "method": "good-rod"
+        },
+        {
+          "species": "Corphish",
+          "method": "super-rod"
+        }
+      ]
+    },
+    {
+      "id": "hoenn-route-104",
+      "name": "Route 104",
+      "encounters": [
+        {
+          "species": "Pidgey",
+          "method": "walk"
+        },
+        {
+          "species": "Meowth",
+          "method": "walk"
+        },
+        {
+          "species": "Psyduck",
+          "method": "walk"
+        },
+        {
+          "species": "Poliwag",
+          "method": "walk"
+        },
+        {
+          "species": "Marill",
+          "method": "walk"
+        },
+        {
+          "species": "Yanma",
+          "method": "walk"
+        },
+        {
+          "species": "Taillow",
+          "method": "walk"
+        },
+        {
+          "species": "Wingull",
+          "method": "surf"
+        },
+        {
+          "species": "Pelipper",
+          "method": "surf"
+        },
+        {
+          "species": "Krabby",
+          "method": "old-rod"
+        },
+        {
+          "species": "Magikarp",
+          "method": "old-rod"
+        }
+      ]
+    },
+    {
+      "id": "petalburg-woods",
+      "name": "Petalburg Woods",
+      "encounters": [
+        {
+          "species": "Caterpie",
+          "method": "walk"
+        },
+        {
+          "species": "Weedle",
+          "method": "walk"
+        },
+        {
+          "species": "Ledyba",
+          "method": "walk"
+        },
+        {
+          "species": "Spinarak",
+          "method": "walk"
+        },
+        {
+          "species": "Pichu",
+          "method": "walk"
+        },
+        {
+          "species": "Wurmple",
+          "method": "walk"
+        },
+        {
+          "species": "Silcoon",
+          "method": "walk"
+        },
+        {
+          "species": "Cascoon",
+          "method": "walk"
+        },
+        {
+          "species": "Shroomish",
+          "method": "walk"
+        },
+        {
+          "species": "Slakoth",
+          "method": "walk"
+        }
+      ]
+    },
+    {
+      "id": "rustboro-city",
+      "name": "Rustboro City",
+      "encounters": [
+        {
+          "species": "Mankey",
+          "method": "walk"
+        },
+        {
+          "species": "Growlithe",
+          "method": "walk"
+        },
+        {
+          "species": "Cleffa",
+          "method": "walk"
+        },
+        {
+          "species": "Igglybuff",
+          "method": "walk"
+        },
+        {
+          "species": "Teddiursa",
+          "method": "walk"
+        },
+        {
+          "species": "Taillow",
+          "method": "walk"
+        },
+        {
+          "species": "Chingling",
+          "method": "walk"
+        },
+        {
+          "species": "Wynaut",
+          "method": "walk"
+        },
+        {
+          "species": "Lileep",
+          "method": "gift",
+          "note": "Restored from a fossil at the Devon Corporation"
+        },
+        {
+          "species": "Anorith",
+          "method": "gift",
+          "note": "Restored from a fossil at the Devon Corporation"
+        }
+      ]
+    },
+    {
+      "id": "hoenn-route-116",
+      "name": "Route 116",
+      "encounters": [
+        {
+          "species": "Nidoran♀",
+          "method": "walk"
+        },
+        {
+          "species": "Nidoran♂",
+          "method": "walk"
+        },
+        {
+          "species": "Abra",
+          "method": "walk"
+        },
+        {
+          "species": "Pichu",
+          "method": "walk"
+        },
+        {
+          "species": "Aipom",
+          "method": "walk"
+        },
+        {
+          "species": "Taillow",
+          "method": "walk"
+        },
+        {
+          "species": "Nincada",
+          "method": "walk"
+        },
+        {
+          "species": "Skitty",
+          "method": "walk"
+        }
+      ]
+    },
+    {
+      "id": "rusturf-tunnel",
+      "name": "Rusturf Tunnel",
+      "encounters": [
+        {
+          "species": "Snubbull",
+          "method": "walk"
+        },
+        {
+          "species": "Swinub",
+          "method": "walk"
+        },
+        {
+          "species": "Whismur",
+          "method": "walk"
+        },
+        {
+          "species": "Meditite",
+          "method": "walk"
+        },
+        {
+          "species": "Snorunt",
+          "method": "walk"
+        }
+      ]
+    },
+    {
+      "id": "dewford-town",
+      "name": "Dewford Town",
+      "encounters": [
+        {
+          "species": "Vulpix",
+          "method": "walk"
+        },
+        {
+          "species": "Machop",
+          "method": "walk"
+        },
+        {
+          "species": "Yanma",
+          "method": "walk"
+        },
+        {
+          "species": "Shuckle",
+          "method": "walk"
+        },
+        {
+          "species": "Corsola",
+          "method": "walk"
+        },
+        {
+          "species": "Taillow",
+          "method": "walk"
+        },
+        {
+          "species": "Wingull",
+          "method": "walk"
+        },
+        {
+          "species": "Nincada",
+          "method": "walk"
+        },
+        {
+          "species": "Trapinch",
+          "method": "walk"
+        },
+        {
+          "species": "Tentacool",
+          "method": "surf"
+        },
+        {
+          "species": "Wingull",
+          "method": "surf"
+        },
+        {
+          "species": "Pelipper",
+          "method": "surf"
+        },
+        {
+          "species": "Tentacool",
+          "method": "old-rod"
+        },
+        {
+          "species": "Magikarp",
+          "method": "old-rod"
+        },
+        {
+          "species": "Wooper",
+          "method": "old-rod"
+        },
+        {
+          "species": "Wailmer",
+          "method": "good-rod"
+        },
+        {
+          "species": "Wailmer",
+          "method": "super-rod"
+        }
+      ]
+    },
+    {
+      "id": "granite-cave",
+      "name": "Granite Cave",
+      "encounters": [
+        {
+          "species": "Zubat",
+          "method": "walk"
+        },
+        {
+          "species": "Diglett",
+          "method": "walk",
+          "subArea": "1F"
+        },
+        {
+          "species": "Abra",
+          "method": "walk",
+          "subArea": "1F"
+        },
+        {
+          "species": "Machop",
+          "method": "walk",
+          "subArea": "1F/B1F"
+        },
+        {
+          "species": "Geodude",
+          "method": "walk",
+          "subArea": "1F/B1F"
+        },
+        {
+          "species": "Gastly",
+          "method": "walk",
+          "subArea": "B2F"
+        },
+        {
+          "species": "Onix",
+          "method": "walk",
+          "subArea": "Steven's Room"
+        },
+        {
+          "species": "Cubone",
+          "method": "walk",
+          "subArea": "B2F"
+        },
+        {
+          "species": "Misdreavus",
+          "method": "walk",
+          "subArea": "B2F"
+        },
+        {
+          "species": "Makuhita",
+          "method": "walk",
+          "subArea": "1F/B1F"
+        },
+        {
+          "species": "Sableye",
+          "method": "walk",
+          "subArea": "B1F/B2F"
+        },
+        {
+          "species": "Mawile",
+          "method": "walk",
+          "subArea": "B2F"
+        },
+        {
+          "species": "Aron",
+          "method": "walk"
+        },
+        {
+          "species": "Numel",
+          "method": "walk",
+          "subArea": "Steven's Room"
+        },
+        {
+          "species": "Shuppet",
+          "method": "walk",
+          "subArea": "B2F"
+        },
+        {
+          "species": "Geodude",
+          "method": "rock-smash"
+        },
+        {
+          "species": "Nosepass",
+          "method": "rock-smash"
+        },
+        {
+          "species": "Mewtwo",
+          "method": "static",
+          "subArea": "Steven's Room",
+          "note": "Mossdeep Sailor's quest",
+          "minLevel": 80,
+          "maxLevel": 80
+        }
+      ]
+    },
+    {
+      "id": "hoenn-route-106",
+      "name": "Route 106",
+      "encounters": [
+        {
+          "species": "Sandshrew",
+          "method": "walk"
+        },
+        {
+          "species": "Vulpix",
+          "method": "walk"
+        },
+        {
+          "species": "Psyduck",
+          "method": "walk"
+        },
+        {
+          "species": "Growlithe",
+          "method": "walk"
+        },
+        {
+          "species": "Shellder",
+          "method": "walk"
+        },
+        {
+          "species": "Krabby",
+          "method": "walk"
+        },
+        {
+          "species": "Sentret",
+          "method": "walk"
+        },
+        {
+          "species": "Seedot",
+          "method": "walk"
+        },
+        {
+          "species": "Tentacool",
+          "method": "surf"
+        },
+        {
+          "species": "Krabby",
+          "method": "surf"
+        },
+        {
+          "species": "Mantyke",
+          "method": "surf"
+        },
+        {
+          "species": "Wingull",
+          "method": "surf"
+        },
+        {
+          "species": "Pelipper",
+          "method": "surf"
+        },
+        {
+          "species": "Tentacool",
+          "method": "old-rod"
+        },
+        {
+          "species": "Horsea",
+          "method": "old-rod"
+        },
+        {
+          "species": "Magikarp",
+          "method": "old-rod"
+        },
+        {
+          "species": "Wailmer",
+          "method": "good-rod"
+        },
+        {
+          "species": "Wailmer",
+          "method": "super-rod"
+        }
+      ]
+    },
+    {
+      "id": "hoenn-route-109",
+      "name": "Route 109",
+      "encounters": [
+        {
+          "species": "Tentacool",
+          "method": "surf"
+        },
+        {
+          "species": "Staryu",
+          "method": "surf"
+        },
+        {
+          "species": "Starmie",
+          "method": "surf"
+        },
+        {
+          "species": "Wingull",
+          "method": "surf"
+        },
+        {
+          "species": "Pelipper",
+          "method": "surf"
+        },
+        {
+          "species": "Tentacool",
+          "method": "old-rod"
+        },
+        {
+          "species": "Magikarp",
+          "method": "old-rod"
+        },
+        {
+          "species": "Psyduck",
+          "method": "good-rod"
+        },
+        {
+          "species": "Slowpoke",
+          "method": "good-rod"
+        },
+        {
+          "species": "Wailmer",
+          "method": "good-rod"
+        },
+        {
+          "species": "Wailmer",
+          "method": "super-rod"
+        }
+      ]
+    },
+    {
+      "id": "slateport-city",
+      "name": "Slateport City",
+      "encounters": [
+        {
+          "species": "Tentacool",
+          "method": "surf"
+        },
+        {
+          "species": "Totodile",
+          "method": "surf"
+        },
+        {
+          "species": "Wingull",
+          "method": "surf"
+        },
+        {
+          "species": "Pelipper",
+          "method": "surf"
+        },
+        {
+          "species": "Tentacool",
+          "method": "old-rod"
+        },
+        {
+          "species": "Magikarp",
+          "method": "old-rod"
+        },
+        {
+          "species": "Totodile",
+          "method": "good-rod"
+        },
+        {
+          "species": "Wailmer",
+          "method": "good-rod"
+        },
+        {
+          "species": "Totodile",
+          "method": "super-rod"
+        },
+        {
+          "species": "Croconaw",
+          "method": "super-rod"
+        },
+        {
+          "species": "Wailmer",
+          "method": "super-rod"
+        }
+      ]
+    },
+    {
+      "id": "pacifidlog-town",
+      "name": "Pacifidlog Town",
+      "encounters": [
+        {
+          "species": "Ekans",
+          "method": "walk"
+        },
+        {
+          "species": "Oddish",
+          "method": "walk"
+        },
+        {
+          "species": "Mankey",
+          "method": "walk"
+        },
+        {
+          "species": "Bellsprout",
+          "method": "walk"
+        },
+        {
+          "species": "Slowpoke",
+          "method": "walk"
+        },
+        {
+          "species": "Scyther",
+          "method": "walk"
+        },
+        {
+          "species": "Natu",
+          "method": "walk"
+        },
+        {
+          "species": "Heracross",
+          "method": "walk"
+        },
+        {
+          "species": "Surskit",
+          "method": "walk"
+        },
+        {
+          "species": "Tentacool",
+          "method": "surf"
+        },
+        {
+          "species": "Corsola",
+          "method": "surf"
+        },
+        {
+          "species": "Wingull",
+          "method": "surf"
+        },
+        {
+          "species": "Pelipper",
+          "method": "surf"
+        },
+        {
+          "species": "Tentacool",
+          "method": "old-rod"
+        },
+        {
+          "species": "Magikarp",
+          "method": "old-rod"
+        },
+        {
+          "species": "Wailmer",
+          "method": "good-rod"
+        },
+        {
+          "species": "Corsola",
+          "method": "super-rod"
+        },
+        {
+          "species": "Sharpedo",
+          "method": "super-rod"
+        },
+        {
+          "species": "Wailmer",
+          "method": "super-rod"
+        }
+      ]
+    },
+    {
+      "id": "seaglass-scuba-safari",
+      "name": "Pacifidlog Scuba Safari",
+      "encounters": [
+        {
+          "species": "Psyduck",
+          "method": "seaweed"
+        },
+        {
+          "species": "Poliwag",
+          "method": "seaweed"
+        },
+        {
+          "species": "Tentacool",
+          "method": "seaweed"
+        },
+        {
+          "species": "Slowpoke",
+          "method": "seaweed"
+        },
+        {
+          "species": "Seel",
+          "method": "seaweed"
+        },
+        {
+          "species": "Dewgong",
+          "method": "seaweed"
+        },
+        {
+          "species": "Shellder",
+          "method": "seaweed"
+        },
+        {
+          "species": "Krabby",
+          "method": "seaweed"
+        },
+        {
+          "species": "Horsea",
+          "method": "seaweed"
+        },
+        {
+          "species": "Goldeen",
+          "method": "seaweed"
+        },
+        {
+          "species": "Gyarados",
+          "method": "seaweed"
+        },
+        {
+          "species": "Lapras",
+          "method": "seaweed"
+        },
+        {
+          "species": "Omanyte",
+          "method": "seaweed"
+        },
+        {
+          "species": "Kabuto",
+          "method": "seaweed"
+        },
+        {
+          "species": "Chinchou",
+          "method": "seaweed"
+        },
+        {
+          "species": "Marill",
+          "method": "seaweed"
+        },
+        {
+          "species": "Wooper",
+          "method": "seaweed"
+        },
+        {
+          "species": "Quagsire",
+          "method": "seaweed"
+        },
+        {
+          "species": "Qwilfish",
+          "method": "seaweed"
+        },
+        {
+          "species": "Corsola",
+          "method": "seaweed"
+        },
+        {
+          "species": "Remoraid",
+          "method": "seaweed"
+        },
+        {
+          "species": "Mantyke",
+          "method": "seaweed"
+        },
+        {
+          "species": "Lotad",
+          "method": "seaweed"
+        },
+        {
+          "species": "Nosepass",
+          "method": "seaweed"
+        },
+        {
+          "species": "Wailmer",
+          "method": "seaweed"
+        },
+        {
+          "species": "Barboach",
+          "method": "seaweed"
+        },
+        {
+          "species": "Whiscash",
+          "method": "seaweed"
+        },
+        {
+          "species": "Corphish",
+          "method": "seaweed"
+        },
+        {
+          "species": "Lileep",
+          "method": "seaweed"
+        },
+        {
+          "species": "Anorith",
+          "method": "seaweed"
+        },
+        {
+          "species": "Spheal",
+          "method": "seaweed"
+        },
+        {
+          "species": "Clamperl",
+          "method": "seaweed"
+        },
+        {
+          "species": "Huntail",
+          "method": "seaweed"
+        },
+        {
+          "species": "Gorebyss",
+          "method": "seaweed"
+        },
+        {
+          "species": "Relicanth",
+          "method": "seaweed"
+        },
+        {
+          "species": "Luvdisc",
+          "method": "seaweed"
+        }
+      ]
+    },
+    {
+      "id": "hoenn-route-110",
+      "name": "Route 110",
+      "encounters": [
+        {
+          "species": "Rattata",
+          "method": "walk"
+        },
+        {
+          "species": "Ekans",
+          "method": "walk"
+        },
+        {
+          "species": "Pikachu",
+          "method": "walk"
+        },
+        {
+          "species": "Voltorb",
+          "method": "walk"
+        },
+        {
+          "species": "Chikorita",
+          "method": "walk"
+        },
+        {
+          "species": "Mareep",
+          "method": "walk"
+        },
+        {
+          "species": "Electrike",
+          "method": "walk"
+        },
+        {
+          "species": "Plusle",
+          "method": "walk"
+        },
+        {
+          "species": "Minun",
+          "method": "walk"
+        },
+        {
+          "species": "Gulpin",
+          "method": "walk"
+        },
+        {
+          "species": "Tentacool",
+          "method": "surf"
+        },
+        {
+          "species": "Wingull",
+          "method": "surf"
+        },
+        {
+          "species": "Pelipper",
+          "method": "surf"
+        },
+        {
+          "species": "Tentacool",
+          "method": "old-rod"
+        },
+        {
+          "species": "Magikarp",
+          "method": "old-rod"
+        },
+        {
+          "species": "Wailmer",
+          "method": "good-rod"
+        },
+        {
+          "species": "Wailmer",
+          "method": "super-rod"
+        }
+      ]
+    },
+    {
+      "id": "hoenn-route-117",
+      "name": "Route 117",
+      "encounters": [
+        {
+          "species": "Doduo",
+          "method": "walk"
+        },
+        {
+          "species": "Tangela",
+          "method": "walk"
+        },
+        {
+          "species": "Togepi",
+          "method": "walk"
+        },
+        {
+          "species": "Tyrogue",
+          "method": "walk"
+        },
+        {
+          "species": "Smoochum",
+          "method": "walk"
+        },
+        {
+          "species": "Elekid",
+          "method": "walk"
+        },
+        {
+          "species": "Magby",
+          "method": "walk"
+        },
+        {
+          "species": "Volbeat",
+          "method": "walk"
+        },
+        {
+          "species": "Illumise",
+          "method": "walk"
+        },
+        {
+          "species": "Budew",
+          "method": "walk"
+        },
+        {
+          "species": "Marill",
+          "method": "surf"
+        },
+        {
+          "species": "Goldeen",
+          "method": "old-rod"
+        },
+        {
+          "species": "Magikarp",
+          "method": "old-rod"
+        },
+        {
+          "species": "Goldeen",
+          "method": "good-rod"
+        },
+        {
+          "species": "Wooper",
+          "method": "good-rod"
+        }
+      ]
+    },
+    {
+      "id": "hoenn-route-111",
+      "name": "Route 111",
+      "encounters": [
+        {
+          "species": "Sandshrew",
+          "method": "walk"
+        },
+        {
+          "species": "Rhyhorn",
+          "method": "walk"
+        },
+        {
+          "species": "Gligar",
+          "method": "walk"
+        },
+        {
+          "species": "Phanpy",
+          "method": "walk"
+        },
+        {
+          "species": "Trapinch",
+          "method": "walk"
+        },
+        {
+          "species": "Cacnea",
+          "method": "walk"
+        },
+        {
+          "species": "Baltoy",
+          "method": "walk"
+        },
+        {
+          "species": "Geodude",
+          "method": "rock-smash"
+        },
+        {
+          "species": "Marill",
+          "method": "surf"
+        },
+        {
+          "species": "Goldeen",
+          "method": "old-rod"
+        },
+        {
+          "species": "Magikarp",
+          "method": "old-rod"
+        },
+        {
+          "species": "Goldeen",
+          "method": "good-rod"
+        },
+        {
+          "species": "Remoraid",
+          "method": "good-rod"
+        },
+        {
+          "species": "Barboach",
+          "method": "good-rod"
+        },
+        {
+          "species": "Barboach",
+          "method": "super-rod"
+        }
+      ]
+    },
+    {
+      "id": "hoenn-route-112",
+      "name": "Route 112",
+      "encounters": [
+        {
+          "species": "Clefairy",
+          "method": "walk"
+        },
+        {
+          "species": "Jigglypuff",
+          "method": "walk"
+        },
+        {
+          "species": "Munchlax",
+          "method": "walk"
+        },
+        {
+          "species": "Bonsly",
+          "method": "walk"
+        },
+        {
+          "species": "Murkrow",
+          "method": "walk"
+        },
+        {
+          "species": "Pineco",
+          "method": "walk"
+        },
+        {
+          "species": "Houndour",
+          "method": "walk"
+        },
+        {
+          "species": "Numel",
+          "method": "walk"
+        }
+      ]
+    },
+    {
+      "id": "fiery-path",
+      "name": "Fiery Path",
+      "encounters": [
+        {
+          "species": "Diglett",
+          "method": "walk"
+        },
+        {
+          "species": "Growlithe",
+          "method": "walk"
+        },
+        {
+          "species": "Machop",
+          "method": "walk"
+        },
+        {
+          "species": "Grimer",
+          "method": "walk"
+        },
+        {
+          "species": "Koffing",
+          "method": "walk"
+        },
+        {
+          "species": "Cyndaquil",
+          "method": "walk"
+        },
+        {
+          "species": "Gligar",
+          "method": "walk"
+        },
+        {
+          "species": "Slugma",
+          "method": "walk"
+        },
+        {
+          "species": "Torkoal",
+          "method": "walk"
+        }
+      ]
+    },
+    {
+      "id": "hoenn-route-113",
+      "name": "Route 113",
+      "encounters": [
+        {
+          "species": "Sandshrew",
+          "method": "walk"
+        },
+        {
+          "species": "Paras",
+          "method": "walk"
+        },
+        {
+          "species": "Ponyta",
+          "method": "walk"
+        },
+        {
+          "species": "Teddiursa",
+          "method": "walk"
+        },
+        {
+          "species": "Slugma",
+          "method": "walk"
+        },
+        {
+          "species": "Skarmory",
+          "method": "walk"
+        },
+        {
+          "species": "Nuzleaf",
+          "method": "walk"
+        },
+        {
+          "species": "Spinda",
+          "method": "walk"
+        },
+        {
+          "species": "Duskull",
+          "method": "walk"
+        }
+      ]
+    },
+    {
+      "id": "fallarbor-town",
+      "name": "Fallarbor Town",
+      "encounters": [
+        {
+          "species": "Pichu",
+          "method": "gift",
+          "note": "Spiky-eared Pichu, from Professor Elm after registering 50 Pokémon"
+        }
+      ]
+    },
+    {
+      "id": "hoenn-route-114",
+      "name": "Route 114",
+      "encounters": [
+        {
+          "species": "Bulbasaur",
+          "method": "walk"
+        },
+        {
+          "species": "Hoothoot",
+          "method": "walk"
+        },
+        {
+          "species": "Stantler",
+          "method": "walk"
+        },
+        {
+          "species": "Miltank",
+          "method": "walk"
+        },
+        {
+          "species": "Lotad",
+          "method": "walk"
+        },
+        {
+          "species": "Lombre",
+          "method": "walk"
+        },
+        {
+          "species": "Swablu",
+          "method": "walk"
+        },
+        {
+          "species": "Zangoose",
+          "method": "walk"
+        },
+        {
+          "species": "Seviper",
+          "method": "walk"
+        },
+        {
+          "species": "Geodude",
+          "method": "rock-smash"
+        },
+        {
+          "species": "Marill",
+          "method": "surf"
+        },
+        {
+          "species": "Barboach",
+          "method": "surf"
+        },
+        {
+          "species": "Whiscash",
+          "method": "surf"
+        },
+        {
+          "species": "Goldeen",
+          "method": "old-rod"
+        },
+        {
+          "species": "Magikarp",
+          "method": "old-rod"
+        },
+        {
+          "species": "Barboach",
+          "method": "old-rod"
+        },
+        {
+          "species": "Shellder",
+          "method": "good-rod"
+        },
+        {
+          "species": "Goldeen",
+          "method": "good-rod"
+        },
+        {
+          "species": "Barboach",
+          "method": "good-rod"
+        },
+        {
+          "species": "Barboach",
+          "method": "super-rod"
+        }
+      ]
+    },
+    {
+      "id": "meteor-falls",
+      "name": "Meteor Falls",
+      "encounters": [
+        {
+          "species": "Nidoran♀",
+          "method": "walk",
+          "subArea": "1F"
+        },
+        {
+          "species": "Nidorina",
+          "method": "walk",
+          "subArea": "1F"
+        },
+        {
+          "species": "Nidoran♂",
+          "method": "walk",
+          "subArea": "1F"
+        },
+        {
+          "species": "Nidorino",
+          "method": "walk",
+          "subArea": "1F"
+        },
+        {
+          "species": "Zubat",
+          "method": "walk"
+        },
+        {
+          "species": "Golbat",
+          "method": "walk"
+        },
+        {
+          "species": "Lunatone",
+          "method": "walk"
+        },
+        {
+          "species": "Solrock",
+          "method": "walk"
+        },
+        {
+          "species": "Bagon",
+          "method": "walk"
+        },
+        {
+          "species": "Goldeen",
+          "method": "old-rod"
+        },
+        {
+          "species": "Magikarp",
+          "method": "old-rod"
+        },
+        {
+          "species": "Goldeen",
+          "method": "good-rod"
+        },
+        {
+          "species": "Dratini",
+          "method": "fishing"
+        }
+      ]
+    },
+    {
+      "id": "hoenn-route-115",
+      "name": "Route 115",
+      "encounters": [
+        {
+          "species": "Clefairy",
+          "method": "walk"
+        },
+        {
+          "species": "Paras",
+          "method": "walk"
+        },
+        {
+          "species": "Lickitung",
+          "method": "walk"
+        },
+        {
+          "species": "Rhyhorn",
+          "method": "walk"
+        },
+        {
+          "species": "Happiny",
+          "method": "walk"
+        },
+        {
+          "species": "Kangaskhan",
+          "method": "walk"
+        },
+        {
+          "species": "Eevee",
+          "method": "walk"
+        },
+        {
+          "species": "Swellow",
+          "method": "walk"
+        },
+        {
+          "species": "Swablu",
+          "method": "walk"
+        },
+        {
+          "species": "Tentacool",
+          "method": "surf"
+        },
+        {
+          "species": "Horsea",
+          "method": "surf"
+        },
+        {
+          "species": "Wingull",
+          "method": "surf"
+        },
+        {
+          "species": "Pelipper",
+          "method": "surf"
+        },
+        {
+          "species": "Tentacool",
+          "method": "old-rod"
+        },
+        {
+          "species": "Magikarp",
+          "method": "old-rod"
+        },
+        {
+          "species": "Horsea",
+          "method": "good-rod"
+        },
+        {
+          "species": "Chinchou",
+          "method": "good-rod"
+        },
+        {
+          "species": "Wailmer",
+          "method": "good-rod"
+        },
+        {
+          "species": "Chinchou",
+          "method": "super-rod"
+        },
+        {
+          "species": "Wailmer",
+          "method": "super-rod"
+        },
+        {
+          "species": "Tinkatink",
+          "method": "gift-egg",
+          "note": "Egg from a Team Aqua Grunt"
+        }
+      ]
+    },
+    {
+      "id": "jagged-pass",
+      "name": "Jagged Pass",
+      "encounters": [
+        {
+          "species": "Charmander",
+          "method": "walk"
+        },
+        {
+          "species": "Mankey",
+          "method": "walk"
+        },
+        {
+          "species": "Machop",
+          "method": "walk"
+        },
+        {
+          "species": "Drowzee",
+          "method": "walk"
+        },
+        {
+          "species": "Mime Jr.",
+          "method": "walk"
+        },
+        {
+          "species": "Murkrow",
+          "method": "walk"
+        },
+        {
+          "species": "Phanpy",
+          "method": "walk"
+        },
+        {
+          "species": "Numel",
+          "method": "walk"
+        },
+        {
+          "species": "Spoink",
+          "method": "walk"
+        }
+      ]
+    },
+    {
+      "id": "mirage-tower",
+      "name": "Mirage Tower",
+      "encounters": [
+        {
+          "species": "Sandshrew",
+          "method": "walk"
+        },
+        {
+          "species": "Trapinch",
+          "method": "walk"
+        }
+      ]
+    },
+    {
+      "id": "hoenn-route-105",
+      "name": "Route 105",
+      "encounters": [
+        {
+          "species": "Tentacool",
+          "method": "surf"
+        },
+        {
+          "species": "Mantyke",
+          "method": "surf"
+        },
+        {
+          "species": "Wingull",
+          "method": "surf"
+        },
+        {
+          "species": "Pelipper",
+          "method": "surf"
+        },
+        {
+          "species": "Tentacool",
+          "method": "old-rod"
+        },
+        {
+          "species": "Magikarp",
+          "method": "old-rod"
+        },
+        {
+          "species": "Wailmer",
+          "method": "good-rod"
+        },
+        {
+          "species": "Wailmer",
+          "method": "super-rod"
+        }
+      ]
+    },
+    {
+      "id": "hoenn-route-107",
+      "name": "Route 107",
+      "encounters": [
+        {
+          "species": "Tentacool",
+          "method": "surf"
+        },
+        {
+          "species": "Staryu",
+          "method": "surf"
+        },
+        {
+          "species": "Wingull",
+          "method": "surf"
+        },
+        {
+          "species": "Pelipper",
+          "method": "surf"
+        },
+        {
+          "species": "Tentacool",
+          "method": "old-rod"
+        },
+        {
+          "species": "Slowpoke",
+          "method": "old-rod"
+        },
+        {
+          "species": "Magikarp",
+          "method": "old-rod"
+        },
+        {
+          "species": "Slowpoke",
+          "method": "good-rod"
+        },
+        {
+          "species": "Wailmer",
+          "method": "good-rod"
+        },
+        {
+          "species": "Wailmer",
+          "method": "super-rod"
+        }
+      ]
+    },
+    {
+      "id": "hoenn-route-108",
+      "name": "Route 108",
+      "encounters": [
+        {
+          "species": "Tentacool",
+          "method": "surf"
+        },
+        {
+          "species": "Staryu",
+          "method": "surf"
+        },
+        {
+          "species": "Wingull",
+          "method": "surf"
+        },
+        {
+          "species": "Pelipper",
+          "method": "surf"
+        },
+        {
+          "species": "Tentacool",
+          "method": "old-rod"
+        },
+        {
+          "species": "Magikarp",
+          "method": "old-rod"
+        },
+        {
+          "species": "Wailmer",
+          "method": "good-rod"
+        },
+        {
+          "species": "Wailmer",
+          "method": "super-rod"
+        }
+      ]
+    },
+    {
+      "id": "abandoned-ship",
+      "name": "Abandoned Ship",
+      "encounters": [
+        {
+          "species": "Tentacool",
+          "method": "surf"
+        },
+        {
+          "species": "Tentacool",
+          "method": "old-rod"
+        },
+        {
+          "species": "Magikarp",
+          "method": "old-rod"
+        }
+      ]
+    },
+    {
+      "id": "new-mauville",
+      "name": "New Mauville",
+      "encounters": [
+        {
+          "species": "Pikachu",
+          "method": "walk"
+        },
+        {
+          "species": "Raichu",
+          "method": "walk"
+        },
+        {
+          "species": "Magnemite",
+          "method": "walk"
+        },
+        {
+          "species": "Magneton",
+          "method": "walk"
+        },
+        {
+          "species": "Voltorb",
+          "method": "walk"
+        },
+        {
+          "species": "Electrode",
+          "method": "walk"
+        },
+        {
+          "species": "Porygon",
+          "method": "walk"
+        },
+        {
+          "species": "Pichu",
+          "method": "walk"
+        },
+        {
+          "species": "Beldum",
+          "method": "walk"
+        }
+      ]
+    },
+    {
+      "id": "hoenn-route-118",
+      "name": "Route 118",
+      "encounters": [
+        {
+          "species": "Venonat",
+          "method": "walk"
+        },
+        {
+          "species": "Psyduck",
+          "method": "walk"
+        },
+        {
+          "species": "Doduo",
+          "method": "walk"
+        },
+        {
+          "species": "Furret",
+          "method": "walk"
+        },
+        {
+          "species": "Yanma",
+          "method": "walk"
+        },
+        {
+          "species": "Zigzagoon",
+          "method": "walk"
+        },
+        {
+          "species": "Linoone",
+          "method": "walk"
+        },
+        {
+          "species": "Electrike",
+          "method": "walk"
+        },
+        {
+          "species": "Manectric",
+          "method": "walk"
+        },
+        {
+          "species": "Kecleon",
+          "method": "walk"
+        },
+        {
+          "species": "Tentacool",
+          "method": "surf"
+        },
+        {
+          "species": "Wingull",
+          "method": "surf"
+        },
+        {
+          "species": "Pelipper",
+          "method": "surf"
+        },
+        {
+          "species": "Tentacool",
+          "method": "old-rod"
+        },
+        {
+          "species": "Magikarp",
+          "method": "old-rod"
+        },
+        {
+          "species": "Seel",
+          "method": "good-rod"
+        },
+        {
+          "species": "Carvanha",
+          "method": "good-rod"
+        },
+        {
+          "species": "Carvanha",
+          "method": "super-rod"
+        },
+        {
+          "species": "Sharpedo",
+          "method": "super-rod"
+        }
+      ]
+    },
+    {
+      "id": "hoenn-route-119",
+      "name": "Route 119",
+      "encounters": [
+        {
+          "species": "Parasect",
+          "method": "walk"
+        },
+        {
+          "species": "Exeggcute",
+          "method": "walk"
+        },
+        {
+          "species": "Exeggutor",
+          "method": "walk"
+        },
+        {
+          "species": "Scyther",
+          "method": "walk"
+        },
+        {
+          "species": "Aipom",
+          "method": "walk"
+        },
+        {
+          "species": "Girafarig",
+          "method": "walk"
+        },
+        {
+          "species": "Linoone",
+          "method": "walk"
+        },
+        {
+          "species": "Masquerain",
+          "method": "walk"
+        },
+        {
+          "species": "Kecleon",
+          "method": "walk"
+        },
+        {
+          "species": "Tropius",
+          "method": "walk"
+        },
+        {
+          "species": "Tentacool",
+          "method": "surf"
+        },
+        {
+          "species": "Wingull",
+          "method": "surf"
+        },
+        {
+          "species": "Pelipper",
+          "method": "surf"
+        },
+        {
+          "species": "Surskit",
+          "method": "surf"
+        },
+        {
+          "species": "Carvanha",
+          "method": "surf"
+        },
+        {
+          "species": "Tentacool",
+          "method": "old-rod"
+        },
+        {
+          "species": "Magikarp",
+          "method": "old-rod"
+        },
+        {
+          "species": "Feebas",
+          "method": "good-rod"
+        },
+        {
+          "species": "Qwilfish",
+          "method": "super-rod"
+        },
+        {
+          "species": "Castform",
+          "method": "gift",
+          "note": "Weather Institute"
+        },
+        {
+          "species": "Celebi",
+          "method": "static",
+          "note": "Mossdeep Sailor's quest, by the shrine north of the Weather Institute",
+          "minLevel": 40,
+          "maxLevel": 40
+        }
+      ]
+    },
+    {
+      "id": "fortree-city",
+      "name": "Fortree City",
+      "encounters": [
+        {
+          "species": "Shellder",
+          "method": "surf"
+        },
+        {
+          "species": "Chinchou",
+          "method": "surf"
+        },
+        {
+          "species": "Remoraid",
+          "method": "surf"
+        },
+        {
+          "species": "Omanyte",
+          "method": "good-rod"
+        },
+        {
+          "species": "Kabuto",
+          "method": "good-rod"
+        },
+        {
+          "species": "Carvanha",
+          "method": "good-rod"
+        },
+        {
+          "species": "Omanyte",
+          "method": "super-rod"
+        },
+        {
+          "species": "Kabuto",
+          "method": "super-rod"
+        },
+        {
+          "species": "Carvanha",
+          "method": "super-rod"
+        }
+      ]
+    },
+    {
+      "id": "hoenn-route-120",
+      "name": "Route 120",
+      "encounters": [
+        {
+          "species": "Venomoth",
+          "method": "walk"
+        },
+        {
+          "species": "Tangela",
+          "method": "walk"
+        },
+        {
+          "species": "Kangaskhan",
+          "method": "walk"
+        },
+        {
+          "species": "Pinsir",
+          "method": "walk"
+        },
+        {
+          "species": "Xatu",
+          "method": "walk"
+        },
+        {
+          "species": "Heracross",
+          "method": "walk"
+        },
+        {
+          "species": "Mightyena",
+          "method": "walk"
+        },
+        {
+          "species": "Meditite",
+          "method": "walk"
+        },
+        {
+          "species": "Kecleon",
+          "method": "walk"
+        },
+        {
+          "species": "Absol",
+          "method": "walk"
+        },
+        {
+          "species": "Marill",
+          "method": "surf"
+        },
+        {
+          "species": "Azumarill",
+          "method": "surf"
+        },
+        {
+          "species": "Goldeen",
+          "method": "old-rod"
+        },
+        {
+          "species": "Magikarp",
+          "method": "old-rod"
+        },
+        {
+          "species": "Krabby",
+          "method": "good-rod"
+        },
+        {
+          "species": "Goldeen",
+          "method": "good-rod"
+        },
+        {
+          "species": "Krabby",
+          "method": "super-rod"
+        },
+        {
+          "species": "Kingler",
+          "method": "super-rod"
+        }
+      ]
+    },
+    {
+      "id": "scorched-slab",
+      "name": "Scorched Slab",
+      "encounters": [
+        {
+          "species": "Cubone",
+          "method": "walk"
+        },
+        {
+          "species": "Marowak",
+          "method": "walk"
+        },
+        {
+          "species": "Omanyte",
+          "method": "walk"
+        },
+        {
+          "species": "Kabuto",
+          "method": "walk"
+        },
+        {
+          "species": "Aerodactyl",
+          "method": "walk"
+        },
+        {
+          "species": "Baltoy",
+          "method": "walk"
+        }
+      ]
+    },
+    {
+      "id": "hoenn-route-121",
+      "name": "Route 121",
+      "encounters": [
+        {
+          "species": "Gloom",
+          "method": "walk"
+        },
+        {
+          "species": "Weepinbell",
+          "method": "walk"
+        },
+        {
+          "species": "Chansey",
+          "method": "walk"
+        },
+        {
+          "species": "Jynx",
+          "method": "walk"
+        },
+        {
+          "species": "Tauros",
+          "method": "walk"
+        },
+        {
+          "species": "Noctowl",
+          "method": "walk"
+        },
+        {
+          "species": "Skiploom",
+          "method": "walk"
+        },
+        {
+          "species": "Sunflora",
+          "method": "walk"
+        },
+        {
+          "species": "Miltank",
+          "method": "walk"
+        },
+        {
+          "species": "Shuppet",
+          "method": "walk"
+        },
+        {
+          "species": "Tentacool",
+          "method": "surf"
+        },
+        {
+          "species": "Wingull",
+          "method": "surf"
+        },
+        {
+          "species": "Pelipper",
+          "method": "surf"
+        },
+        {
+          "species": "Tentacool",
+          "method": "old-rod"
+        },
+        {
+          "species": "Magikarp",
+          "method": "old-rod"
+        },
+        {
+          "species": "Wailmer",
+          "method": "good-rod"
+        },
+        {
+          "species": "Wailmer",
+          "method": "super-rod"
+        }
+      ]
+    },
+    {
+      "id": "hoenn-safari-zone",
+      "name": "Safari Zone",
+      "encounters": [
+        {
+          "species": "Pikachu",
+          "method": "walk",
+          "subArea": "SW"
+        },
+        {
+          "species": "Nidorina",
+          "method": "walk",
+          "subArea": "SE"
+        },
+        {
+          "species": "Nidorino",
+          "method": "walk",
+          "subArea": "SE"
+        },
+        {
+          "species": "Parasect",
+          "method": "walk",
+          "subArea": "S"
+        },
+        {
+          "species": "Meowth",
+          "method": "walk",
+          "subArea": "S"
+        },
+        {
+          "species": "Primeape",
+          "method": "walk",
+          "subArea": "SE"
+        },
+        {
+          "species": "Poliwhirl",
+          "method": "walk",
+          "subArea": "SE"
+        },
+        {
+          "species": "Graveler",
+          "method": "walk",
+          "subArea": "NE"
+        },
+        {
+          "species": "Farfetch’d",
+          "method": "walk",
+          "subArea": "SW"
+        },
+        {
+          "species": "Doduo",
+          "method": "walk",
+          "subArea": "S"
+        },
+        {
+          "species": "Dodrio",
+          "method": "walk",
+          "subArea": "SE"
+        },
+        {
+          "species": "Onix",
+          "method": "walk",
+          "subArea": "NE"
+        },
+        {
+          "species": "Drowzee",
+          "method": "walk",
+          "subArea": "SW"
+        },
+        {
+          "species": "Exeggcute",
+          "method": "walk",
+          "subArea": "S"
+        },
+        {
+          "species": "Hitmonlee",
+          "method": "walk",
+          "subArea": "N"
+        },
+        {
+          "species": "Hitmonchan",
+          "method": "walk",
+          "subArea": "N"
+        },
+        {
+          "species": "Rhyhorn",
+          "method": "walk",
+          "subArea": "NW"
+        },
+        {
+          "species": "Scyther",
+          "method": "walk",
+          "subArea": "NW"
+        },
+        {
+          "species": "Electabuzz",
+          "method": "walk",
+          "subArea": "NE"
+        },
+        {
+          "species": "Magmar",
+          "method": "walk",
+          "subArea": "NE"
+        },
+        {
+          "species": "Pinsir",
+          "method": "walk",
+          "subArea": "NW"
+        },
+        {
+          "species": "Tauros",
+          "method": "walk",
+          "subArea": "SW"
+        },
+        {
+          "species": "Ariados",
+          "method": "walk",
+          "subArea": "S"
+        },
+        {
+          "species": "Natu",
+          "method": "walk",
+          "subArea": "N"
+        },
+        {
+          "species": "Xatu",
+          "method": "walk",
+          "subArea": "N"
+        },
+        {
+          "species": "Aipom",
+          "method": "walk",
+          "subArea": "S"
+        },
+        {
+          "species": "Ambipom",
+          "method": "walk",
+          "subArea": "S"
+        },
+        {
+          "species": "Sunkern",
+          "method": "walk",
+          "subArea": "SE"
+        },
+        {
+          "species": "Sunflora",
+          "method": "walk",
+          "subArea": "NE"
+        },
+        {
+          "species": "Wobbuffet",
+          "method": "walk",
+          "subArea": "SW"
+        },
+        {
+          "species": "Girafarig",
+          "method": "walk",
+          "subArea": "SW/S"
+        },
+        {
+          "species": "Pineco",
+          "method": "walk",
+          "subArea": "NW"
+        },
+        {
+          "species": "Dunsparce",
+          "method": "walk",
+          "subArea": "N/NE"
+        },
+        {
+          "species": "Dudunsparce",
+          "method": "walk",
+          "subArea": "NE"
+        },
+        {
+          "species": "Snubbull",
+          "method": "walk",
+          "subArea": "NW"
+        },
+        {
+          "species": "Granbull",
+          "method": "walk",
+          "subArea": "NW"
+        },
+        {
+          "species": "Heracross",
+          "method": "walk",
+          "subArea": "N"
+        },
+        {
+          "species": "Ursaring",
+          "method": "walk",
+          "subArea": "NE"
+        },
+        {
+          "species": "Skarmory",
+          "method": "walk",
+          "subArea": "N"
+        },
+        {
+          "species": "Phanpy",
+          "method": "walk",
+          "subArea": "N"
+        },
+        {
+          "species": "Stantler",
+          "method": "walk",
+          "subArea": "NE"
+        },
+        {
+          "species": "Wyrdeer",
+          "method": "walk",
+          "subArea": "NE"
+        },
+        {
+          "species": "Larvitar",
+          "method": "walk",
+          "subArea": "NW"
+        },
+        {
+          "species": "Treecko",
+          "method": "walk",
+          "subArea": "SE"
+        },
+        {
+          "species": "Torchic",
+          "method": "walk",
+          "subArea": "NW"
+        },
+        {
+          "species": "Mudkip",
+          "method": "walk",
+          "subArea": "SW"
+        },
+        {
+          "species": "Slakoth",
+          "method": "walk",
+          "subArea": "SE"
+        },
+        {
+          "species": "Vigoroth",
+          "method": "walk",
+          "subArea": "SE"
+        },
+        {
+          "species": "Aron",
+          "method": "walk",
+          "subArea": "N"
+        },
+        {
+          "species": "Lairon",
+          "method": "walk",
+          "subArea": "N"
+        },
+        {
+          "species": "Spheal",
+          "method": "walk",
+          "subArea": "SE"
+        },
+        {
+          "species": "Sealeo",
+          "method": "walk",
+          "subArea": "SE"
+        },
+        {
+          "species": "Geodude",
+          "method": "rock-smash"
+        },
+        {
+          "species": "Shuckle",
+          "method": "rock-smash",
+          "subArea": "NE"
+        },
+        {
+          "species": "Psyduck",
+          "method": "surf",
+          "subArea": "NW"
+        },
+        {
+          "species": "Slowpoke",
+          "method": "surf",
+          "subArea": "SE"
+        },
+        {
+          "species": "Slowbro",
+          "method": "surf",
+          "subArea": "SE"
+        },
+        {
+          "species": "Marill",
+          "method": "surf"
+        },
+        {
+          "species": "Wooper",
+          "method": "surf",
+          "subArea": "SE"
+        },
+        {
+          "species": "Quagsire",
+          "method": "surf",
+          "subArea": "SW"
+        },
+        {
+          "species": "Slowking",
+          "method": "surf",
+          "subArea": "SE"
+        },
+        {
+          "species": "Octillery",
+          "method": "surf",
+          "subArea": "NW"
+        },
+        {
+          "species": "Goldeen",
+          "method": "old-rod"
+        },
+        {
+          "species": "Magikarp",
+          "method": "old-rod"
+        },
+        {
+          "species": "Goldeen",
+          "method": "good-rod"
+        },
+        {
+          "species": "Remoraid",
+          "method": "good-rod",
+          "subArea": "SE"
+        },
+        {
+          "species": "Seaking",
+          "method": "super-rod",
+          "subArea": "SW/NW"
+        },
+        {
+          "species": "Remoraid",
+          "method": "super-rod",
+          "subArea": "SE"
+        },
+        {
+          "species": "Octillery",
+          "method": "super-rod",
+          "subArea": "SE"
+        }
+      ]
+    },
+    {
+      "id": "lilycove-city",
+      "name": "Lilycove City",
+      "encounters": [
+        {
+          "species": "Tentacool",
+          "method": "surf"
+        },
+        {
+          "species": "Wingull",
+          "method": "surf"
+        },
+        {
+          "species": "Pelipper",
+          "method": "surf"
+        },
+        {
+          "species": "Wailmer",
+          "method": "surf"
+        },
+        {
+          "species": "Wailord",
+          "method": "surf"
+        },
+        {
+          "species": "Tentacool",
+          "method": "old-rod"
+        },
+        {
+          "species": "Magikarp",
+          "method": "old-rod"
+        },
+        {
+          "species": "Wailmer",
+          "method": "good-rod"
+        },
+        {
+          "species": "Wailmer",
+          "method": "super-rod"
+        }
+      ]
+    },
+    {
+      "id": "mt-pyre",
+      "name": "Mt. Pyre",
+      "encounters": [
+        {
+          "species": "Vulpix",
+          "method": "walk",
+          "subArea": "Exterior"
+        },
+        {
+          "species": "Kadabra",
+          "method": "walk",
+          "subArea": "Summit"
+        },
+        {
+          "species": "Gastly",
+          "method": "walk",
+          "subArea": "Interior"
+        },
+        {
+          "species": "Haunter",
+          "method": "walk",
+          "subArea": "Interior"
+        },
+        {
+          "species": "Mr. Mime",
+          "method": "walk",
+          "subArea": "Summit"
+        },
+        {
+          "species": "Ditto",
+          "method": "walk",
+          "subArea": "Summit"
+        },
+        {
+          "species": "Murkrow",
+          "method": "walk",
+          "subArea": "Summit"
+        },
+        {
+          "species": "Honchkrow",
+          "method": "walk",
+          "subArea": "Summit"
+        },
+        {
+          "species": "Misdreavus",
+          "method": "walk",
+          "subArea": "Interior"
+        },
+        {
+          "species": "Unown",
+          "method": "walk",
+          "subArea": "Exterior"
+        },
+        {
+          "species": "Sneasel",
+          "method": "walk",
+          "subArea": "Summit"
+        },
+        {
+          "species": "Houndour",
+          "method": "walk",
+          "subArea": "Exterior"
+        },
+        {
+          "species": "Ninjask",
+          "method": "walk",
+          "subArea": "Exterior"
+        },
+        {
+          "species": "Shedinja",
+          "method": "walk",
+          "subArea": "Interior"
+        },
+        {
+          "species": "Shuppet",
+          "method": "walk",
+          "subArea": "Interior"
+        },
+        {
+          "species": "Shuppet",
+          "method": "walk",
+          "subArea": "Exterior"
+        },
+        {
+          "species": "Duskull",
+          "method": "walk",
+          "subArea": "Interior"
+        },
+        {
+          "species": "Chimecho",
+          "method": "walk",
+          "subArea": "Exterior"
+        },
+        {
+          "species": "Chimecho",
+          "method": "walk",
+          "subArea": "Summit"
+        },
+        {
+          "species": "Absol",
+          "method": "walk",
+          "subArea": "Summit"
+        },
+        {
+          "species": "Articuno",
+          "method": "static",
+          "subArea": "Summit",
+          "note": "Mossdeep Sailor's quest; one of the three at random",
+          "minLevel": 50,
+          "maxLevel": 50
+        },
+        {
+          "species": "Zapdos",
+          "method": "static",
+          "subArea": "Summit",
+          "note": "Mossdeep Sailor's quest; one of the three at random",
+          "minLevel": 50,
+          "maxLevel": 50
+        },
+        {
+          "species": "Moltres",
+          "method": "static",
+          "subArea": "Summit",
+          "note": "Mossdeep Sailor's quest; one of the three at random",
+          "minLevel": 50,
+          "maxLevel": 50
+        }
+      ]
+    },
+    {
+      "id": "hoenn-route-122",
+      "name": "Route 122",
+      "encounters": [
+        {
+          "species": "Tentacool",
+          "method": "surf"
+        },
+        {
+          "species": "Slowpoke",
+          "method": "surf"
+        },
+        {
+          "species": "Seel",
+          "method": "surf"
+        },
+        {
+          "species": "Gyarados",
+          "method": "surf"
+        },
+        {
+          "species": "Wingull",
+          "method": "surf"
+        },
+        {
+          "species": "Pelipper",
+          "method": "surf"
+        },
+        {
+          "species": "Tentacool",
+          "method": "old-rod"
+        },
+        {
+          "species": "Magikarp",
+          "method": "old-rod"
+        },
+        {
+          "species": "Shellder",
+          "method": "good-rod"
+        },
+        {
+          "species": "Wailmer",
+          "method": "good-rod"
+        },
+        {
+          "species": "Shellder",
+          "method": "super-rod"
+        },
+        {
+          "species": "Cloyster",
+          "method": "super-rod"
+        },
+        {
+          "species": "Sharpedo",
+          "method": "super-rod"
+        },
+        {
+          "species": "Wailmer",
+          "method": "super-rod"
+        }
+      ]
+    },
+    {
+      "id": "hoenn-route-123",
+      "name": "Route 123",
+      "encounters": [
+        {
+          "species": "Ponyta",
+          "method": "walk"
+        },
+        {
+          "species": "Munchlax",
+          "method": "walk"
+        },
+        {
+          "species": "Snorlax",
+          "method": "walk"
+        },
+        {
+          "species": "Smeargle",
+          "method": "walk"
+        },
+        {
+          "species": "Beautifly",
+          "method": "walk"
+        },
+        {
+          "species": "Dustox",
+          "method": "walk"
+        },
+        {
+          "species": "Volbeat",
+          "method": "walk"
+        },
+        {
+          "species": "Illumise",
+          "method": "walk"
+        },
+        {
+          "species": "Roselia",
+          "method": "walk"
+        },
+        {
+          "species": "Tentacool",
+          "method": "surf"
+        },
+        {
+          "species": "Shuckle",
+          "method": "surf"
+        },
+        {
+          "species": "Wingull",
+          "method": "surf"
+        },
+        {
+          "species": "Pelipper",
+          "method": "surf"
+        },
+        {
+          "species": "Tentacool",
+          "method": "old-rod"
+        },
+        {
+          "species": "Magikarp",
+          "method": "old-rod"
+        },
+        {
+          "species": "Quagsire",
+          "method": "good-rod"
+        },
+        {
+          "species": "Wailmer",
+          "method": "good-rod"
+        },
+        {
+          "species": "Quagsire",
+          "method": "super-rod"
+        },
+        {
+          "species": "Wailmer",
+          "method": "super-rod"
+        }
+      ]
+    },
+    {
+      "id": "magma-hideout",
+      "name": "Magma Hideout",
+      "encounters": [
+        {
+          "species": "Geodude",
+          "method": "walk"
+        },
+        {
+          "species": "Graveler",
+          "method": "walk"
+        },
+        {
+          "species": "Houndoom",
+          "method": "walk"
+        },
+        {
+          "species": "Camerupt",
+          "method": "walk"
+        },
+        {
+          "species": "Torkoal",
+          "method": "walk"
+        }
+      ]
+    },
+    {
+      "id": "hoenn-route-124",
+      "name": "Route 124",
+      "encounters": [
+        {
+          "species": "Tentacool",
+          "method": "surf"
+        },
+        {
+          "species": "Shellder",
+          "method": "surf"
+        },
+        {
+          "species": "Horsea",
+          "method": "surf"
+        },
+        {
+          "species": "Seadra",
+          "method": "surf"
+        },
+        {
+          "species": "Wingull",
+          "method": "surf"
+        },
+        {
+          "species": "Pelipper",
+          "method": "surf"
+        },
+        {
+          "species": "Chinchou",
+          "method": "seaweed",
+          "subArea": "Underwater"
+        },
+        {
+          "species": "Clamperl",
+          "method": "seaweed",
+          "subArea": "Underwater"
+        },
+        {
+          "species": "Relicanth",
+          "method": "seaweed",
+          "subArea": "Underwater"
+        },
+        {
+          "species": "Tentacool",
+          "method": "old-rod"
+        },
+        {
+          "species": "Magikarp",
+          "method": "old-rod"
+        },
+        {
+          "species": "Wailmer",
+          "method": "good-rod"
+        },
+        {
+          "species": "Gyarados",
+          "method": "super-rod"
+        },
+        {
+          "species": "Sharpedo",
+          "method": "super-rod"
+        },
+        {
+          "species": "Wailmer",
+          "method": "super-rod"
+        }
+      ]
+    },
+    {
+      "id": "mossdeep-city",
+      "name": "Mossdeep City",
+      "encounters": [
+        {
+          "species": "Porygon",
+          "method": "walk"
+        },
+        {
+          "species": "Flaaffy",
+          "method": "walk"
+        },
+        {
+          "species": "Sneasel",
+          "method": "walk"
+        },
+        {
+          "species": "Swinub",
+          "method": "walk"
+        },
+        {
+          "species": "Piloswine",
+          "method": "walk"
+        },
+        {
+          "species": "Nuzleaf",
+          "method": "walk"
+        },
+        {
+          "species": "Roselia",
+          "method": "walk"
+        },
+        {
+          "species": "Vibrava",
+          "method": "walk"
+        },
+        {
+          "species": "Lunatone",
+          "method": "walk"
+        },
+        {
+          "species": "Solrock",
+          "method": "walk"
+        },
+        {
+          "species": "Tentacool",
+          "method": "surf"
+        },
+        {
+          "species": "Chinchou",
+          "method": "surf"
+        },
+        {
+          "species": "Wingull",
+          "method": "surf"
+        },
+        {
+          "species": "Pelipper",
+          "method": "surf"
+        },
+        {
+          "species": "Tentacool",
+          "method": "old-rod"
+        },
+        {
+          "species": "Magikarp",
+          "method": "old-rod"
+        },
+        {
+          "species": "Wailmer",
+          "method": "good-rod"
+        },
+        {
+          "species": "Corphish",
+          "method": "good-rod"
+        },
+        {
+          "species": "Sharpedo",
+          "method": "super-rod"
+        },
+        {
+          "species": "Wailmer",
+          "method": "super-rod"
+        },
+        {
+          "species": "Crawdaunt",
+          "method": "super-rod"
+        },
+        {
+          "species": "Beldum",
+          "method": "gift",
+          "note": "From Steven"
+        },
+        {
+          "species": "Jirachi",
+          "method": "static",
+          "note": "Mossdeep's White Rock, with a Wishing Star"
+        }
+      ]
+    },
+    {
+      "id": "hoenn-route-125",
+      "name": "Route 125",
+      "encounters": [
+        {
+          "species": "Tentacool",
+          "method": "surf"
+        },
+        {
+          "species": "Seel",
+          "method": "surf"
+        },
+        {
+          "species": "Dewgong",
+          "method": "surf"
+        },
+        {
+          "species": "Wingull",
+          "method": "surf"
+        },
+        {
+          "species": "Pelipper",
+          "method": "surf"
+        },
+        {
+          "species": "Tentacool",
+          "method": "old-rod"
+        },
+        {
+          "species": "Magikarp",
+          "method": "old-rod"
+        },
+        {
+          "species": "Wailmer",
+          "method": "good-rod"
+        },
+        {
+          "species": "Sharpedo",
+          "method": "super-rod"
+        },
+        {
+          "species": "Wailmer",
+          "method": "super-rod"
+        }
+      ]
+    },
+    {
+      "id": "shoal-cave",
+      "name": "Shoal Cave",
+      "encounters": [
+        {
+          "species": "Zubat",
+          "method": "walk",
+          "subArea": "Low Tide"
+        },
+        {
+          "species": "Zubat",
+          "method": "walk",
+          "subArea": "Ice Room"
+        },
+        {
+          "species": "Golbat",
+          "method": "walk",
+          "subArea": "Ice Room"
+        },
+        {
+          "species": "Poliwhirl",
+          "method": "walk",
+          "subArea": "Low Tide"
+        },
+        {
+          "species": "Shellder",
+          "method": "walk",
+          "subArea": "Low Tide"
+        },
+        {
+          "species": "Piloswine",
+          "method": "walk",
+          "subArea": "Ice Room"
+        },
+        {
+          "species": "Delibird",
+          "method": "walk",
+          "subArea": "Low Tide"
+        },
+        {
+          "species": "Snorunt",
+          "method": "walk",
+          "subArea": "Ice Room"
+        },
+        {
+          "species": "Glalie",
+          "method": "walk",
+          "subArea": "Ice Room"
+        },
+        {
+          "species": "Froslass",
+          "method": "walk",
+          "subArea": "Ice Room"
+        },
+        {
+          "species": "Spheal",
+          "method": "walk",
+          "subArea": "Low Tide"
+        },
+        {
+          "species": "Spheal",
+          "method": "walk",
+          "subArea": "Ice Room"
+        },
+        {
+          "species": "Tentacool",
+          "method": "surf"
+        },
+        {
+          "species": "Tentacool",
+          "method": "old-rod"
+        },
+        {
+          "species": "Magikarp",
+          "method": "old-rod"
+        },
+        {
+          "species": "Wailmer",
+          "method": "good-rod"
+        },
+        {
+          "species": "Wailmer",
+          "method": "super-rod"
+        },
+        {
+          "species": "Raikou",
+          "method": "static",
+          "subArea": "Ice Room",
+          "note": "Mossdeep Sailor's quest; one of the three at random",
+          "minLevel": 50,
+          "maxLevel": 50
+        },
+        {
+          "species": "Entei",
+          "method": "static",
+          "subArea": "Ice Room",
+          "note": "Mossdeep Sailor's quest; one of the three at random",
+          "minLevel": 50,
+          "maxLevel": 50
+        },
+        {
+          "species": "Suicune",
+          "method": "static",
+          "subArea": "Ice Room",
+          "note": "Mossdeep Sailor's quest; one of the three at random",
+          "minLevel": 50,
+          "maxLevel": 50
+        }
+      ]
+    },
+    {
+      "id": "hoenn-route-127",
+      "name": "Route 127",
+      "encounters": [
+        {
+          "species": "Butterfree",
+          "method": "walk"
+        },
+        {
+          "species": "Beedrill",
+          "method": "walk"
+        },
+        {
+          "species": "Fearow",
+          "method": "walk"
+        },
+        {
+          "species": "Vileplume",
+          "method": "walk"
+        },
+        {
+          "species": "Victreebel",
+          "method": "walk"
+        },
+        {
+          "species": "Farfetch’d",
+          "method": "walk"
+        },
+        {
+          "species": "Ledian",
+          "method": "walk"
+        },
+        {
+          "species": "Jumpluff",
+          "method": "walk"
+        },
+        {
+          "species": "Swellow",
+          "method": "walk"
+        },
+        {
+          "species": "Tentacool",
+          "method": "surf"
+        },
+        {
+          "species": "Mantine",
+          "method": "surf"
+        },
+        {
+          "species": "Lotad",
+          "method": "surf"
+        },
+        {
+          "species": "Wingull",
+          "method": "surf"
+        },
+        {
+          "species": "Pelipper",
+          "method": "surf"
+        },
+        {
+          "species": "Tentacool",
+          "method": "old-rod"
+        },
+        {
+          "species": "Magikarp",
+          "method": "old-rod"
+        },
+        {
+          "species": "Wailmer",
+          "method": "good-rod"
+        },
+        {
+          "species": "Sharpedo",
+          "method": "super-rod"
+        },
+        {
+          "species": "Wailmer",
+          "method": "super-rod"
+        }
+      ]
+    },
+    {
+      "id": "hoenn-route-128",
+      "name": "Route 128",
+      "encounters": [
+        {
+          "species": "Pidgeotto",
+          "method": "walk"
+        },
+        {
+          "species": "Pidgeot",
+          "method": "walk"
+        },
+        {
+          "species": "Exeggutor",
+          "method": "walk"
+        },
+        {
+          "species": "Tangrowth",
+          "method": "walk"
+        },
+        {
+          "species": "Aerodactyl",
+          "method": "walk"
+        },
+        {
+          "species": "Noctowl",
+          "method": "walk"
+        },
+        {
+          "species": "Ariados",
+          "method": "walk"
+        },
+        {
+          "species": "Bellossom",
+          "method": "walk"
+        },
+        {
+          "species": "Sudowoodo",
+          "method": "walk"
+        },
+        {
+          "species": "Sunkern",
+          "method": "walk"
+        },
+        {
+          "species": "Tentacool",
+          "method": "surf"
+        },
+        {
+          "species": "Mantine",
+          "method": "surf"
+        },
+        {
+          "species": "Wingull",
+          "method": "surf"
+        },
+        {
+          "species": "Pelipper",
+          "method": "surf"
+        },
+        {
+          "species": "Luvdisc",
+          "method": "surf"
+        },
+        {
+          "species": "Tentacool",
+          "method": "old-rod"
+        },
+        {
+          "species": "Magikarp",
+          "method": "old-rod"
+        },
+        {
+          "species": "Wailmer",
+          "method": "good-rod"
+        },
+        {
+          "species": "Luvdisc",
+          "method": "good-rod"
+        },
+        {
+          "species": "Wailmer",
+          "method": "super-rod"
+        },
+        {
+          "species": "Huntail",
+          "method": "super-rod"
+        },
+        {
+          "species": "Gorebyss",
+          "method": "super-rod"
+        }
+      ]
+    },
+    {
+      "id": "seafloor-cavern",
+      "name": "Seafloor Cavern",
+      "encounters": [
+        {
+          "species": "Sandshrew",
+          "method": "walk"
+        },
+        {
+          "species": "Nidoqueen",
+          "method": "walk"
+        },
+        {
+          "species": "Nidoking",
+          "method": "walk"
+        },
+        {
+          "species": "Zubat",
+          "method": "walk"
+        },
+        {
+          "species": "Golbat",
+          "method": "walk"
+        },
+        {
+          "species": "Grimer",
+          "method": "walk"
+        },
+        {
+          "species": "Onix",
+          "method": "walk"
+        },
+        {
+          "species": "Dunsparce",
+          "method": "walk"
+        },
+        {
+          "species": "Larvitar",
+          "method": "walk"
+        },
+        {
+          "species": "Pupitar",
+          "method": "walk"
+        },
+        {
+          "species": "Tentacool",
+          "method": "surf"
+        },
+        {
+          "species": "Tentacool",
+          "method": "old-rod"
+        },
+        {
+          "species": "Magikarp",
+          "method": "old-rod"
+        },
+        {
+          "species": "Wailmer",
+          "method": "good-rod"
+        },
+        {
+          "species": "Wailmer",
+          "method": "super-rod"
+        }
+      ]
+    },
+    {
+      "id": "hoenn-route-126",
+      "name": "Route 126",
+      "encounters": [
+        {
+          "species": "Tentacool",
+          "method": "surf"
+        },
+        {
+          "species": "Mantine",
+          "method": "surf"
+        },
+        {
+          "species": "Wingull",
+          "method": "surf"
+        },
+        {
+          "species": "Pelipper",
+          "method": "surf"
+        },
+        {
+          "species": "Chinchou",
+          "method": "seaweed",
+          "subArea": "Underwater"
+        },
+        {
+          "species": "Clamperl",
+          "method": "seaweed",
+          "subArea": "Underwater"
+        },
+        {
+          "species": "Relicanth",
+          "method": "seaweed",
+          "subArea": "Underwater"
+        },
+        {
+          "species": "Tentacool",
+          "method": "old-rod"
+        },
+        {
+          "species": "Magikarp",
+          "method": "old-rod"
+        },
+        {
+          "species": "Wailmer",
+          "method": "good-rod"
+        },
+        {
+          "species": "Sharpedo",
+          "method": "super-rod"
+        },
+        {
+          "species": "Wailmer",
+          "method": "super-rod"
+        }
+      ]
+    },
+    {
+      "id": "sootopolis-city",
+      "name": "Sootopolis City",
+      "encounters": [
+        {
+          "species": "Tentacool",
+          "method": "old-rod"
+        },
+        {
+          "species": "Magikarp",
+          "method": "old-rod"
+        }
+      ]
+    },
+    {
+      "id": "cave-of-origin",
+      "name": "Cave of Origin",
+      "encounters": [
+        {
+          "species": "Zubat",
+          "method": "walk"
+        },
+        {
+          "species": "Golbat",
+          "method": "walk"
+        },
+        {
+          "species": "Kadabra",
+          "method": "walk"
+        },
+        {
+          "species": "Machoke",
+          "method": "walk"
+        },
+        {
+          "species": "Hypno",
+          "method": "walk"
+        },
+        {
+          "species": "Dunsparce",
+          "method": "walk"
+        },
+        {
+          "species": "Dudunsparce",
+          "method": "walk"
+        },
+        {
+          "species": "Lileep",
+          "method": "walk"
+        },
+        {
+          "species": "Anorith",
+          "method": "walk"
+        }
+      ]
+    },
+    {
+      "id": "hoenn-route-129",
+      "name": "Route 129",
+      "encounters": [
+        {
+          "species": "Tentacool",
+          "method": "surf"
+        },
+        {
+          "species": "Wingull",
+          "method": "surf"
+        },
+        {
+          "species": "Pelipper",
+          "method": "surf"
+        },
+        {
+          "species": "Wailmer",
+          "method": "surf"
+        },
+        {
+          "species": "Wailord",
+          "method": "surf"
+        },
+        {
+          "species": "Tentacool",
+          "method": "old-rod"
+        },
+        {
+          "species": "Magikarp",
+          "method": "old-rod"
+        },
+        {
+          "species": "Wailmer",
+          "method": "good-rod"
+        },
+        {
+          "species": "Sharpedo",
+          "method": "super-rod"
+        },
+        {
+          "species": "Wailmer",
+          "method": "super-rod"
+        }
+      ]
+    },
+    {
+      "id": "hoenn-route-130",
+      "name": "Route 130",
+      "encounters": [
+        {
+          "species": "Tentacool",
+          "method": "surf"
+        },
+        {
+          "species": "Wingull",
+          "method": "surf"
+        },
+        {
+          "species": "Pelipper",
+          "method": "surf"
+        },
+        {
+          "species": "Swablu",
+          "method": "surf"
+        },
+        {
+          "species": "Altaria",
+          "method": "surf"
+        },
+        {
+          "species": "Luvdisc",
+          "method": "surf"
+        },
+        {
+          "species": "Tentacool",
+          "method": "old-rod"
+        },
+        {
+          "species": "Magikarp",
+          "method": "old-rod"
+        },
+        {
+          "species": "Wailmer",
+          "method": "good-rod"
+        },
+        {
+          "species": "Sharpedo",
+          "method": "super-rod"
+        },
+        {
+          "species": "Wailmer",
+          "method": "super-rod"
+        }
+      ]
+    },
+    {
+      "id": "hoenn-route-131",
+      "name": "Route 131",
+      "encounters": [
+        {
+          "species": "Swablu",
+          "method": "walk"
+        },
+        {
+          "species": "Tentacool",
+          "method": "surf"
+        },
+        {
+          "species": "Tentacruel",
+          "method": "surf"
+        },
+        {
+          "species": "Wingull",
+          "method": "surf"
+        },
+        {
+          "species": "Pelipper",
+          "method": "surf"
+        },
+        {
+          "species": "Altaria",
+          "method": "surf"
+        },
+        {
+          "species": "Luvdisc",
+          "method": "surf"
+        },
+        {
+          "species": "Tentacool",
+          "method": "old-rod"
+        },
+        {
+          "species": "Magikarp",
+          "method": "old-rod"
+        },
+        {
+          "species": "Wailmer",
+          "method": "good-rod"
+        },
+        {
+          "species": "Sharpedo",
+          "method": "super-rod"
+        },
+        {
+          "species": "Wailmer",
+          "method": "super-rod"
+        }
+      ]
+    },
+    {
+      "id": "sky-pillar",
+      "name": "Sky Pillar",
+      "encounters": [
+        {
+          "species": "Golbat",
+          "method": "walk"
+        },
+        {
+          "species": "Sableye",
+          "method": "walk"
+        },
+        {
+          "species": "Altaria",
+          "method": "walk",
+          "subArea": "5F"
+        },
+        {
+          "species": "Claydol",
+          "method": "walk"
+        },
+        {
+          "species": "Banette",
+          "method": "walk"
+        },
+        {
+          "species": "Rayquaza",
+          "method": "static"
+        }
+      ]
+    },
+    {
+      "id": "hoenn-route-132",
+      "name": "Route 132",
+      "encounters": [
+        {
+          "species": "Tentacool",
+          "method": "surf"
+        },
+        {
+          "species": "Lapras",
+          "method": "surf"
+        },
+        {
+          "species": "Qwilfish",
+          "method": "surf"
+        },
+        {
+          "species": "Wingull",
+          "method": "surf"
+        },
+        {
+          "species": "Pelipper",
+          "method": "surf"
+        },
+        {
+          "species": "Tentacool",
+          "method": "old-rod"
+        },
+        {
+          "species": "Magikarp",
+          "method": "old-rod"
+        },
+        {
+          "species": "Wailmer",
+          "method": "good-rod"
+        },
+        {
+          "species": "Kingdra",
+          "method": "super-rod"
+        },
+        {
+          "species": "Sharpedo",
+          "method": "super-rod"
+        },
+        {
+          "species": "Wailmer",
+          "method": "super-rod"
+        }
+      ]
+    },
+    {
+      "id": "hoenn-route-133",
+      "name": "Route 133",
+      "encounters": [
+        {
+          "species": "Tentacool",
+          "method": "surf"
+        },
+        {
+          "species": "Lapras",
+          "method": "surf"
+        },
+        {
+          "species": "Qwilfish",
+          "method": "surf"
+        },
+        {
+          "species": "Wingull",
+          "method": "surf"
+        },
+        {
+          "species": "Pelipper",
+          "method": "surf"
+        },
+        {
+          "species": "Tentacool",
+          "method": "old-rod"
+        },
+        {
+          "species": "Magikarp",
+          "method": "old-rod"
+        },
+        {
+          "species": "Wailmer",
+          "method": "good-rod"
+        },
+        {
+          "species": "Kingdra",
+          "method": "super-rod"
+        },
+        {
+          "species": "Sharpedo",
+          "method": "super-rod"
+        },
+        {
+          "species": "Wailmer",
+          "method": "super-rod"
+        }
+      ]
+    },
+    {
+      "id": "hoenn-route-134",
+      "name": "Route 134",
+      "encounters": [
+        {
+          "species": "Tentacool",
+          "method": "surf"
+        },
+        {
+          "species": "Lapras",
+          "method": "surf"
+        },
+        {
+          "species": "Qwilfish",
+          "method": "surf"
+        },
+        {
+          "species": "Wingull",
+          "method": "surf"
+        },
+        {
+          "species": "Pelipper",
+          "method": "surf"
+        },
+        {
+          "species": "Tentacool",
+          "method": "old-rod"
+        },
+        {
+          "species": "Magikarp",
+          "method": "old-rod"
+        },
+        {
+          "species": "Wailmer",
+          "method": "good-rod"
+        },
+        {
+          "species": "Kingdra",
+          "method": "super-rod"
+        },
+        {
+          "species": "Sharpedo",
+          "method": "super-rod"
+        },
+        {
+          "species": "Wailmer",
+          "method": "super-rod"
+        }
+      ]
+    },
+    {
+      "id": "ever-grande-city",
+      "name": "Ever Grande City",
+      "encounters": [
+        {
+          "species": "Tentacool",
+          "method": "surf"
+        },
+        {
+          "species": "Wingull",
+          "method": "surf"
+        },
+        {
+          "species": "Pelipper",
+          "method": "surf"
+        },
+        {
+          "species": "Tentacool",
+          "method": "old-rod"
+        },
+        {
+          "species": "Magikarp",
+          "method": "old-rod"
+        },
+        {
+          "species": "Wailmer",
+          "method": "good-rod"
+        },
+        {
+          "species": "Luvdisc",
+          "method": "good-rod"
+        },
+        {
+          "species": "Corsola",
+          "method": "super-rod"
+        },
+        {
+          "species": "Wailmer",
+          "method": "super-rod"
+        },
+        {
+          "species": "Luvdisc",
+          "method": "super-rod"
+        }
+      ]
+    },
+    {
+      "id": "hoenn-victory-road",
+      "name": "Victory Road",
+      "encounters": [
+        {
+          "species": "Golbat",
+          "method": "walk",
+          "subArea": "1F/B1F/B2F"
+        },
+        {
+          "species": "Graveler",
+          "method": "walk",
+          "subArea": "B2F"
+        },
+        {
+          "species": "Haunter",
+          "method": "walk",
+          "subArea": "B2F"
+        },
+        {
+          "species": "Chansey",
+          "method": "walk",
+          "subArea": "1F"
+        },
+        {
+          "species": "Misdreavus",
+          "method": "walk",
+          "subArea": "B2F"
+        },
+        {
+          "species": "Mismagius",
+          "method": "walk",
+          "subArea": "B2F"
+        },
+        {
+          "species": "Blissey",
+          "method": "walk",
+          "subArea": "1F"
+        },
+        {
+          "species": "Mightyena",
+          "method": "walk",
+          "subArea": "1F"
+        },
+        {
+          "species": "Kirlia",
+          "method": "walk",
+          "subArea": "1F"
+        },
+        {
+          "species": "Loudred",
+          "method": "walk",
+          "subArea": "1F"
+        },
+        {
+          "species": "Hariyama",
+          "method": "walk",
+          "subArea": "1F/B1F"
+        },
+        {
+          "species": "Nosepass",
+          "method": "walk",
+          "subArea": "B1F"
+        },
+        {
+          "species": "Probopass",
+          "method": "walk",
+          "subArea": "B1F"
+        },
+        {
+          "species": "Sableye",
+          "method": "walk",
+          "subArea": "B2F"
+        },
+        {
+          "species": "Mawile",
+          "method": "walk",
+          "subArea": "B1F"
+        },
+        {
+          "species": "Lairon",
+          "method": "walk",
+          "subArea": "1F"
+        },
+        {
+          "species": "Gulpin",
+          "method": "walk",
+          "subArea": "B1F"
+        },
+        {
+          "species": "Swalot",
+          "method": "walk",
+          "subArea": "B1F"
+        },
+        {
+          "species": "Grumpig",
+          "method": "walk",
+          "subArea": "B1F"
+        },
+        {
+          "species": "Vibrava",
+          "method": "walk",
+          "subArea": "B1F"
+        },
+        {
+          "species": "Flygon",
+          "method": "walk",
+          "subArea": "B1F"
+        },
+        {
+          "species": "Banette",
+          "method": "walk",
+          "subArea": "B2F"
+        },
+        {
+          "species": "Dusclops",
+          "method": "walk",
+          "subArea": "B2F"
+        },
+        {
+          "species": "Glalie",
+          "method": "walk",
+          "subArea": "B2F"
+        },
+        {
+          "species": "Froslass",
+          "method": "walk",
+          "subArea": "B2F"
+        },
+        {
+          "species": "Geodude",
+          "method": "rock-smash"
+        },
+        {
+          "species": "Goldeen",
+          "method": "old-rod"
+        },
+        {
+          "species": "Magikarp",
+          "method": "old-rod"
+        },
+        {
+          "species": "Goldeen",
+          "method": "good-rod"
+        }
+      ]
+    },
+    {
+      "id": "desert-underpass",
+      "name": "Desert Underpass",
+      "postGame": true,
+      "encounters": [
+        {
+          "species": "Ditto",
+          "method": "walk"
+        },
+        {
+          "species": "Whismur",
+          "method": "walk"
+        },
+        {
+          "species": "Loudred",
+          "method": "walk"
+        }
+      ]
+    },
+    {
+      "id": "artisan-cave",
+      "name": "Artisan Cave",
+      "postGame": true,
+      "encounters": [
+        {
+          "species": "Smeargle",
+          "method": "walk"
+        }
+      ]
+    },
+    {
+      "id": "island-cave",
+      "name": "Island Cave",
+      "postGame": true,
+      "encounters": [
+        {
+          "species": "Regice",
+          "method": "static"
+        }
+      ]
+    },
+    {
+      "id": "desert-ruins",
+      "name": "Desert Ruins",
+      "postGame": true,
+      "encounters": [
+        {
+          "species": "Regirock",
+          "method": "static"
+        }
+      ]
+    },
+    {
+      "id": "ancient-tomb",
+      "name": "Ancient Tomb",
+      "postGame": true,
+      "encounters": [
+        {
+          "species": "Registeel",
+          "method": "static"
+        }
+      ]
+    },
+    {
+      "id": "southern-island",
+      "name": "Southern Island",
+      "postGame": true,
+      "encounters": [
+        {
+          "species": "Latias",
+          "method": "static",
+          "note": "Eon Ticket from Mossdeep's Sailor; Latias or Latios at random"
+        },
+        {
+          "species": "Latios",
+          "method": "static",
+          "note": "Eon Ticket from Mossdeep's Sailor; Latias or Latios at random"
+        }
+      ]
+    },
+    {
+      "id": "terra-cave",
+      "name": "Terra Cave",
+      "postGame": true,
+      "encounters": [
+        {
+          "species": "Groudon",
+          "method": "static"
+        }
+      ]
+    },
+    {
+      "id": "marine-cave",
+      "name": "Marine Cave",
+      "postGame": true,
+      "encounters": [
+        {
+          "species": "Kyogre",
+          "method": "static"
+        }
+      ]
+    },
+    {
+      "id": "birth-island",
+      "name": "Birth Island",
+      "postGame": true,
+      "encounters": [
+        {
+          "species": "Deoxys",
+          "method": "static",
+          "note": "Aurora Ticket from Mossdeep's Sailor",
+          "minLevel": 70,
+          "maxLevel": 70
+        }
+      ]
+    },
+    {
+      "id": "faraway-island",
+      "name": "Faraway Island",
+      "postGame": true,
+      "encounters": [
+        {
+          "species": "Mew",
+          "method": "static",
+          "note": "Old Sea Map from Mossdeep's Sailor",
+          "minLevel": 30,
+          "maxLevel": 30
+        }
+      ]
+    },
+    {
+      "id": "navel-rock",
+      "name": "Navel Rock",
+      "postGame": true,
+      "encounters": [
+        {
+          "species": "Lugia",
+          "method": "static",
+          "note": "Mystic Ticket from Mossdeep's Sailor",
+          "minLevel": 50,
+          "maxLevel": 50
+        },
+        {
+          "species": "Ho-Oh",
+          "method": "static",
+          "note": "Mystic Ticket from Mossdeep's Sailor",
+          "minLevel": 50,
+          "maxLevel": 50
+        }
+      ]
+    }
+  ]
+}

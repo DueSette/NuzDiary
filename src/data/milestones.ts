@@ -144,7 +144,11 @@ export function levelLabel(member: TeamMember): string {
 }
 
 /** The ace's level for a team: "Lv. 45", or "Your Lv. +2" when the team scales with the player. */
+/** For battles whose team the hack's documentation doesn't give (Emerald Seaglass) */
+export const NO_TEAM_HINT = "The hack's documentation doesn't list this trainer's team";
+
 export function aceLabel(team: TeamMember[]): string {
+  if (team.length === 0) return "Team unknown";
   if (!scalesWithPlayer(team)) return `Lv. ${aceLevel(team)}`;
   return `Your Lv. ${signed(Math.max(...team.map((m) => m.relativeLevel ?? -Infinity)))}`;
 }

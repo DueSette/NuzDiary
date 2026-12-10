@@ -59,7 +59,7 @@ const DEX_IDS: Record<string, string> = {
   "renegade-platinum": "renegade-platinum",
   "sacred-gold": "sacred-gold-storm-silver", "storm-silver": "sacred-gold-storm-silver",
   "blaze-black-2-redux": "bbvw2-redux", "volt-white-2-redux": "bbvw2-redux",
-  "inclement-emerald": "inclement-emerald", "radical-red": "radical-red", unbound: "unbound",
+  "inclement-emerald": "inclement-emerald", "emerald-seaglass": "emerald-seaglass", "radical-red": "radical-red", unbound: "unbound",
   "rising-ruby": "rising-ruby-sinking-sapphire", "sinking-sapphire": "rising-ruby-sinking-sapphire",
 };
 

@@ -51,6 +51,19 @@
     ],
     "catchable": 514
   },
+  "emerald-seaglass": {
+    "species": 430,
+    "generations": [
+      1,
+      2,
+      3,
+      4,
+      6,
+      8,
+      9
+    ],
+    "catchable": 325
+  },
   "inclement-emerald": {
     "generations": [
       1,

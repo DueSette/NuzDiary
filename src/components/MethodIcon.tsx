@@ -31,6 +31,7 @@ const LOOKS: Record<string, Omit<MethodLook, "label">> = {
   "good-rod": { color: ROD, icon: "rod" },
   "super-rod": { color: ROD, icon: "rod" },
   "super-rod-spots": { color: ROD, icon: "rod" },
+  fishing: { color: ROD, icon: "rod" },
   "feebas-tile-fishing": { color: ROD, icon: "rod" },
   seaweed: { color: DIVE, icon: "dive" },
   "rock-smash": { color: CAVE, icon: "rock" },
@@ -47,7 +48,7 @@ const LOOKS: Record<string, Omit<MethodLook, "label">> = {
 
 // "walk" covers tall grass, caves and buildings alike, so the area's name decides which.
 // Only a guide: a wrong guess just shows the grass look for a cave.
-const CAVE_NAMES = /cave|cavern|tunnel|mt\.|mount |mountain|mine|grotto|chamber|ruins|victory road|seafloor|seafoam|iron island|underground|chasm|abyss|lair|depths|maze|dragonspiral|gate|well\b|whirl|ice path|dragon's den|falls|fiery path|ravaged path|pillar|temple|passage/i;
+const CAVE_NAMES = /cave|cavern|tunnel|mt\.|mount |mountain|mine|grotto|chamber|ruins|victory road|seafloor|seafoam|iron island|underground|chasm|abyss|lair|depths|maze|dragonspiral|gate|well\b|whirl|ice path|dragon's den|falls|fiery path|ravaged path|pillar|temple|passage|slab/i;
 const BUILDING_NAMES = /tower|mansion|ship|s\.s\.|building|house|lab\b|power plant|gym|hideout|castle|factory|lighthouse|warehouse|museum|sewer|hotel|palace|department|chateau|mauville|frigate|silph|ironworks/i;
 
 /** The label, colour and icon for a method, e.g. Surfing in blue with waves. */

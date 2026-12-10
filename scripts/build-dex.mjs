@@ -11,6 +11,7 @@
 
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { readCsv } from "./pokeapi-csv.mjs";
+import { makeSpeciesResolver, readSeaglassTable } from "./seaglass-doc.mjs";
 
 const csv = (name) => readCsv(`data-source/pokeapi/${name}.csv`);
 const english = (rows, idKey) =>
@@ -444,6 +445,29 @@ for (const [id, { maxGen, versionGroup }] of Object.entries({
     moveTable: movesAt(versionGroups[versionGroup]),
     learnsets: {},
   });
+}
+
+// Emerald Seaglass: built on pokeemerald-expansion, so modern (Gen 9) values, with the types
+// from its documentation's Pokémon table (many are changed). Only the Pokémon in the hack: the
+// table's, plus the Applin and Tinkatink lines described below it. Its stat changes aren't
+// documented, and its movesets are its own take on Ultra Sun/Ultra Moon's, so no learnsets.
+{
+  const table = readSeaglassTable();
+  if (table) {
+    const all = speciesAt(9);
+    const resolve = makeSpeciesResolver(species);
+    const dex = {};
+    for (const row of table) dex[resolve(row.name)] = { ...all[resolve(row.name)], types: row.types };
+    for (const name of ["Applin", "Flapple", "Appletun", "Dipplin", "Hydrapple", "Tinkatink", "Tinkatuff", "Tinkaton"]) dex[name] = all[name];
+    const sorted = Object.fromEntries(Object.entries(dex).sort(([, a], [, b]) => a.dex - b.dex));
+    write("emerald-seaglass", {
+      source: "PokéAPI + Emerald Seaglass's documentation (types)",
+      generation: 9,
+      dex: sorted,
+      moveTable: movesAt(versionGroups["ultra-sun-ultra-moon"]),
+      learnsets: {},
+    });
+  }
 }
 
 if (unknown.size) console.log(`\nNames not found (kept as written):\n  ${[...unknown].join("\n  ")}`);

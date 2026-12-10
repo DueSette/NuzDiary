@@ -1,0 +1,976 @@
+{
+  "source": "Pokémon Emerald Seaglass Documentation v3.0, by Nemo622; teams (species and levels) from https://mrwalkthroughs.com/pokemon-emerald-seaglass/",
+  "trainerStats": {
+    "ivs": [
+      0,
+      31
+    ],
+    "natures": "unknown",
+    "note": "The walkthrough lists species and levels only, so stats are shown as ranges."
+  },
+  "milestones": [
+    {
+      "id": "r1",
+      "name": "May",
+      "nameAs": {
+        "brendan": "May",
+        "may": "Brendan"
+      },
+      "sprites": [
+        "may-e"
+      ],
+      "spritesAs": {
+        "brendan": [
+          "may-e"
+        ],
+        "may": [
+          "brendan-e"
+        ]
+      },
+      "kind": "rival",
+      "location": "Route 103",
+      "afterArea": "hoenn-route-103",
+      "team": [
+        {
+          "species": "Torchic",
+          "level": 5,
+          "ifStarter": "grass"
+        },
+        {
+          "species": "Mudkip",
+          "level": 5,
+          "ifStarter": "fire"
+        },
+        {
+          "species": "Treecko",
+          "level": 5,
+          "ifStarter": "water"
+        }
+      ],
+      "aceLevel": 5
+    },
+    {
+      "id": "1",
+      "name": "Roxanne",
+      "sprites": [
+        "roxanne-gen3"
+      ],
+      "kind": "gym-leader",
+      "location": "Rustboro Gym",
+      "afterArea": "rustboro-city",
+      "type": "rock",
+      "team": [
+        {
+          "species": "Anorith",
+          "level": 12
+        },
+        {
+          "species": "Lileep",
+          "level": 12
+        },
+        {
+          "species": "Nosepass",
+          "level": 15
+        }
+      ],
+      "aceLevel": 15
+    },
+    {
+      "id": "r2",
+      "name": "May",
+      "nameAs": {
+        "brendan": "May",
+        "may": "Brendan"
+      },
+      "sprites": [
+        "may-e"
+      ],
+      "spritesAs": {
+        "brendan": [
+          "may-e"
+        ],
+        "may": [
+          "brendan-e"
+        ]
+      },
+      "kind": "rival",
+      "location": "Rustboro City",
+      "afterArea": "rustboro-city",
+      "team": [
+        {
+          "species": "Wingull",
+          "level": 13
+        },
+        {
+          "species": "Treecko",
+          "level": 15,
+          "ifStarter": "water"
+        },
+        {
+          "species": "Torchic",
+          "level": 15,
+          "ifStarter": "grass"
+        },
+        {
+          "species": "Mudkip",
+          "level": 15,
+          "ifStarter": "fire"
+        }
+      ],
+      "aceLevel": 15
+    },
+    {
+      "id": "2",
+      "name": "Brawly",
+      "sprites": [
+        "brawly-gen3"
+      ],
+      "kind": "gym-leader",
+      "location": "Dewford Gym",
+      "afterArea": "dewford-town",
+      "type": "fighting",
+      "team": [
+        {
+          "species": "Makuhita",
+          "level": 16
+        },
+        {
+          "species": "Heracross",
+          "level": 19
+        },
+        {
+          "species": "Meditite",
+          "level": 16
+        }
+      ],
+      "aceLevel": 19
+    },
+    {
+      "id": "r3",
+      "name": "May",
+      "nameAs": {
+        "brendan": "May",
+        "may": "Brendan"
+      },
+      "sprites": [
+        "may-e"
+      ],
+      "spritesAs": {
+        "brendan": [
+          "may-e"
+        ],
+        "may": [
+          "brendan-e"
+        ]
+      },
+      "kind": "rival",
+      "location": "Route 110",
+      "afterArea": "hoenn-route-110",
+      "team": [
+        {
+          "species": "Wingull",
+          "level": 18
+        },
+        {
+          "species": "Grovyle",
+          "level": 20,
+          "ifStarter": "water"
+        },
+        {
+          "species": "Combusken",
+          "level": 20,
+          "ifStarter": "grass"
+        },
+        {
+          "species": "Marshtomp",
+          "level": 20,
+          "ifStarter": "fire"
+        },
+        {
+          "species": "Growlithe",
+          "level": 18
+        }
+      ],
+      "aceLevel": 20
+    },
+    {
+      "id": "w1",
+      "name": "Wally",
+      "sprites": [
+        "wally-rse"
+      ],
+      "kind": "mini-boss",
+      "location": "Mauville City",
+      "afterArea": "hoenn-route-110",
+      "team": [
+        {
+          "species": "Ralts",
+          "level": 15
+        }
+      ],
+      "aceLevel": 15
+    },
+    {
+      "id": "3",
+      "name": "Wattson",
+      "sprites": [
+        "wattson-gen3"
+      ],
+      "kind": "gym-leader",
+      "location": "Mauville City Gym",
+      "afterArea": "hoenn-route-110",
+      "type": "electric",
+      "team": [
+        {
+          "species": "Volbeat",
+          "level": 20
+        },
+        {
+          "species": "Manectric",
+          "level": 24
+        },
+        {
+          "species": "Magneton",
+          "level": 22
+        },
+        {
+          "species": "Flaaffy",
+          "level": 22
+        }
+      ],
+      "aceLevel": 24
+    },
+    {
+      "id": "mt1",
+      "name": "Tabitha",
+      "sprites": [
+        "tabitha-gen3"
+      ],
+      "kind": "evil-team",
+      "location": "Mt. Chimney",
+      "afterArea": "hoenn-route-117",
+      "team": [
+        {
+          "species": "Numel",
+          "level": 18
+        },
+        {
+          "species": "Houndour",
+          "level": 22
+        },
+        {
+          "species": "Dunsparce",
+          "level": 22
+        },
+        {
+          "species": "Poochyena",
+          "level": 20
+        }
+      ],
+      "aceLevel": 22
+    },
+    {
+      "id": "mtchimney",
+      "name": "Maxie",
+      "sprites": [
+        "maxie-gen3"
+      ],
+      "kind": "evil-team",
+      "location": "Mt. Chimney",
+      "afterArea": "hoenn-route-117",
+      "team": [
+        {
+          "species": "Mightyena",
+          "level": 24
+        },
+        {
+          "species": "Camerupt",
+          "level": 25
+        },
+        {
+          "species": "Gligar",
+          "level": 24
+        }
+      ],
+      "aceLevel": 25
+    },
+    {
+      "id": "4",
+      "name": "Flannery",
+      "sprites": [
+        "flannery-gen3"
+      ],
+      "kind": "gym-leader",
+      "location": "Lavaridge Gym",
+      "afterArea": "jagged-pass",
+      "type": "fire",
+      "team": [
+        {
+          "species": "Slugma",
+          "level": 24
+        },
+        {
+          "species": "Flareon",
+          "level": 24
+        },
+        {
+          "species": "Torkoal",
+          "level": 29
+        },
+        {
+          "species": "Camerupt",
+          "level": 26
+        }
+      ],
+      "aceLevel": 29
+    },
+    {
+      "id": "5",
+      "name": "Norman",
+      "sprites": [
+        "norman-gen3"
+      ],
+      "kind": "gym-leader",
+      "location": "Petalburg Gym",
+      "afterArea": "hoenn-route-107",
+      "type": "normal",
+      "team": [
+        {
+          "species": "Spinda",
+          "level": 27
+        },
+        {
+          "species": "Slaking",
+          "level": 31
+        },
+        {
+          "species": "Politoed",
+          "level": 29
+        },
+        {
+          "species": "Vigoroth",
+          "level": 27
+        }
+      ],
+      "aceLevel": 31
+    },
+    {
+      "id": "as1",
+      "name": "Shelly",
+      "sprites": [
+        "shelly-gen3"
+      ],
+      "kind": "evil-team",
+      "location": "Weather Institute",
+      "afterArea": "hoenn-route-119",
+      "team": [
+        {
+          "species": "Ludicolo",
+          "level": 28
+        },
+        {
+          "species": "Mightyena",
+          "level": 28
+        }
+      ],
+      "aceLevel": 28
+    },
+    {
+      "id": "r4",
+      "name": "May",
+      "nameAs": {
+        "brendan": "May",
+        "may": "Brendan"
+      },
+      "sprites": [
+        "may-e"
+      ],
+      "spritesAs": {
+        "brendan": [
+          "may-e"
+        ],
+        "may": [
+          "brendan-e"
+        ]
+      },
+      "kind": "rival",
+      "location": "Weather Institute",
+      "afterArea": "hoenn-route-119",
+      "team": [
+        {
+          "species": "Ninetales",
+          "level": 29,
+          "ifStarter": "water"
+        },
+        {
+          "species": "Grovyle",
+          "level": 31,
+          "ifStarter": "water"
+        },
+        {
+          "species": "Combusken",
+          "level": 31,
+          "ifStarter": "grass"
+        },
+        {
+          "species": "Marshtomp",
+          "level": 31,
+          "ifStarter": "fire"
+        },
+        {
+          "species": "Ludicolo",
+          "level": 29,
+          "ifStarter": "water"
+        }
+      ],
+      "aceLevel": 31
+    },
+    {
+      "id": "6",
+      "name": "Winona",
+      "sprites": [
+        "winona-gen3"
+      ],
+      "kind": "gym-leader",
+      "location": "Fortree City Gym",
+      "afterArea": "hoenn-route-120",
+      "type": "flying",
+      "team": [
+        {
+          "species": "Fearow",
+          "level": 29
+        },
+        {
+          "species": "Skarmory",
+          "level": 31
+        },
+        {
+          "species": "Pelipper",
+          "level": 30
+        },
+        {
+          "species": "Tropius",
+          "level": 29
+        },
+        {
+          "species": "Altaria",
+          "level": 33
+        }
+      ],
+      "aceLevel": 33
+    },
+    {
+      "id": "mt2",
+      "name": "Tabitha",
+      "sprites": [
+        "tabitha-gen3"
+      ],
+      "kind": "evil-team",
+      "location": "Team Magma Hideout",
+      "afterArea": "magma-hideout",
+      "team": [
+        {
+          "species": "Numel",
+          "level": 26
+        },
+        {
+          "species": "Mightyena",
+          "level": 30
+        },
+        {
+          "species": "Camerupt",
+          "level": 33
+        },
+        {
+          "species": "Dodrio",
+          "level": 28
+        }
+      ],
+      "aceLevel": 33
+    },
+    {
+      "id": "mtmax",
+      "name": "Maxie",
+      "sprites": [
+        "maxie-gen3"
+      ],
+      "kind": "evil-team",
+      "location": "Team Magma Hideout",
+      "afterArea": "magma-hideout",
+      "team": [
+        {
+          "species": "Gliscor",
+          "level": 37
+        },
+        {
+          "species": "Camerupt",
+          "level": 39
+        },
+        {
+          "species": "Ursaring",
+          "level": 38
+        },
+        {
+          "species": "Crobat",
+          "level": 38
+        }
+      ],
+      "aceLevel": 39
+    },
+    {
+      "id": "r5",
+      "name": "May",
+      "nameAs": {
+        "brendan": "May",
+        "may": "Brendan"
+      },
+      "sprites": [
+        "may-e"
+      ],
+      "spritesAs": {
+        "brendan": [
+          "may-e"
+        ],
+        "may": [
+          "brendan-e"
+        ]
+      },
+      "kind": "rival",
+      "location": "Lilycove City",
+      "afterArea": "magma-hideout",
+      "team": [
+        {
+          "species": "Tropius",
+          "level": 33,
+          "ifStarter": "water"
+        },
+        {
+          "species": "Sceptile",
+          "level": 36,
+          "ifStarter": "water"
+        },
+        {
+          "species": "Blaziken",
+          "level": 36,
+          "ifStarter": "grass"
+        },
+        {
+          "species": "Swampert",
+          "level": 36,
+          "ifStarter": "fire"
+        },
+        {
+          "species": "Pelipper",
+          "level": 34,
+          "ifStarter": "water"
+        },
+        {
+          "species": "Ninetales",
+          "level": 32,
+          "ifStarter": "water"
+        }
+      ],
+      "aceLevel": 36
+    },
+    {
+      "id": "am1",
+      "name": "Matt",
+      "sprites": [
+        "matt-gen3"
+      ],
+      "kind": "evil-team",
+      "location": "Team Aqua Hideout",
+      "afterArea": "magma-hideout",
+      "team": [
+        {
+          "species": "Mightyena",
+          "level": 34
+        },
+        {
+          "species": "Golbat",
+          "level": 34
+        }
+      ],
+      "aceLevel": 34
+    },
+    {
+      "id": "7",
+      "name": "Tate & Liza",
+      "sprites": [
+        "tateandliza-gen3"
+      ],
+      "kind": "gym-leader",
+      "location": "Mossdeep City Gym",
+      "afterArea": "mossdeep-city",
+      "type": "psychic",
+      "team": [
+        {
+          "species": "Claydol",
+          "level": 41
+        },
+        {
+          "species": "Mismagius",
+          "level": 41
+        },
+        {
+          "species": "Solrock",
+          "level": 42
+        },
+        {
+          "species": "Lunatone",
+          "level": 42
+        }
+      ],
+      "aceLevel": 42
+    },
+    {
+      "id": "mtmaxt",
+      "name": "Maxie",
+      "sprites": [
+        "maxie-gen3"
+      ],
+      "kind": "evil-team",
+      "location": "Mossdeep Space Center",
+      "afterArea": "mossdeep-city",
+      "team": [
+        {
+          "species": "Gliscor",
+          "level": 42
+        },
+        {
+          "species": "Crobat",
+          "level": 43
+        },
+        {
+          "species": "Shiftry",
+          "level": 43
+        },
+        {
+          "species": "Ursaluna",
+          "level": 43
+        },
+        {
+          "species": "Dodrio",
+          "level": 43
+        },
+        {
+          "species": "Camerupt",
+          "level": 44
+        }
+      ],
+      "aceLevel": 44
+    },
+    {
+      "id": "as2",
+      "name": "Shelly & Aqua Grunt",
+      "sprites": [
+        "shelly-gen3",
+        "aquagrunt-rse"
+      ],
+      "kind": "evil-team",
+      "location": "Seafloor Cavern",
+      "afterArea": "seafloor-cavern",
+      "team": [
+        {
+          "species": "Sharpedo",
+          "level": 37
+        },
+        {
+          "species": "Mightyena",
+          "level": 35
+        },
+        {
+          "species": "Whiscash",
+          "level": 37
+        },
+        {
+          "species": "Glalie",
+          "level": 35
+        }
+      ],
+      "aceLevel": 37
+    },
+    {
+      "id": "aqarc",
+      "name": "Archie",
+      "sprites": [
+        "archie-gen3"
+      ],
+      "kind": "evil-team",
+      "location": "Seafloor Cavern",
+      "afterArea": "seafloor-cavern",
+      "team": [
+        {
+          "species": "Wailord",
+          "level": 41
+        },
+        {
+          "species": "Sharpedo",
+          "level": 43
+        },
+        {
+          "species": "Crobat",
+          "level": 41
+        },
+        {
+          "species": "Breloom",
+          "level": 41
+        }
+      ],
+      "aceLevel": 43
+    },
+    {
+      "id": "8",
+      "name": "Juan",
+      "sprites": [
+        "juan-gen3"
+      ],
+      "kind": "gym-leader",
+      "location": "Sootopolis Gym",
+      "afterArea": "sootopolis-city",
+      "type": "water",
+      "team": [
+        {
+          "species": "Starmie",
+          "level": 41
+        },
+        {
+          "species": "Octillery",
+          "level": 43
+        },
+        {
+          "species": "Kingdra",
+          "level": 46
+        },
+        {
+          "species": "Sealeo",
+          "level": 43
+        },
+        {
+          "species": "Whiscash",
+          "level": 41
+        }
+      ],
+      "aceLevel": 46
+    },
+    {
+      "id": "w2",
+      "name": "Wally",
+      "sprites": [
+        "wally-rse"
+      ],
+      "kind": "mini-boss",
+      "location": "Victory Road",
+      "afterArea": "hoenn-victory-road",
+      "team": [
+        {
+          "species": "Altaria",
+          "level": 44
+        },
+        {
+          "species": "Gardevoir",
+          "level": 45
+        },
+        {
+          "species": "Magnezone",
+          "level": 41
+        },
+        {
+          "species": "Roserade",
+          "level": 44
+        },
+        {
+          "species": "Delcatty",
+          "level": 43
+        }
+      ],
+      "aceLevel": 45
+    },
+    {
+      "id": "e1",
+      "name": "Sidney",
+      "sprites": [
+        "sidney-gen3"
+      ],
+      "kind": "elite-four",
+      "location": "Pokémon League",
+      "afterArea": "hoenn-victory-road",
+      "type": "dark",
+      "team": [
+        {
+          "species": "Mightyena",
+          "level": 46
+        },
+        {
+          "species": "Cacturne",
+          "level": 46
+        },
+        {
+          "species": "Honchkrow",
+          "level": 48
+        },
+        {
+          "species": "Crawdaunt",
+          "level": 48
+        },
+        {
+          "species": "Absol",
+          "level": 49
+        }
+      ],
+      "aceLevel": 49
+    },
+    {
+      "id": "e2",
+      "name": "Phoebe",
+      "sprites": [
+        "phoebe-gen3"
+      ],
+      "kind": "elite-four",
+      "location": "Pokémon League",
+      "afterArea": "hoenn-victory-road",
+      "type": "ghost",
+      "team": [
+        {
+          "species": "Dusclops",
+          "level": 48
+        },
+        {
+          "species": "Dusknoir",
+          "level": 51
+        },
+        {
+          "species": "Banette",
+          "level": 49
+        },
+        {
+          "species": "Mismagius",
+          "level": 50
+        },
+        {
+          "species": "Froslass",
+          "level": 49
+        }
+      ],
+      "aceLevel": 51
+    },
+    {
+      "id": "e3",
+      "name": "Glacia",
+      "sprites": [
+        "glacia-gen3"
+      ],
+      "kind": "elite-four",
+      "location": "Pokémon League",
+      "afterArea": "hoenn-victory-road",
+      "type": "ice",
+      "team": [
+        {
+          "species": "Dewgong",
+          "level": 50
+        },
+        {
+          "species": "Walrein",
+          "level": 53
+        },
+        {
+          "species": "Cloyster",
+          "level": 52
+        },
+        {
+          "species": "Glaceon",
+          "level": 52
+        },
+        {
+          "species": "Glalie",
+          "level": 50
+        }
+      ],
+      "aceLevel": 53
+    },
+    {
+      "id": "e4",
+      "name": "Drake",
+      "sprites": [
+        "drake-gen3"
+      ],
+      "kind": "elite-four",
+      "location": "Pokémon League",
+      "afterArea": "hoenn-victory-road",
+      "type": "dragon",
+      "team": [
+        {
+          "species": "Kingdra",
+          "level": 52
+        },
+        {
+          "species": "Salamence",
+          "level": 55
+        },
+        {
+          "species": "Flygon",
+          "level": 53
+        },
+        {
+          "species": "Steelix",
+          "level": 53
+        },
+        {
+          "species": "Altaria",
+          "level": 54
+        }
+      ],
+      "aceLevel": 55
+    },
+    {
+      "id": "c1",
+      "name": "Wallace",
+      "sprites": [
+        "wallace-gen3"
+      ],
+      "kind": "champion",
+      "location": "Pokémon League Champion",
+      "afterArea": "hoenn-victory-road",
+      "type": "water",
+      "team": [
+        {
+          "species": "Wailord",
+          "level": 57
+        },
+        {
+          "species": "Ludicolo",
+          "level": 56
+        },
+        {
+          "species": "Milotic",
+          "level": 58
+        },
+        {
+          "species": "Gyarados",
+          "level": 56
+        },
+        {
+          "species": "Whiscash",
+          "level": 56
+        },
+        {
+          "species": "Tentacruel",
+          "level": 55
+        }
+      ],
+      "aceLevel": 58
+    },
+    {
+      "id": "c2",
+      "name": "Steven",
+      "sprites": [
+        "steven-gen3"
+      ],
+      "kind": "mini-boss",
+      "location": "Meteor Falls Champion",
+      "afterArea": "hoenn-victory-road",
+      "type": "rock",
+      "team": []
+    }
+  ]
+}

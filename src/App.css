@@ -1215,6 +1215,15 @@ textarea {
   white-space: nowrap;
 }
 
+/* A battle whose team the hack's documentation doesn't give */
+.milestone-no-team {
+  margin: 0;
+  padding: 0 10px 10px 42px;
+  font-size: 0.85rem;
+  font-style: italic;
+  color: var(--text-muted);
+}
+
 /* A trainer's team: one card per Pokémon */
 .milestone-team {
   padding: 0 10px 10px 42px;

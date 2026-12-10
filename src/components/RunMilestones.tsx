@@ -1,6 +1,7 @@
 import { useState, type CSSProperties } from "react";
 import {
   aceLabel,
+  NO_TEAM_HINT,
   KIND_LABELS,
   levelLabel,
   milestoneName,
@@ -111,13 +112,13 @@ export function MilestoneItem({ milestone, team, playingAs, isDefeated, isNext, 
           {isNext && <span className="milestone-next">Next</span>}
           <span
             className="milestone-cap"
-            title={scalesWithPlayer(team) ? SCALING_HINT : "Highest level on their team: the level cap"}
+            title={team.length === 0 ? NO_TEAM_HINT : scalesWithPlayer(team) ? SCALING_HINT : "Highest level on their team: the level cap"}
           >
             {aceLabel(team)}
           </span>
         </button>
       </div>
-      {isOpen && <TrainerTeam team={team} />}
+      {isOpen && (team.length > 0 ? <TrainerTeam team={team} /> : <p className="milestone-no-team">{NO_TEAM_HINT}.</p>)}
     </li>
   );
 }

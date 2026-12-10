@@ -4,7 +4,8 @@
 // 1. Make src/data/encounters/<id>.json from the hack's documentation, in the same format as
 //    the official games (see EncounterData in encounterData.ts), with areas in story order.
 //    Drayano's hacks are parsed from their docs by scripts/build-hacks.mjs; hacks nuzlocke.app
-//    covers are built from its lists by scripts/build-app-hacks.mjs.
+//    covers are built from its lists by scripts/build-app-hacks.mjs; Emerald Seaglass is read
+//    from its PDF by scripts/build-seaglass.mjs.
 // 2. Add an entry below, and its Pokédex to scripts/build-hack-stats.mjs. It then shows up in
 //    the New Run page's ROM hack list.
 
@@ -72,6 +73,11 @@ export const ROM_HACKS: RomHack[] = [
   { id: "storm-silver", name: "Storm Silver", baseGameId: "soulsilver", generation: 4, docsUrl: SGSS_DOCS, author: "Drayano", mascot: 249, color: "#56789c", summary: SGSS_SUMMARY },
   { id: "blaze-black-2-redux", name: "Blaze Black 2 Redux", baseGameId: "black2", generation: 5, docsUrl: REDUX_DOCS, author: "Drayano", mascot: 10022, color: "#2b2d42", summary: REDUX_SUMMARY },
   { id: "volt-white-2-redux", name: "Volt White 2 Redux", baseGameId: "white2", generation: 5, docsUrl: REDUX_DOCS, author: "Drayano", mascot: 10023, color: "#6f8fb0", summary: REDUX_SUMMARY },
+  {
+    id: "emerald-seaglass", name: "Emerald Seaglass", baseGameId: "emerald", generation: 9, docsUrl: "https://ko-fi.com/nemo622", author: "Nemo622",
+    mascot: 384, color: "#21867a", summary: "A GBC-style makeover of Emerald: every Gen 1–3 Pokémon, new types, Following Pokémon and minigames.",
+    dataNote: "No encounter levels or rates. Boss teams list species and levels only, and Steven's is unknown.",
+  },
   {
     id: "inclement-emerald", name: "Inclement Emerald", baseGameId: "emerald", generation: 7, docsUrl: APP_DATA, author: "BLAx501!",
     mascot: 10079, color: "#1f5f4f", summary: "Emerald with Pokémon up to Gen 7, modern mechanics and a steep difficulty curve.", dataNote: APP_NOTE,

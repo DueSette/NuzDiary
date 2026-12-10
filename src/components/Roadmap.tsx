@@ -111,7 +111,7 @@ export function Roadmap(props: RoadmapProps) {
           const bossTeam = boss && teamFor(boss, starter, playingAs);
           // No fixed cap when the boss scales with the player's team.
           const scaling = bossTeam ? scalesWithPlayer(bossTeam) : false;
-          const levelCap = bossTeam && !scaling ? aceLevel(bossTeam) : undefined;
+          const levelCap = bossTeam && bossTeam.length > 0 && !scaling ? aceLevel(bossTeam) : undefined;
           const isOpen = open.has(index);
           const title = leg.battles.length
             ? leg.battles.map((b) => milestoneName(b, playingAs)).join(" · ")
