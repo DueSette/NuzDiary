@@ -25,7 +25,9 @@ interface CompanionProps {
 }
 
 /** A one-off animation, named after its CSS class (.companion-react-<name>). */
-type Reaction = "hop" | "spin" | "wiggle" | "cheer" | "sad" | "evolving" | null;
+type Reaction = "hop" | "spin" | "wiggle" | "cheer" | "sad" | "evolving" | "roll" | "backflip" | "boing" | null;
+/** What it does when poked away from its slot, like a fidget toy (see fidget below) */
+const TRICKS = ["spin", "roll", "backflip", "boing", "hop"] as const;
 type ParticleKind = "sparkle" | "heart" | "star" | "sweat";
 interface Burst {
   id: number;
@@ -43,11 +45,14 @@ const PARTICLE_GLYPHS: Record<ParticleKind, string[]> = {
 
 /**
  * Where the companion is shown: over its slot in the stats bar, in the bottom-right corner
- * once the slot has scrolled away, or peeking up from the bottom edge over an open popup.
+ * once the slot has scrolled away, or perched on the top-right corner of an open popup,
+ * peeking over its edge.
  */
 type Place = "slot" | "corner" | "peek";
 /** Size of the companion's stage, in pixels; matches .companion-stage in App.css */
 const STAGE = { width: 140, height: 104 };
+/** How much of the stage sinks behind a popup's top edge when peeking over it */
+const PEEK_HIDDEN = 46;
 
 const prefersReducedMotion = () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
 const typeColors = (species: string) => typesOf(species).map((t) => TYPE_COLORS[t] ?? "#fff");
@@ -56,7 +61,8 @@ const typeColors = (species: string) => typesOf(species).map((t) => TYPE_COLORS[
  * The run's companion: one caught Pokémon that lives on the overview and reacts to how the
  * run is going. It bobs while idle, now and then hops, spins or follows the mouse, cheers
  * at catches and wins, droops when a teammate dies, and plays the evolution animation when
- * it evolves. Clicking it opens a picker to change it, evolve it or record its death.
+ * it evolves. Clicking it in its slot opens a picker to change it, evolve it or record its
+ * death; anywhere else, it does a trick.
  */
 export function Companion(props: CompanionProps) {
   const { companion, caught, generation, status, progress, onChoose, onEvolve, onDie, onRevive } = props;
@@ -79,6 +85,12 @@ export function Companion(props: CompanionProps) {
   // The animation loops below read this ref, so they don't restart when the place changes.
   const placeRef = useRef(place);
   placeRef.current = place;
+
+  // Popups on this page leave room above them for it to perch on (see .modal-overlay).
+  useEffect(() => {
+    document.body.classList.add("has-companion");
+    return () => document.body.classList.remove("has-companion");
+  }, []);
 
   // An IntersectionObserver tells us when the slot scrolls (mostly) out of view.
   useEffect(() => {
@@ -106,13 +118,16 @@ export function Companion(props: CompanionProps) {
         // clientWidth leaves out the scrollbar, unlike window.innerWidth.
         const width = document.documentElement.clientWidth;
         const height = window.innerHeight;
+        // The popup on top, when peeking: the last one opened is last in the page.
+        const sheets = place === "peek" ? document.querySelectorAll(".modal-sheet") : [];
+        const sheet = sheets.length ? sheets[sheets.length - 1].getBoundingClientRect() : null;
         const target =
           place === "slot"
             ? { x: slot.left, y: slot.top }
-            : place === "corner"
+            : place === "corner" || !sheet
               ? { x: width - STAGE.width - 12, y: height - STAGE.height - 8 }
-              : // Peeking: the bottom third hidden below the window's edge
-                { x: width - STAGE.width - 36, y: height - STAGE.height + 30 };
+              : // Perched on the popup's top-right corner, its lower part behind the edge
+                { x: sheet.right - STAGE.width - 20, y: sheet.top - STAGE.height + PEEK_HIDDEN };
         if (Number.isNaN(pos.x) || settled || prefersReducedMotion()) Object.assign(pos, target);
         else {
           pos.x += (target.x - pos.x) * 0.14;
@@ -120,6 +135,11 @@ export function Companion(props: CompanionProps) {
           if (Math.abs(target.x - pos.x) + Math.abs(target.y - pos.y) < 1) settled = true;
         }
         float.style.transform = `translate3d(${pos.x}px, ${pos.y}px, 0)`;
+        // Whatever's below the popup's top edge is cut off, so it looks tucked in behind it.
+        // (It's drawn above popups, so this is how it gets "behind" one.) The polygon reaches
+        // well past the stage on the other sides, so particles can still fly out.
+        const behind = sheet ? Math.max(0, pos.y + STAGE.height - sheet.top) : 0;
+        float.style.clipPath = behind > 0 ? `polygon(-300px -300px, 440px -300px, 440px ${STAGE.height - behind}px, -300px ${STAGE.height - behind}px)` : "";
       }
       frame = requestAnimationFrame(tick);
     });
@@ -140,6 +160,23 @@ export function Companion(props: CompanionProps) {
     const id = Date.now() + Math.random();
     setBursts((list) => [...list, { id, kind, count, colors }]);
     window.setTimeout(() => setBursts((list) => list.filter((b) => b.id !== id)), 1800);
+  };
+
+  // Poked away from its slot: a random trick (never the same twice running), and now and
+  // then a little puff of particles, like a fidget toy.
+  const lastTrick = useRef<Reaction>(null);
+  const fidget = () => {
+    if (!lively || evolvingFrom || prefersReducedMotion()) return;
+    const choices = TRICKS.filter((t) => t !== lastTrick.current);
+    const trick = choices[Math.floor(Math.random() * choices.length)];
+    lastTrick.current = trick;
+    react(trick);
+    if (Math.random() < 0.5) {
+      const kinds: ParticleKind[] = ["sparkle", "star", "heart"];
+      const kind = kinds[Math.floor(Math.random() * kinds.length)];
+      const colors = kind === "heart" ? ["#f472b6", "#fb7185"] : [...typeColors(companion!.species), "#ffffff"];
+      burst(kind, 5 + Math.floor(Math.random() * 6), colors);
+    }
   };
 
   // ----- Reacting to progress -----
@@ -249,7 +286,7 @@ export function Companion(props: CompanionProps) {
   const name = companion ? (companion.nickname ?? companion.species) : null;
   const mood = isDead ? "fainted" : status === "failed" || status === "abandoned" ? "sleepy" : status === "won" ? "proud" : "";
 
-  const picker = pickerOpen && place !== "peek" && (
+  const picker = pickerOpen && place === "slot" && (
     <CompanionPicker
       companion={companion}
       caught={caught}
@@ -278,17 +315,17 @@ export function Companion(props: CompanionProps) {
     <div className={`companion-float companion-float-${place}`} ref={floatRef}>
       <button
         className="companion"
-        onClick={() => (place === "peek" ? lively && react("hop") : setPickerOpen(!pickerOpen))}
+        onClick={() => (place === "slot" ? setPickerOpen(!pickerOpen) : fidget())}
         onMouseEnter={() => lively && !reaction && react("hop")}
         title={
-          place === "peek"
+          place !== "slot"
             ? (name ?? undefined)
             : companion
               ? "Change, evolve or update your companion"
               : "Catch a Pokémon to get a companion"
         }
         aria-label={name ? `Companion: ${name}` : "No companion yet"}
-        aria-expanded={place === "peek" ? undefined : pickerOpen}
+        aria-expanded={place === "slot" ? pickerOpen : undefined}
       >
         <div className={`companion-stage ${mood}`} ref={stageRef}>
           <span className="companion-shadow" aria-hidden />
@@ -328,7 +365,6 @@ export function Companion(props: CompanionProps) {
           ))}
         </div>
       </button>
-      {place === "corner" && picker}
     </div>,
     document.body,
   );
