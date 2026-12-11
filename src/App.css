@@ -3393,3 +3393,30 @@ body.modal-open {
     animation: none;
   }
 }
+
+/* ----- Deleting a run (RunDetail.tsx): a quiet link, then an explicit confirmation ----- */
+.run-delete {
+  flex-basis: 100%;
+  display: flex;
+  justify-content: flex-end;
+  font-size: 0.85rem;
+}
+
+.run-delete-open {
+  color: var(--text-muted);
+}
+
+.run-delete-open:hover {
+  color: #e5484d;
+}
+
+.run-delete-confirm {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border: 1px solid color-mix(in srgb, #e5484d 50%, transparent);
+  border-radius: 10px;
+  background: color-mix(in srgb, #e5484d 10%, transparent);
+}

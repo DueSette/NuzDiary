@@ -67,7 +67,15 @@ function App() {
     return (
       <main className="app">
         {errorBanner}
-        <RunDetail run={selectedRun} onChange={handleRunChange} onBack={() => setSelectedRunId(null)} />
+        <RunDetail
+          run={selectedRun}
+          onChange={handleRunChange}
+          onBack={() => setSelectedRunId(null)}
+          onDelete={() => {
+            setRuns((previous) => previous.filter((run) => run.id !== selectedRun.id));
+            setSelectedRunId(null);
+          }}
+        />
       </main>
     );
   }

@@ -35,6 +35,8 @@ interface RunDetailProps {
   /** Called with a changed copy of the run; the parent replaces the old one. */
   onChange: (run: Run) => void;
   onBack: () => void;
+  /** Deletes the run for good (after the user confirms here) */
+  onDelete: () => void;
 }
 
 const STATUSES: RunStatus[] = ["active", "won", "failed", "abandoned"];
@@ -43,7 +45,8 @@ const STATUSES: RunStatus[] = ["active", "won", "failed", "abandoned"];
 type View = "overview" | "new-encounter";
 
 /** The screen for a single run: progress at the top, then encounters, the encounter form or the box. */
-export function RunDetail({ run, onChange, onBack }: RunDetailProps) {
+export function RunDetail({ run, onChange, onBack, onDelete }: RunDetailProps) {
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
   const game = findGame(run.gameId);
   const [view, setView] = useState<View>("overview");
   // The area to start the New Encounter page on, when opened from the roadmap.
@@ -275,6 +278,23 @@ export function RunDetail({ run, onChange, onBack }: RunDetailProps) {
               </select>
             </label>
           )}
+          <div className="run-delete">
+            {confirmingDelete ? (
+              <span className="run-delete-confirm" role="alert">
+                Delete “{run.name}” and everything logged in it? This can't be undone.
+                <button className="button-small button-small-danger" onClick={onDelete}>
+                  Delete run
+                </button>
+                <button className="button-small" onClick={() => setConfirmingDelete(false)}>
+                  Keep it
+                </button>
+              </span>
+            ) : (
+              <button className="button-link run-delete-open" onClick={() => setConfirmingDelete(true)}>
+                Delete run…
+              </button>
+            )}
+          </div>
         </header>
 
         <RunStats
