@@ -125,12 +125,12 @@ export const ROM_HACKS: RomHack[] = [
     mascot: 10079, color: "#1f5f4f", difficulties: INCLEMENT_MODES, summary: "Emerald with Pokémon up to Gen 7, modern mechanics and a steep difficulty curve.", dataNote: APP_NOTE,
   },
   {
-    id: "rising-ruby", name: "Rising Ruby", baseGameId: "ruby", generation: 6, docsUrl: APP_DATA, author: "Drayano",
-    mascot: 10078, color: "#a8231c", summary: RRSS_SUMMARY, basedOn: "Omega Ruby", dataNote: APP_NOTE,
+    id: "rising-ruby", name: "Rising Ruby", baseGameId: "omegaruby", generation: 6, docsUrl: APP_DATA, author: "Drayano",
+    mascot: 10078, color: "#a8231c", summary: RRSS_SUMMARY, dataNote: APP_NOTE,
   },
   {
-    id: "sinking-sapphire", name: "Sinking Sapphire", baseGameId: "sapphire", generation: 6, docsUrl: APP_DATA, author: "Drayano",
-    mascot: 10077, color: "#1d4c9c", summary: RRSS_SUMMARY, basedOn: "Alpha Sapphire", dataNote: APP_NOTE,
+    id: "sinking-sapphire", name: "Sinking Sapphire", baseGameId: "alphasapphire", generation: 6, docsUrl: APP_DATA, author: "Drayano",
+    mascot: 10077, color: "#1d4c9c", summary: RRSS_SUMMARY, dataNote: APP_NOTE,
   },
   {
     id: "radical-red", name: "Radical Red", baseGameId: "firered", generation: 9, docsUrl: APP_DATA, author: "soupercell",

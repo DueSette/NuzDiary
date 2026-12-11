@@ -13,6 +13,8 @@ const MASCOTS: Record<string, number> = {
   ruby: 383, sapphire: 382, emerald: 384, firered: 6, leafgreen: 3,
   diamond: 483, pearl: 484, platinum: 487, heartgold: 250, soulsilver: 249,
   black: 643, white: 644, black2: 10022, white2: 10023,
+  x: 716, y: 717, omegaruby: 10078, alphasapphire: 10077,
+  sun: 791, moon: 792, ultrasun: 10155, ultramoon: 10156,
 };
 
 const remoteUrl = (id: number) =>

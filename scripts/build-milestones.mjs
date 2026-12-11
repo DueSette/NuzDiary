@@ -30,6 +30,7 @@ const DATASETS = {
   ruby: "ruby", sapphire: "saph", emerald: "em", firered: "fr", leafgreen: "lg",
   diamond: "d", pearl: "p", platinum: "pt", heartgold: "hg", soulsilver: "ss",
   black: "bl", white: "wh", black2: "bl2", white2: "wh2",
+  x: "x", y: "y", omegaruby: "or", alphasapphire: "as", sun: "sun", moon: "moon", ultrasun: "usun", ultramoon: "umoon",
   "renegade-platinum": "renplat", "sacred-gold": "sacredgold", "storm-silver": "stormsilv",
   "blaze-black-2-redux": "blazevolt2", "volt-white-2-redux": "blazevolt2",
   "inclement-emerald": "incem", "rising-ruby": "rrss", "sinking-sapphire": "ssaph",
@@ -124,7 +125,7 @@ const HOENN_RIVALS = { brendan: "May", may: "Brendan" };
 // Hacks whose data has a separate battle against each (see onlyAs in src/data/milestones.ts).
 const HOENN_PAIRED_RIVALS = ["inclement-emerald"];
 // Hacks that call the rival just "Rival", like Ruby/Sapphire, but have no decomp builds.
-const HOENN_RIVAL_HACKS = ["rising-ruby", "sinking-sapphire"];
+const HOENN_RIVAL_HACKS = ["rising-ruby", "sinking-sapphire", "omegaruby", "alphasapphire"];
 const RIVAL_OF = { May: "brendan", Brendan: "may" };
 const speciesList = JSON.parse(readFileSync("src/data/species.json", "utf8"));
 const decompCache = {};

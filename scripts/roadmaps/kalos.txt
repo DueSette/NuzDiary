@@ -1,0 +1,46 @@
+# X / Y
+aquacorde-town
+kalos-route-2
+santalune-forest
+kalos-route-3
+kalos-route-22
+kalos-route-4
+lumiose-city   # Professor Sycamore's Kanto starter
+kalos-route-5
+kalos-route-6
+parfum-palace
+kalos-route-7
+kalos-berry-fields   # the Berry fields off Route 7
+connecting-cave
+kalos-route-8
+ambrette-town
+kalos-route-9
+glittering-cave
+cyllage-city
+kalos-route-10
+kalos-route-11
+reflection-cave
+shalour-city
+tower-of-mastery   # Lucario, from Korrina
+kalos-route-12
+azure-bay
+kalos-route-13
+kalos-route-14
+laverre-city
+kalos-route-15
+lost-hotel
+kalos-route-16
+frost-cavern
+kalos-route-17
+team-flare-secret-hq
+kalos-route-18
+terminus-cave   # Zygarde's chamber is post-game (flagged by its condition)
+couriway-town
+kalos-route-19
+kalos-route-20
+pokemon-village
+kalos-route-21
+kalos-victory-road
+# Post-game
+sea-spirits-den
+friend-safari

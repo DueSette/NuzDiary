@@ -9,6 +9,7 @@ const GB = "Nintendo_-_Game_Boy";
 const GBC = "Nintendo_-_Game_Boy_Color";
 const GBA = "Nintendo_-_Game_Boy_Advance";
 const DS = "Nintendo_-_Nintendo_DS";
+const N3DS = "Nintendo_-_Nintendo_3DS";
 
 /** Game id → [libretro repository, file name] of the English (USA/Europe) cover. */
 const COVERS: Record<string, [string, string]> = {
@@ -32,6 +33,14 @@ const COVERS: Record<string, [string, string]> = {
   white: [DS, "Pokemon - White Version (USA, Europe) (NDSi Enhanced)"],
   black2: [DS, "Pokemon - Black Version 2 (USA, Europe) (NDSi Enhanced)"],
   white2: [DS, "Pokemon - White Version 2 (USA, Europe) (NDSi Enhanced)"],
+  x: [N3DS, "Pokemon X (USA) (En,Ja,Fr,De,Es,It,Ko)"],
+  y: [N3DS, "Pokemon Y (USA) (En,Ja,Fr,De,Es,It,Ko)"],
+  omegaruby: [N3DS, "Pokemon Omega Ruby (USA) (En,Ja,Fr,De,Es,It,Ko)"],
+  alphasapphire: [N3DS, "Pokemon Alpha Sapphire (USA) (En,Ja,Fr,De,Es,It,Ko)"],
+  sun: [N3DS, "Pokemon Sun (USA) (En,Ja,Fr,De,Es,It,Zh,Ko)"],
+  moon: [N3DS, "Pokemon Moon (USA) (En,Ja,Fr,De,Es,It,Zh,Ko)"],
+  ultrasun: [N3DS, "Pokemon Ultra Sun (USA) (En,Ja,Fr,De,Es,It,Zh,Ko)"],
+  ultramoon: [N3DS, "Pokemon Ultra Moon (USA) (En,Ja,Fr,De,Es,It,Zh,Ko)"],
 };
 
 const remoteUrl = ([repo, file]: [string, string]) =>

@@ -1,8 +1,8 @@
-// The mainline Pokémon games NuzDiary knows about (generations 1–5).
+// The mainline Pokémon games NuzDiary knows about (generations 1–7).
 // `color` is the game's "version color", used for its badge until (or when) its box art can't be shown.
 // `textColor` is whichever of black/white reads best on top of that color.
 
-export type Platform = "Game Boy" | "Game Boy Color" | "Game Boy Advance" | "Nintendo DS";
+export type Platform = "Game Boy" | "Game Boy Color" | "Game Boy Advance" | "Nintendo DS" | "Nintendo 3DS";
 
 export interface Game {
   id: string;
@@ -47,6 +47,18 @@ export const GAMES: Game[] = [
   { id: "white", name: "White", generation: 5, region: "Unova", platform: "Nintendo DS", color: "#f2f2f2", textColor: DARK },
   { id: "black2", name: "Black 2", generation: 5, region: "Unova", platform: "Nintendo DS", color: "#1f2f44", textColor: LIGHT },
   { id: "white2", name: "White 2", generation: 5, region: "Unova", platform: "Nintendo DS", color: "#f3e4de", textColor: DARK },
+
+  // Generation 6
+  { id: "x", name: "X", generation: 6, region: "Kalos", platform: "Nintendo 3DS", color: "#025da6", textColor: LIGHT },
+  { id: "y", name: "Y", generation: 6, region: "Kalos", platform: "Nintendo 3DS", color: "#ea1a3e", textColor: LIGHT },
+  { id: "omegaruby", name: "Omega Ruby", generation: 6, region: "Hoenn", platform: "Nintendo 3DS", color: "#ab2813", textColor: LIGHT },
+  { id: "alphasapphire", name: "Alpha Sapphire", generation: 6, region: "Hoenn", platform: "Nintendo 3DS", color: "#26649c", textColor: LIGHT },
+
+  // Generation 7
+  { id: "sun", name: "Sun", generation: 7, region: "Alola", platform: "Nintendo 3DS", color: "#f1912b", textColor: DARK },
+  { id: "moon", name: "Moon", generation: 7, region: "Alola", platform: "Nintendo 3DS", color: "#5599ca", textColor: LIGHT },
+  { id: "ultrasun", name: "Ultra Sun", generation: 7, region: "Alola", platform: "Nintendo 3DS", color: "#e95b2b", textColor: LIGHT },
+  { id: "ultramoon", name: "Ultra Moon", generation: 7, region: "Alola", platform: "Nintendo 3DS", color: "#226db5", textColor: LIGHT },
 ];
 
 /** Looks up a game by id. Returns undefined if the id is unknown. */

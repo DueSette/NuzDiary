@@ -17,6 +17,8 @@ const CHARACTERS: Record<string, PlayerCharacter[]> = {
   ruby: HOENN,
   sapphire: HOENN,
   emerald: HOENN,
+  omegaruby: HOENN,
+  alphasapphire: HOENN,
 };
 
 /** The characters you can play as in a game, or [] when it makes no difference to the data. */

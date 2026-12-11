@@ -56,6 +56,8 @@ const DEX_IDS: Record<string, string> = {
   diamond: "diamond-pearl", pearl: "diamond-pearl", platinum: "platinum",
   heartgold: "heartgold-soulsilver", soulsilver: "heartgold-soulsilver",
   black: "black-white", white: "black-white", black2: "black-2-white-2", white2: "black-2-white-2",
+  x: "x-y", y: "x-y", omegaruby: "omega-ruby-alpha-sapphire", alphasapphire: "omega-ruby-alpha-sapphire",
+  sun: "sun-moon", moon: "sun-moon", ultrasun: "ultra-sun-ultra-moon", ultramoon: "ultra-sun-ultra-moon",
   "renegade-platinum": "renegade-platinum",
   "sacred-gold": "sacred-gold-storm-silver", "storm-silver": "sacred-gold-storm-silver",
   "blaze-black-2-redux": "bbvw2-redux", "volt-white-2-redux": "bbvw2-redux",

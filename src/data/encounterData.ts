@@ -70,6 +70,22 @@ export const METHOD_LABELS: Record<string, string> = {
   "squirt-bottle": "Squirt Bottle",
   "wailmer-pail": "Wailmer Pail",
   "devon-scope": "Devon Scope",
+  // Gen 6–7
+  horde: "Horde (5 at once)",
+  "yellow-flowers": "Yellow flowers",
+  "red-flowers": "Red flowers",
+  "purple-flowers": "Purple flowers",
+  "rough-terrain": "Rough terrain",
+  "berry-trees": "Berry trees",
+  "trash-can-ambush": "Trash cans",
+  "rustling-bush-ambush": "Rustling bushes",
+  "ceiling-ambush": "Ambush from above",
+  "ground-ambush": "Ambush from the ground",
+  "sky-ambush": "Ambush from the sky",
+  sos: "SOS call",
+  "bubbling-spots": "Fishing (bubbling spots)",
+  "sos-from-bubbling-spot": "SOS call (bubbling spots)",
+  "island-scan": "Island Scan",
 };
 
 export const methodLabel = (method: string) => METHOD_LABELS[method] ?? method;
@@ -86,7 +102,7 @@ export async function loadEncounterData(datasetId: string): Promise<EncounterDat
 }
 
 /** Highest National Dex number in each generation. */
-const MAX_DEX_BY_GENERATION: Record<number, number> = { 1: 151, 2: 251, 3: 386, 4: 493, 5: 649 };
+const MAX_DEX_BY_GENERATION: Record<number, number> = { 1: 151, 2: 251, 3: 386, 4: 493, 5: 649, 6: 721, 7: 807 };
 
 /** All species names that exist up to a given generation (all of them if unknown). */
 export function speciesUpTo(generation?: number): string[] {

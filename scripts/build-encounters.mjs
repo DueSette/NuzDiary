@@ -8,6 +8,7 @@
 
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { readCsv } from "./pokeapi-csv.mjs";
+import { regionalForm } from "./species-names.mjs";
 
 const SRC = "data-source/pokeapi/";
 const OUT = "src/data/encounters/";
@@ -19,6 +20,8 @@ const JOHTO_STARTERS = ["Chikorita", "Cyndaquil", "Totodile"];
 const HOENN_STARTERS = ["Treecko", "Torchic", "Mudkip"];
 const SINNOH_STARTERS = ["Turtwig", "Chimchar", "Piplup"];
 const UNOVA_STARTERS = ["Snivy", "Tepig", "Oshawott"];
+const KALOS_STARTERS = ["Chespin", "Fennekin", "Froakie"];
+const ALOLA_STARTERS = ["Rowlet", "Litten", "Popplio"];
 const GAMES = [
   ["red", "red", "kanto", KANTO_STARTERS],
   ["blue", "blue", "kanto", KANTO_STARTERS],
@@ -40,7 +43,20 @@ const GAMES = [
   ["white", "white", "unova", UNOVA_STARTERS],
   ["black2", "black-2", "unova2", UNOVA_STARTERS],
   ["white2", "white-2", "unova2", UNOVA_STARTERS],
+  ["x", "x", "kalos", KALOS_STARTERS],
+  ["y", "y", "kalos", KALOS_STARTERS],
+  ["omegaruby", "omega-ruby", "hoenn-oras", HOENN_STARTERS],
+  ["alphasapphire", "alpha-sapphire", "hoenn-oras", HOENN_STARTERS],
+  ["sun", "sun", "alola", ALOLA_STARTERS],
+  ["moon", "moon", "alola", ALOLA_STARTERS],
+  ["ultrasun", "ultra-sun", "alola-ultra", ALOLA_STARTERS],
+  ["ultramoon", "ultra-moon", "alola-ultra", ALOLA_STARTERS],
 ];
+
+// PokéAPI rows that are wrong for a game: Sun/Moon list ORAS's New Mauville Voltorb.
+const SKIPPED_LOCATIONS = { sun: ["new-mauville"], moon: ["new-mauville"] };
+// PokéAPI names Alola's Thrifty Megamart (the abandoned one, full of Ghosts) "Royal Avenue".
+const LOCATION_NAMES = { "thrifty-megamart": "Thrifty Megamart" };
 
 // Encounter methods that don't count as finding a Pokémon in an area.
 const SKIPPED_METHODS = new Set(["npc-trade", "colosseum-bonus-disc-jpn", "colosseum-bonus-disc-us", "pokemon-ranger", "pokemon-channel-pal", "pokemon-battle-revolution", "new-york-pokecenter-wish-eggs"]);
@@ -48,8 +64,10 @@ const SKIPPED_METHODS = new Set(["npc-trade", "colosseum-bonus-disc-jpn", "colos
 // How encounter methods are ordered within an area: the usual ways first.
 const METHOD_ORDER = [
   "walk", "dark-grass", "grass-spots", "cave-spots", "bridge-spots", "yellow-flowers", "purple-flowers",
-  "red-flowers", "rough-terrain", "surf", "surf-spots", "old-rod", "good-rod", "super-rod", "super-rod-spots",
-  "rock-smash", "headbutt", "headbutt-low", "headbutt-normal", "headbutt-high", "seaweed", "honey-tree",
+  "red-flowers", "rough-terrain", "horde", "sos", "surf", "surf-spots", "old-rod", "good-rod", "super-rod",
+  "super-rod-spots", "bubbling-spots", "sos-from-bubbling-spot", "rock-smash", "headbutt", "headbutt-low",
+  "headbutt-normal", "headbutt-high", "seaweed", "honey-tree", "berry-trees", "trash-can-ambush",
+  "rustling-bush-ambush", "ceiling-ambush", "ground-ambush", "sky-ambush", "island-scan",
   "gift", "gift-egg", "static", "pokeflute",
 ];
 const methodRank = (m) => (METHOD_ORDER.includes(m) ? METHOD_ORDER.indexOf(m) : METHOD_ORDER.length);
@@ -70,10 +88,54 @@ const NOTES = {
   "slot2-emerald": "Emerald in slot 2",
   "slot2-firered": "FireRed in slot 2",
   "slot2-leafgreen": "LeafGreen in slot 2",
+  // Gen 6–7
+  "starter-chespin": "If you chose Chespin",
+  "starter-fennekin": "If you chose Fennekin",
+  "starter-froakie": "If you chose Froakie",
+  "other-found-11-times-roaming": "After meeting it 11 times while it roams",
+  "time-minute-00-to-19": "Minutes :00–:19",
+  "time-minute-20-to-39": "Minutes :20–:39",
+  "time-minute-40-to-59": "Minutes :40–:59",
+  "time-04-00-to-19-59": "4:00–19:59",
+  "time-20-00-to-21-59": "20:00–21:59",
+  "time-21-00-to-03-59": "21:00–3:59",
+  "item-tidal-bell": "With the Tidal Bell",
+  "item-clear-bell": "With the Clear Bell",
+  "story-progress-defeated-groudon-or-kyogre": "After the battle at the Cave of Origin",
+  "story-progress-beat-olivias-trial": "After Olivia's grand trial",
+  "story-progress-finished-looker-sidequest": "After Looker's missions",
+  "other-captured-all-ultra-beasts": "After catching every Ultra Beast",
+  "other-nicknamed-cold-item-regice-regirock-registeel3": "With Regice, Regirock and Registeel in your party",
+  "other-dialga-or-palkia-in-party": "With Dialga or Palkia in your party",
+  "other-dialga-palkia-in-party": "With Dialga or Palkia in your party",
+  "other-uxie-mesprit-azelf-in-party": "With Uxie, Mesprit or Azelf in your party",
+  "other-tornadus-thundurus-in-party": "With Tornadus or Thundurus in your party",
+  "other-reshiram-zekrom-in-party": "With Reshiram or Zekrom in your party",
+  "other-raikou-entei-in-party": "With Raikou or Entei in your party",
+  "other-groudon-kyogre-in-party": "With Groudon or Kyogre in your party",
+  "other-castform-in-party": "With Castform in your party",
+  "other-level-100-pokemon-in-party": "With a level 100 Pokémon in your party",
+  "other-scan-qr-code": "QR Scanner",
+  "friend-safari-slot-1": "Friend Safari slot 1",
+  "friend-safari-slot-2": "Friend Safari slot 2",
+  "friend-safari-slot-3": "Friend Safari slot 3",
+  "berry-tree-type-red": "Red Berry trees",
+  "berry-tree-type-blue": "Blue Berry trees",
+  "berry-tree-type-purple": "Purple Berry trees",
+  "berry-tree-type-green": "Green Berry trees",
+  "berry-tree-type-yellow": "Yellow Berry trees",
+  "berry-tree-type-pink": "Pink Berry trees",
+  "trash-can-type-daily": "Any day",
+  "trash-can-type-tuesday": "Tuesdays",
+  "trash-can-type-thursday": "Thursdays",
 };
+const WEEKDAYS = { monday: "Mondays", tuesday: "Tuesdays", wednesday: "Wednesdays", thursday: "Thursdays", friday: "Fridays", saturday: "Saturdays", sunday: "Sundays" };
+for (const [day, label] of Object.entries(WEEKDAYS)) NOTES[`weekday-${day}`] = label;
 // Gifts whose catch PokéAPI doesn't explain, by game and location: when you can get them.
 const GIFT_NOTES = {
   emerald: { "littleroot-town": { note: "From Professor Birch once your Hoenn Pokédex is complete", postGame: true } },
+  sun: { "aether-paradise": { note: "From Gladion after you become Champion", postGame: true } },
+  moon: { "aether-paradise": { note: "From Gladion after you become Champion", postGame: true } },
 };
 // Conditions that mean the Pokémon only turns up after the story (the National Pokédex comes
 // after the Elite Four). Encounters with one are flagged `postGame`; an area left with nothing
@@ -81,6 +143,8 @@ const GIFT_NOTES = {
 const POST_GAME_CONDITIONS = new Set([
   "story-progress-national-dex", "story-progress-hall-of-fame", "story-progress-beat-elite-four-round-two",
   "story-progress-beat-red", "other-snorlax-11-beat-league", "other-received-kanto-starter",
+  "other-found-11-times-roaming", "story-progress-finished-looker-sidequest", "other-captured-all-ultra-beasts",
+  "friend-safari-slot-1", "friend-safari-slot-2", "friend-safari-slot-3",
 ]);
 /** "story-progress-national-dex" → "National dex", for conditions without a hand-written note. */
 const humanize = (id) =>
@@ -122,6 +186,21 @@ const speciesNames = Object.fromEntries(
   csv("pokemon_species_names").filter((n) => n.local_language_id === ENGLISH).map((n) => [n.pokemon_species_id, n.name]),
 );
 const speciesOfPokemon = Object.fromEntries(csv("pokemon").map((p) => [p.id, p.species_id]));
+const pokemonIdentifiers = Object.fromEntries(csv("pokemon").map((p) => [p.id, p.identifier]));
+const speciesIdentifiers = Object.fromEntries(csv("pokemon_species").map((s) => [s.id, s.identifier]));
+/**
+ * Encounters name the species ("Rattata"), so a non-default form gets a note instead:
+ * "Alolan form", "Midnight form", "10% form". Default forms (ids up to 10000) get none.
+ */
+function formNote(pokemonId) {
+  if (Number(pokemonId) < 10000) return undefined;
+  const identifier = pokemonIdentifiers[pokemonId];
+  const regional = regionalForm(identifier);
+  if (regional) return regional;
+  const form = identifier.slice(speciesIdentifiers[speciesOfPokemon[pokemonId]].length + 1);
+  if (/^\d+$/.test(form)) return `${form}% form`;
+  return `${form.replace(/-/g, " ").replace(/\b\w/g, (c) => c.toUpperCase())} form`;
+}
 const encounters = csv("encounters");
 
 // ---------- Species list (for autocomplete) ----------
@@ -162,6 +241,7 @@ for (const [gameId, version, roadmap, starters] of GAMES) {
     if (SKIPPED_METHODS.has(method)) continue;
     const location = locations[areas[e.location_area_id].location_id];
     if (location.startsWith("roaming-") || location.startsWith("unknown-")) continue;
+    if (SKIPPED_LOCATIONS[gameId]?.includes(location)) continue;
 
     const conditions = conditionsByEncounter[e.id] ?? [];
     const noteParts = conditions
@@ -169,6 +249,8 @@ for (const [gameId, version, roadmap, starters] of GAMES) {
       .map((c) => NOTES[c] ?? humanize(c));
     const giftNote = method === "gift" ? GIFT_NOTES[gameId]?.[location] : undefined;
     if (giftNote) noteParts.push(giftNote.note);
+    const form = formNote(e.pokemon_id);
+    if (form) noteParts.unshift(form);
     const afterStory = Boolean(giftNote?.postGame) || conditions.some((c) => POST_GAME_CONDITIONS.has(c));
     const note = [...new Set(noteParts)].join(", ");
     const speciesName = speciesNames[speciesOfPokemon[e.pokemon_id]];
@@ -246,7 +328,7 @@ for (const [gameId, version, roadmap, starters] of GAMES) {
     },
     ...[...listed, ...unlisted].map((id) => ({
       id,
-      name: locationNames[id] ?? id,
+      name: LOCATION_NAMES[id] ?? locationNames[id] ?? id,
       ...((postGame.has(id) || unlisted.includes(id)) && { postGame: true }),
       encounters: [...byLocation.get(id).values()]
         .sort((a, b) => a.areaOrder - b.areaOrder)

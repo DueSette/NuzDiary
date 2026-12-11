@@ -44,6 +44,22 @@ const LOOKS: Record<string, Omit<MethodLook, "label">> = {
   gift: { color: GIFT, icon: "gift" },
   "gift-egg": { color: GIFT, icon: "egg" },
   static: { color: "#e53935", icon: "star" },
+  // Gen 6–7
+  horde: { color: "#558b2f", icon: "grass" },
+  "yellow-flowers": { color: "#e0b020", icon: "grass" },
+  "red-flowers": { color: "#d8434b", icon: "grass" },
+  "purple-flowers": { color: "#8e5cc2", icon: "grass" },
+  "rough-terrain": { color: CAVE, icon: "rock" },
+  "berry-trees": { color: TREE, icon: "tree" },
+  "trash-can-ambush": { color: "#78909c", icon: "sparkle" },
+  "rustling-bush-ambush": { color: "#7cb342", icon: "sparkle" },
+  "ceiling-ambush": { color: CAVE, icon: "sparkle" },
+  "ground-ambush": { color: CAVE, icon: "sparkle" },
+  "sky-ambush": { color: "#64b5f6", icon: "sparkle" },
+  sos: { color: "#f57c00", icon: "sparkle" },
+  "bubbling-spots": { color: ROD, icon: "rod" },
+  "sos-from-bubbling-spot": { color: "#f57c00", icon: "rod" },
+  "island-scan": { color: SPECIAL, icon: "star" },
 };
 
 // "walk" covers tall grass, caves and buildings alike, so the area's name decides which.

@@ -27,17 +27,23 @@ export function placeMilestones(areas, entries) {
   const positions = entries.map((entry) => index.get(key(entry.name)) ?? -1);
   const placement = {};
   let previous = -1;
+  const storyEnd = areas.findIndex((area) => area.postGame);
+  const ownPlaces = entries.map((entry) => (entry.type === "route" ? undefined : ownPlace(entry.name)));
+  // Battles listed before the Elite Four and Champion (values e1–e4, c) are part of the story,
+  // even when their own place is a post-game area (Sun and Moon's Aether Paradise, whose only
+  // Pokémon is a post-game gift).
+  const lastLeague = entries.findLastIndex((entry) => entry.type !== "route" && /^(e[1-4]|c\d?)$/.test(entry.value));
+  const storyLater = entries.map((_, i) => i < lastLeague);
   entries.forEach((entry, i) => {
     if (entry.type === "route") return;
     const before = positions.slice(0, i + 1).filter((p) => p >= 0); // includes the battle's own place
     const after = positions.slice(i + 1).filter((p, j) => p >= 0 && entries[i + 1 + j].type === "route");
-    const own = ownPlace(entry.name);
+    const own = ownPlaces[i];
     // After area `at` (−1 = before all): count the places that would end up on the wrong side.
     // The battle's own place counts most: it must come before, and the battle shouldn't drift
     // far past it.
     // Story battles stay before the post-game areas, unless that's where they happen.
-    const storyEnd = areas.findIndex((area) => area.postGame);
-    const last = storyEnd < 0 || (own !== undefined && own >= storyEnd) ? areas.length - 1 : storyEnd - 1;
+    const last = storyEnd < 0 || (own !== undefined && own >= storyEnd && !storyLater[i]) ? areas.length - 1 : storyEnd - 1;
     let best = -1, bestCost = Infinity;
     for (let at = -1; at <= last; at++) {
       let cost = before.filter((p) => p > at).length + after.filter((p) => p <= at).length;

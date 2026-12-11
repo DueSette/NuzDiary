@@ -17,6 +17,10 @@ const MAPS: Record<string, string> = {
   heartgold: "6/64/JohtoMap.png", soulsilver: "6/64/JohtoMap.png",
   black: "b/b4/Unova.png", white: "b/b4/Unova.png",
   black2: "0/01/Unova_B2W2.png", white2: "0/01/Unova_B2W2.png",
+  x: "8/8a/Kalos_alt.png", y: "8/8a/Kalos_alt.png",
+  omegaruby: "8/85/Hoenn_ORAS.png", alphasapphire: "8/85/Hoenn_ORAS.png",
+  sun: "8/8d/Alola_artwork.png", moon: "8/8d/Alola_artwork.png",
+  ultrasun: "0/0b/Alola_USUM_artwork.png", ultramoon: "0/0b/Alola_USUM_artwork.png",
 };
 
 /** The map for a run: its game's, unless it's a hack set in a region of its own (Unbound). */

@@ -1,0 +1,66 @@
+# Omega Ruby / Alpha Sapphire
+# PokéAPI has no ORAS data for the sea routes (122, 124–134) or DexNav-only Pokémon.
+hoenn-route-101
+hoenn-route-103
+hoenn-route-102
+hoenn-route-104
+petalburg-woods
+hoenn-route-116
+rusturf-tunnel
+granite-cave
+hoenn-route-106
+hoenn-route-105
+hoenn-route-107
+slateport-city   # contest Pikachu
+hoenn-route-110
+new-mauville
+hoenn-route-117
+verdanturf-town
+hoenn-route-111
+hoenn-route-112
+fiery-path
+hoenn-route-113
+fallarbor-town
+hoenn-route-114
+meteor-falls
+hoenn-route-115
+jagged-pass
+lavaridge-town   # Togepi or Wynaut egg
+hoenn-route-108
+hoenn-route-109
+sea-mauville
+hoenn-route-118
+southern-island   # Latios/Latias, part of the story in ORAS
+hoenn-route-119
+hoenn-route-120
+scorched-slab
+hoenn-route-121
+hoenn-safari-zone
+mt-pyre
+hoenn-route-123
+lilycove-city
+team-magma-hideout
+team-aqua-hideout
+mossdeep-city   # Beldum from Steven's house
+mossdeep-space-center
+shoal-cave
+seafloor-cavern
+cave-of-origin
+sky-pillar
+mirage-spot-island
+soaring-in-the-sky
+desert-ruins
+island-cave
+ancient-tomb
+hoenn-victory-road
+# Post-game
+battle-resort
+pathless-plain
+nameless-cavern
+fabled-cave
+gnarled-den
+trackless-forest
+crescent-isle
+mirage-spot-cave
+mirage-spot-forest
+mirage-spot-mountain

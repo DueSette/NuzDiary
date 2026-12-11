@@ -11,7 +11,7 @@ const available = new Set(readFileSync("data-source/showdown/trainers.txt", "utf
 const BASE_GAME = {
   "renegade-platinum": "platinum", "sacred-gold": "heartgold", "storm-silver": "soulsilver",
   "blaze-black-2-redux": "black2", "volt-white-2-redux": "white2",
-  "inclement-emerald": "emerald", "rising-ruby": "ruby", "sinking-sapphire": "sapphire",
+  "inclement-emerald": "emerald", "rising-ruby": "omegaruby", "sinking-sapphire": "alphasapphire",
   "radical-red": "firered", unbound: "firered",
 };
 
@@ -26,6 +26,9 @@ const STYLES = {
   heartgold: ["gen4hgss", "hgss", "gen4"], soulsilver: ["gen4hgss", "hgss", "gen4"],
   black: ["gen5bw", "bw", "gen5"], white: ["gen5bw", "bw", "gen5"],
   black2: ["gen5bw2", "bw2", "gen5", "gen5bw"], white2: ["gen5bw2", "bw2", "gen5", "gen5bw"],
+  x: ["gen6xy", "gen6"], y: ["gen6xy", "gen6"],
+  omegaruby: ["gen6oras", "gen6"], alphasapphire: ["gen6oras", "gen6"],
+  sun: ["gen7"], moon: ["gen7"], ultrasun: ["usum", "gen7"], ultramoon: ["usum", "gen7"],
 };
 
 const GENERATION = {
@@ -33,6 +36,7 @@ const GENERATION = {
   ruby: 3, sapphire: 3, emerald: 3, firered: 3, leafgreen: 3,
   diamond: 4, pearl: 4, platinum: 4, heartgold: 4, soulsilver: 4,
   black: 5, white: 5, black2: 5, white2: 5,
+  x: 6, y: 6, omegaruby: 6, alphasapphire: 6, sun: 7, moon: 7, ultrasun: 7, ultramoon: 7,
 };
 
 // A plain "Grunt" is whichever villain team the game has.
@@ -42,6 +46,8 @@ const GRUNTS = {
   ruby: "magmagrunt", sapphire: "aquagrunt", emerald: "magmagrunt",
   diamond: "galacticgrunt", pearl: "galacticgrunt", platinum: "galacticgrunt",
   black: "plasmagrunt", white: "plasmagrunt", black2: "plasmagrunt", white2: "plasmagrunt",
+  x: "flaregrunt", y: "flaregrunt", omegaruby: "magmagrunt", alphasapphire: "aquagrunt",
+  sun: "skullgrunt", moon: "skullgrunt", ultrasun: "skullgrunt", ultramoon: "skullgrunt",
 };
 
 // Names that aren't simply the trainer's name in Showdown (or are misspelt in the data).
@@ -73,7 +79,9 @@ export function trainerSprites(battleName, datasetId) {
   const game = BASE_GAME[datasetId] ?? datasetId;
   const name = battleName
     .replace(/\(.*?\)/g, "") // "Blue (Optional)", "Aaron (Team A)"
-    .replace(/^(Executive|Rocket Boss|Castle Valet|Arcade Star|Elder|Admin|Champion|\w+ Trainer)\s+/i, "")
+    .replace(/^(Executive|Rocket Boss|Castle Valet|Arcade Star|Elder|Admin|Champion|Island Kahuna|Captain|Ultra|\w+ Trainer)\s+/i, "")
+    // Alola's trials end with a Totem Pokémon, but they're the captain's: "Lana's trial" → Lana
+    .replace(/^(\w+)'s trial$/i, "$1")
     .trim();
   const whole = spriteFor(name, game); // "Tate & Liza" has a sprite of its own
   if (whole) return [whole];
