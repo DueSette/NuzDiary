@@ -94,6 +94,8 @@ const RIVALS = {
   sinnoh: /^(Barry|Rival)\b/,
   unova: /^(Cheren|Bianca)$/, // Black/White
   borrius: /^Rival\b/, // Unbound
+  kalos: /^(Serena|Calem)$/, // Shauna, Tierno and Trevor are friends, not the rival
+  alola: /^(Hau|Gladion)$/,
 };
 // In Black 2/White 2 Cheren is a Gym Leader and Bianca the professor's assistant.
 const B2W2_RIVALS = /^Hugh\b/;
@@ -127,6 +129,10 @@ const HOENN_PAIRED_RIVALS = ["inclement-emerald"];
 // Hacks that call the rival just "Rival", like Ruby/Sapphire, but have no decomp builds.
 const HOENN_RIVAL_HACKS = ["rising-ruby", "sinking-sapphire", "omegaruby", "alphasapphire"];
 const RIVAL_OF = { May: "brendan", Brendan: "may" };
+// X and Y: playing as Calem, your rival is Serena, and the other way round. Same teams;
+// nuzlocke.app's data calls the rival Serena.
+const KALOS_GAMES = ["x", "y"];
+const KALOS_RIVALS = { calem: "Serena", serena: "Calem" };
 const speciesList = JSON.parse(readFileSync("src/data/species.json", "utf8"));
 const decompCache = {};
 function decompIndex(dexId) {
@@ -356,6 +362,8 @@ for (const [datasetId, gameKey] of Object.entries(DATASETS)) {
       }
       // Named and drawn as May or Brendan, depending on who the player is.
       const namedByCharacter = hoennRival || (HOENN_RIVAL_HACKS.includes(datasetId) && kind === "rival" && battleName === "Rival");
+      const kalosRival = KALOS_GAMES.includes(datasetId) && kind === "rival";
+      const rivalByCharacter = namedByCharacter ? HOENN_RIVALS : kalosRival ? KALOS_RIVALS : null;
       // Some Hoenn hacks list both rivals with their own teams: you only meet the one who isn't you.
       const onlyAs = kind === "rival" && !hoennRival && HOENN_PAIRED_RIVALS.includes(datasetId) && RIVAL_OF[battleName];
       return {
@@ -363,11 +371,11 @@ for (const [datasetId, gameKey] of Object.entries(DATASETS)) {
         name: trainer.name || battle.boss,
         ...(onlyAs && { onlyAs }),
         // The rival's name for each player character, where it depends on it
-        ...(namedByCharacter && { nameAs: HOENN_RIVALS }),
+        ...(rivalByCharacter && { nameAs: rivalByCharacter }),
         // Showdown trainer sprite names, in this game's style (and per player character)
         sprites: trainerSprites(battleName, datasetId),
-        ...(namedByCharacter && {
-          spritesAs: Object.fromEntries(Object.entries(HOENN_RIVALS).map(([c, rival]) => [c, trainerSprites(rival, datasetId)])),
+        ...(rivalByCharacter && {
+          spritesAs: Object.fromEntries(Object.entries(rivalByCharacter).map(([c, rival]) => [c, trainerSprites(rival, datasetId)])),
         }),
         kind,
         location: battle.name,
