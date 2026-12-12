@@ -30,10 +30,12 @@ export interface SavePokemon {
   metLevel?: number;
   /** Gen 3 on */
   nature?: string;
+  /** Gen 4 on: the form's index (Unown's letter, Shellos's sea, Burmy's cloak...), 0 for the usual one */
+  form?: number;
 }
 
 export interface SaveData {
-  generation: 1 | 2 | 3 | 4 | 5;
+  generation: 1 | 2 | 3 | 4 | 5 | 6;
   /** When the save tells versions of a generation apart, e.g. "crystal" and "gold-silver" */
   version?: string;
   trainer: {
