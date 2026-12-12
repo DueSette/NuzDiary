@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { loadAreaDetails, trainerLevel, type AreaDetails, type AreaDetailsData, type AreaItem, type AreaTrainer } from "../data/areaDetails";
+import { capLevel, loadAreaDetails, trainerLevel, type AreaDetails, type AreaDetailsData, type AreaItem, type AreaTrainer } from "../data/areaDetails";
 import type { Area } from "../data/encounterData";
 import { aceLevel, milestoneName, scalesWithPlayer, teamFor, type Milestone, type TeamMember } from "../data/milestones";
 import type { Encounter } from "../types";
@@ -221,13 +221,27 @@ function AreaStop({ area, encounter, owned, details, levelCap, skipped, onLog }:
   const trainers = details?.trainers ?? [];
   const items = details?.items ?? [];
   // Trainers above the leg's level cap are met on a later visit (after Surf, or a story event).
-  const isLater = (t: AreaTrainer) => levelCap !== undefined && trainerLevel(t) > levelCap;
+  // Teams set relative to the cap scale with it, so they're never "later".
+  const isLater = (t: AreaTrainer) => !t.relative && levelCap !== undefined && trainerLevel(t) > levelCap;
   const now = trainers.filter((t) => !isLater(t));
   const later = trainers.filter(isLater);
-  const levels = now.map(trainerLevel);
+  const levels = now.filter((t) => !t.relative).map(trainerLevel);
+  const relativeLevels = now.filter((t) => t.relative).map(trainerLevel);
+  const levelSummary = [levels.length ? `Lv. ${levelRange(levels)}` : "", relativeLevels.length ? capRange(relativeLevels) : ""].filter(Boolean).join(", ");
   const hidden = items.filter((i) => i.hidden).length;
   return (
-    <li className={`area-stop ${encounter ? `area-${encounter.outcome}` : ""} ${skipped ? "area-skipped" : ""}`}>
+    <li
+      className={`area-stop ${encounter ? `area-${encounter.outcome}` : "area-loggable"} ${skipped ? "area-skipped" : ""}`}
+      // Until something's logged here, the whole area opens New Encounter. Its own buttons (a
+      // Pokémon's Pokédex entry, the trainers and items) still do their own thing.
+      onClick={
+        encounter
+          ? undefined
+          : (event) => {
+              if (!(event.target as Element).closest("button, a, input, select, .area-panel")) onLog();
+            }
+      }
+    >
       <div className="area-stop-head">
         <strong className="area-stop-name">{area.name}</strong>
         <span className="area-stop-methods">
@@ -281,7 +295,7 @@ function AreaStop({ area, encounter, owned, details, levelCap, skipped, onLog }:
         <div className="area-stop-chips">
           {trainers.length > 0 && (
             <button className={`area-chip ${shown === "trainers" ? "active" : ""}`} onClick={() => toggle("trainers")} aria-expanded={shown === "trainers"}>
-              {now.length > 0 ? `${now.length} trainer${now.length === 1 ? "" : "s"} · Lv. ${levelRange(levels)}` : "Trainers"}
+              {now.length > 0 ? `${now.length} trainer${now.length === 1 ? "" : "s"} · ${levelSummary}` : "Trainers"}
               {later.length > 0 && <span className="area-chip-later"> · {later.length} later</span>}
             </button>
           )}
@@ -332,6 +346,12 @@ function levelRange(levels: number[]) {
   return min === max ? `${min}` : `${min}–${max}`;
 }
 
+/** "Cap −1 to Cap +2", or "Cap" when they're all the same */
+function capRange(offsets: number[]) {
+  const [min, max] = [Math.min(...offsets), Math.max(...offsets)];
+  return min === max ? capLevel(min) : `${capLevel(min)} to ${capLevel(max)}`;
+}
+
 /** Things in the area itself first, then each place within or next to it. */
 function byPlace<T extends AreaTrainer | AreaItem>(things: T[]): [string | undefined, T[]][] {
   const groups = new Map<string | undefined, T[]>();
@@ -349,13 +369,16 @@ function TrainerList({ trainers }: { trainers: AreaTrainer[] }) {
           <ul className="area-trainers">
             {list.map((trainer, i) => (
               <li key={i} className="area-trainer">
-                <span className="area-trainer-name">{trainer.name}</span>
+                <span className="area-trainer-name">
+                  {trainer.name}
+                  {trainer.note && <small className="area-trainer-note">{trainer.note}</small>}
+                </span>
                 <span className="area-trainer-team">
                   {trainer.mons.map(([name, level], j) => (
                     <SpeciesLink key={j} species={name}>
-                      <span className="area-trainer-mon" title={`${name} Lv. ${level}`}>
+                      <span className="area-trainer-mon" title={`${name} ${trainer.relative ? `at ${capLevel(level)}` : `Lv. ${level}`}`}>
                         <Sprite species={name} size={26} />
-                        <small>{level}</small>
+                        <small>{trainer.relative ? capLevel(level).replace("Cap ", "").replace(/^Cap$/, "cap") : level}</small>
                       </span>
                     </SpeciesLink>
                   ))}

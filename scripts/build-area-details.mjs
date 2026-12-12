@@ -16,6 +16,8 @@
 
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { decompTrainers, makeSpeciesLookup } from "./decomp-trainers.mjs";
+import { readPdfText, toLines } from "./pdf-text.mjs";
+import { readXlsx } from "./xlsx-text.mjs";
 
 const ROOT = "data-source/decomps/";
 const OUT = "src/data/area-details/";
@@ -661,7 +663,169 @@ function sacredGoldItems(areas) {
   return [...base, ...added];
 }
 
+/**
+ * Inclement Emerald's docs (a shared Google Drive folder, see INCLEMENT_DOCS): a spreadsheet of
+ * the important trainers, and a PDF of the earliest place to get each useful item. Regular
+ * trainers aren't documented, so only the "Others" sheet's optional battles are listed (the
+ * other sheets are the roadmap's milestones). Without the files, Inclement gets nothing.
+ */
+const INCLEMENT_DOCS = HACK_DOCS + "inclement/";
+
+/** Doc places that aren't roadmap areas → [the place to show, the area it's in] */
+const INCLEMENT_PLACES = [
+  [/^Trick [Hh]ouse/, null, "Route 110"],
+  [/^House above Mauville/, "Winstrates' house", "Route 111"],
+  [/^Mauville/, "Mauville City", "Route 110"],
+  [/^Verdant Glade/, null, "Verdanturf Glade"],
+  [/^(Team )?Magma Hideout|^MAGMA_HIDEOUT/, "Team Magma Hideout", "Team Magma Hideout"],
+  [/^Safari Zone|^SAFARI_ZONE/, "Safari Zone", "Route 121"],
+  [/^Fallarbor/, "Fallarbor Town", "Route 113"],
+  [/^Pokémon Fan Club/, "Pokémon Fan Club", "Slateport City"],
+  [/^(Petalburg|Dewford|Mossdeep) Gym/, null, null],
+];
+/** "Trick House 4" → ["Trick House 4", "Route 110"]; "Petalburg Woods 2" → ["Petalburg Woods"] */
+function inclementPlace(text) {
+  const place = text.replace(/\(.*?\)/g, "").split(":")[0].replace(/\s+/g, " ").trim();
+  const rule = INCLEMENT_PLACES.find(([re]) => re.test(place));
+  if (rule?.[2]) return [rule[1] ?? place, rule[2]];
+  // "Petalburg Woods 2": the doc numbers some places' parts
+  return [/^Route /.test(place) ? place : place.replace(/ \d+$/, "")];
+}
+
+/** "Max Level -1" → -1 */
+const capOffset = (text) => Number(text.match(/Max Level\s*([+-]\s*\d+)?/i)?.[1]?.replace(/\s/g, "") ?? 0);
+/** "Mega Venusaur", "Landorus-Therian" → the species */
+const inclementSpecies = (name) => docSpecies(name.replace(/^(Mega|Primal|Alolan|Galarian) /, "").replace(/_/g, " "));
+
+function inclementTrainers() {
+  if (!existsSync(INCLEMENT_DOCS + "trainers.xlsx")) return [];
+  const rows = readXlsx(INCLEMENT_DOCS + "trainers.xlsx").get("Others") ?? [];
+  const maps = [];
+  let group = null; // { title, place, note, trainers }
+  let columns = []; // [column, trainer] for the trainers side by side in the current block
+  rows.forEach((row, n) => {
+    const label = row?.[1];
+    if (label === "Trainer") {
+      const named = row.map((text, col) => [col, text]).filter(([col, text]) => col > 1 && text);
+      // "Winstrate Family" heads a group whose battles come next ("#1: Victor", "#2: Victoria")
+      if (named.length === 1 && !/^#\d/.test(named[0][1]) && rows[n + 1]?.[1] === "Info" && rows[n + 3]?.[1] === "Trainer") {
+        group = { title: named[0][1].replace(/ Family$/, ""), trainers: [] };
+        columns = [];
+        return;
+      }
+      const isMember = group?.title && /^#\d/.test(named[0][1]);
+      if (!isMember) group = { title: null, trainers: [] };
+      columns = named.map(([col, text]) => {
+        const postGame = /\(Post-game\)/i.test(text);
+        const name = text.replace(/^#\d+:\s*/, "").replace(/\s*\(.*?\)/g, "").trim();
+        const trainer = { name: group.title ? `${group.title} ${name}` : name, mons: [], relative: true, notes: postGame ? ["Post-game"] : [] };
+        if (/\(Must beat (.*?)\)/i.test(text)) trainer.notes.push(`After ${text.match(/\(Must beat (.*?)\)/i)[1]}`);
+        group.trainers.push(trainer);
+        return [col, trainer];
+      });
+      maps.push(group);
+    } else if (label === "Info") {
+      for (const text of row.filter(Boolean)) {
+        const location = text.match(/^Location:\s*(.+)/);
+        if (location) group.place = inclementPlace(location[1]);
+        const reward = text.match(/^Reward:\s*(.+)/);
+        if (reward && !/^-+$|Bragging/i.test(reward[1].trim())) group.reward = `Reward: ${reward[1].trim()}`;
+      }
+    } else if (label === "Pokemon" || label === "Level") {
+      const owner = (col) => [...columns].reverse().find(([from]) => col >= from)?.[1];
+      row.forEach((text, col) => {
+        const trainer = col > 1 && text && owner(col);
+        if (!trainer) return;
+        if (label === "Pokemon") trainer.mons.push([inclementSpecies(text), 0, col]);
+        else {
+          const mon = trainer.mons.find((m) => m[2] === col);
+          if (mon) mon[1] = capOffset(text);
+        }
+      });
+    }
+  });
+  return [...new Set(maps)].map((g) => ({
+    place: g.place ?? [g.title],
+    trainers: g.trainers.map((t, i) => {
+      const notes = [...t.notes, ...(g.reward && i === g.trainers.length - 1 ? [g.reward] : [])];
+      return { name: t.name, mons: t.mons.map(([species, level]) => [species, level]), relative: true, ...(notes.length ? { note: notes.join(" · ") } : {}) };
+    }),
+    items: [],
+  }));
+}
+
+/** "Charizardite_X" → "Charizardite X", "Up - Grade" → "Up-Grade" */
+const inclementItemName = (text) => text.replace(/_/g, " ").replace(/\s*-\s*/g, "-").replace(/\s+/g, " ").replace(/\s*\(x\d+\)$/i, "").trim();
+/** Got some other way than picking it up on the way: shops, trades, wild Pokémon */
+const INCLEMENT_ELSEWHERE = /^(Buy|Wild)|Held by|Mart\b|Market|Dep(artmen)?t\.? Store|^Wild\b|^Any\b/i;
+
+function inclementItems() {
+  const base = GAMES.emerald().map((map) => ({
+    ...map,
+    // Emerald's places that Inclement's roadmap names differently
+    place: INCLEMENT_PLACES.some(([re, , area]) => area && re.test([map.place].flat()[0])) ? inclementPlace([map.place].flat()[0]) : map.place,
+    trainers: [],
+    // Inclement turned the hidden Heart Scales into Bottle Caps
+    items: map.items.map((item) => (item.name === "Heart Scale" && item.hidden ? { ...item, name: "Bottle Cap" } : item)),
+  }));
+  if (!existsSync(INCLEMENT_DOCS + "items.pdf")) return base;
+  const lines = toLines(readPdfText(INCLEMENT_DOCS + "items.pdf"));
+  const textOf = (runs) => runs.map((r) => r.text).join("").replace(/\s+/g, " ").trim();
+  const documented = new Set();
+  const added = [];
+  let columns = null; // where the Location and Method columns start
+  let bottleCaps = false;
+  for (const line of lines) {
+    const text = textOf(line.runs);
+    if (!text) continue;
+    const x = Math.round(line.runs.find((r) => r.text.trim())?.x ?? 0);
+    const heading = line.runs.map((r) => r.text.trim()).filter(Boolean);
+    if (heading[0] === "Item" && heading.includes("Location")) {
+      const at = (word) => line.runs.find((r) => r.text.trim() === word)?.x;
+      columns = [at("Location") - 2, (at("Method") ?? 1e4) - 2];
+      continue;
+    }
+    if (x <= 73) {
+      // A section heading or paragraph ends the table
+      columns = null;
+      if (/^One-? ?time locations/i.test(text)) bottleCaps = true;
+      else if (/^Repeatable/i.test(text)) bottleCaps = false;
+      continue;
+    }
+    if (bottleCaps) {
+      // "• Route 110: Hidden in a clear patch in the grass"
+      const m = text.match(/^•\s*(.+?):\s*(.+)$/);
+      if (!m || /^All hidden items/i.test(m[1]) || /Trade|Buy/i.test(m[2])) continue;
+      const hidden = /hidden/i.test(m[2]);
+      added.push({ place: inclementPlace(m[1]), trainers: [], items: [{ name: "Bottle Cap", ...(hidden ? { hidden: true } : {}), note: m[2].replace(/^Hidden\s*/i, "").replace(/^\w/, (c) => c.toUpperCase()) }] });
+      continue;
+    }
+    if (!columns) continue;
+    const cell = (from, to) => textOf(line.runs.filter((r) => r.x >= from && r.x < to));
+    const [itemText, where, method] = [cell(0, columns[0]), cell(columns[0], columns[1]), cell(columns[1], 1e4)];
+    if (!itemText || !where || /^All$/.test(itemText)) continue;
+    const name = inclementItemName(itemText);
+    documented.add(key(name));
+    const respawns = columns[1] >= 1e4 - 2; // the "Respawning Items" table has no Method column
+    for (const part of where.split(/,\s*(?![^()]*\))/)) {
+      if (INCLEMENT_ELSEWHERE.test(part) || INCLEMENT_ELSEWHERE.test(method)) continue;
+      const hidden = respawns || /\(hidden\)/i.test(part) || /^Hidden item$/i.test(method);
+      const needs = part.match(/\(req:\s*([^)]*)\)?/i)?.[1]?.trim();
+      const notes = [
+        ...(method && !/^(Find\b|Hidden item$)/i.test(method) ? [method.replace(/^Defeat /, "Beat ")] : []),
+        ...(needs ? [`Needs ${needs}`] : []),
+        ...(respawns ? ["Respawns daily"] : []),
+      ];
+      added.push({ place: inclementPlace(part), trainers: [], items: [{ name, ...(hidden ? { hidden: true } : {}), ...(notes.length ? { note: notes.join(" · ") } : {}) }] });
+    }
+  }
+  // The doc gives every TM and the items it lists a place of their own: drop Emerald's.
+  for (const map of base) map.items = map.items.filter((item) => !/^(TM|HM)\d/.test(item.name) && !documented.has(key(item.name)));
+  return [...base, ...added];
+}
+
 const HACKS = {
+  "inclement-emerald": () => [...inclementTrainers(), ...inclementItems()],
   "renegade-platinum": () => [...drayanoTrainers("renegade-platinum-trainers.txt"), ...renegadeItems()],
   "sacred-gold": (areas) => [...drayanoTrainers("sgss-trainers.txt"), ...sacredGoldItems(areas)],
   "storm-silver": (areas) => [...drayanoTrainers("sgss-trainers.txt"), ...sacredGoldItems(areas)],
@@ -673,6 +837,104 @@ const HACKS = {
 
 /** Sub-places that only say which part of an area: not worth a heading of their own. */
 const PART_OF_AREA = /^(North|South|East|West|Northeast|Northwest|Southeast|Southwest|Inside|Outside|Entrance|Exit|Upper|Lower|Top|Bottom|Interior|Exterior|B?\d+F|Room \d+|Part \d+)\b/i;
+
+// ---------- TM and HM names ----------
+// Some decompilations name machines by number only ("TM12"), others by move only ("TM Taunt").
+// Shown as the game does in the bag: "TM12 Taunt".
+
+/** Move names in English, by PokéAPI identifier ("solar-beam" → "Solar Beam") and by key */
+const MOVE_NAMES = (() => {
+  const english = new Map();
+  for (const line of readFileSync("data-source/pokeapi/move_names.csv", "utf8").split("\n").slice(1)) {
+    const [id, language, name] = line.split(",");
+    if (language === "9") english.set(id, name.trim());
+  }
+  const byKey = new Map();
+  for (const line of readFileSync("data-source/pokeapi/moves.csv", "utf8").split("\n").slice(1)) {
+    const [id, identifier] = line.split(",");
+    const name = english.get(id);
+    if (name) byKey.set(key(identifier), name);
+  }
+  return byKey;
+})();
+const moveName = (text) => MOVE_NAMES.get(key(text)) ?? text;
+
+/** Gen 1's TM01–50 and HM01–05 (Red, Blue, Yellow) */
+const GEN1_TMS = [
+  "Mega Punch", "Razor Wind", "Swords Dance", "Whirlwind", "Mega Kick", "Toxic", "Horn Drill", "Body Slam", "Take Down", "Double-Edge",
+  "Bubble Beam", "Water Gun", "Ice Beam", "Blizzard", "Hyper Beam", "Pay Day", "Submission", "Counter", "Seismic Toss", "Rage",
+  "Mega Drain", "Solar Beam", "Dragon Rage", "Thunderbolt", "Thunder", "Earthquake", "Fissure", "Dig", "Psychic", "Teleport",
+  "Mimic", "Double Team", "Reflect", "Bide", "Metronome", "Self-Destruct", "Egg Bomb", "Fire Blast", "Swift", "Skull Bash",
+  "Soft-Boiled", "Dream Eater", "Sky Attack", "Rest", "Thunder Wave", "Psywave", "Explosion", "Rock Slide", "Tri Attack", "Substitute",
+];
+const GEN1_HMS = ["Cut", "Fly", "Surf", "Strength", "Flash"];
+/** Gen 2's TM01–50 and HM01–07 (Gold, Silver, Crystal) */
+const GEN2_TMS = [
+  "Dynamic Punch", "Headbutt", "Curse", "Rollout", "Roar", "Toxic", "Zap Cannon", "Rock Smash", "Psych Up", "Hidden Power",
+  "Sunny Day", "Sweet Scent", "Snore", "Blizzard", "Hyper Beam", "Icy Wind", "Protect", "Rain Dance", "Giga Drain", "Endure",
+  "Frustration", "Solar Beam", "Iron Tail", "Dragon Breath", "Thunder", "Earthquake", "Return", "Dig", "Psychic", "Shadow Ball",
+  "Mud-Slap", "Double Team", "Ice Punch", "Swagger", "Sleep Talk", "Sludge Bomb", "Sandstorm", "Fire Blast", "Swift", "Defense Curl",
+  "Thunder Punch", "Dream Eater", "Detect", "Rest", "Attract", "Thief", "Steel Wing", "Fire Punch", "Fury Cutter", "Nightmare",
+];
+const GEN2_HMS = ["Cut", "Fly", "Surf", "Strength", "Flash", "Whirlpool", "Waterfall"];
+
+/** Gen 3's TM01–50 and HM01–08 (Ruby to Emerald, FireRed and LeafGreen) */
+const GEN3_TMS = [
+  "Focus Punch", "Dragon Claw", "Water Pulse", "Calm Mind", "Roar", "Toxic", "Hail", "Bulk Up", "Bullet Seed", "Hidden Power",
+  "Sunny Day", "Taunt", "Ice Beam", "Blizzard", "Hyper Beam", "Light Screen", "Protect", "Rain Dance", "Giga Drain", "Safeguard",
+  "Frustration", "Solar Beam", "Iron Tail", "Thunderbolt", "Thunder", "Earthquake", "Return", "Dig", "Psychic", "Shadow Ball",
+  "Brick Break", "Double Team", "Reflect", "Shock Wave", "Flamethrower", "Sludge Bomb", "Sandstorm", "Fire Blast", "Rock Tomb", "Aerial Ace",
+  "Torment", "Facade", "Secret Power", "Rest", "Attract", "Thief", "Steel Wing", "Skill Swap", "Snatch", "Overheat",
+];
+const GEN3_HMS = ["Cut", "Fly", "Surf", "Strength", "Flash", "Rock Smash", "Waterfall", "Dive"];
+
+/** Gen 4's TM01–92 and HM01–08, from HeartGold/SoulSilver's item constants ("TM_FOCUS_PUNCH  ITEM_TM01") */
+const GEN4_MACHINES = (() => {
+  const machines = {};
+  for (const m of read("pokeheartgold/include/constants/items.h").matchAll(/^#define (?:TM|HM)_(\w+)\s+ITEM_((?:TM|HM)\d+)/gm)) {
+    machines[m[2]] = moveName(m[1]);
+  }
+  return machines;
+})();
+// Gen 4's first 50 TMs are Gen 3's: a check on the list above
+GEN3_TMS.forEach((move, i) => {
+  const tm = `TM${String(i + 1).padStart(2, "0")}`;
+  if (GEN4_MACHINES[tm] && key(GEN4_MACHINES[tm]) !== key(move)) throw new Error(`${tm}: ${move} in Gen 3, ${GEN4_MACHINES[tm]} in Gen 4`);
+});
+
+const tmNumber = (i) => String(i + 1).padStart(2, "0");
+const machineTable = (tms, hms) => Object.fromEntries([...tms.map((m, i) => [`TM${tmNumber(i)}`, m]), ...hms.map((m, i) => [`HM${tmNumber(i)}`, m])]);
+const GEN1_MACHINES = machineTable(GEN1_TMS, GEN1_HMS);
+const GEN2_MACHINES = machineTable(GEN2_TMS, GEN2_HMS);
+const GEN3_MACHINES = machineTable(GEN3_TMS, GEN3_HMS);
+/** The games whose machines get named, and how */
+const MACHINES = {
+  red: GEN1_MACHINES, blue: GEN1_MACHINES, yellow: GEN1_MACHINES,
+  gold: GEN2_MACHINES, silver: GEN2_MACHINES, crystal: GEN2_MACHINES,
+  ruby: GEN3_MACHINES, sapphire: GEN3_MACHINES, emerald: GEN3_MACHINES, firered: GEN3_MACHINES, leafgreen: GEN3_MACHINES,
+  "inclement-emerald": GEN3_MACHINES,
+  platinum: GEN4_MACHINES, "renegade-platinum": GEN4_MACHINES,
+  // HeartGold/SoulSilver's HM05 is Whirlpool (the constants keep Diamond/Pearl's Defog)
+  heartgold: { ...GEN4_MACHINES, HM05: "Whirlpool" }, soulsilver: { ...GEN4_MACHINES, HM05: "Whirlpool" },
+  "sacred-gold": { ...GEN4_MACHINES, HM05: "Whirlpool" }, "storm-silver": { ...GEN4_MACHINES, HM05: "Whirlpool" },
+};
+
+/** "TM12" → "TM12 Taunt", "TM Earthquake" → "TM26 Earthquake"; anything else as it is */
+function machineName(name, machines) {
+  if (!machines) return name;
+  const numbered = name.match(/^(TM|HM) ?(\d+)$/);
+  if (numbered) {
+    const id = `${numbered[1]}${numbered[2].padStart(2, "0")}`;
+    return machines[id] ? `${id} ${machines[id]}` : name;
+  }
+  const named = name.match(/^(TM|HM) ([A-Za-z].*)$/);
+  if (named) {
+    const id = Object.keys(machines).find((m) => m.startsWith(named[1]) && key(machines[m]) === key(named[2]));
+    if (!id) throw new Error(`${name}: not in this game's TM list`);
+    return `${id} ${machines[id]}`;
+  }
+  return name;
+}
 
 mkdirSync(OUT, { recursive: true });
 for (const [gameId, build] of [...Object.entries(GAMES), ...Object.entries(HACKS)]) {
@@ -731,10 +993,10 @@ for (const [gameId, build] of [...Object.entries(GAMES), ...Object.entries(HACKS
       // rematch); keep the first.
       const signature = `${t.name}|${t.mons.map((m) => m.join(":")).join(",")}`;
       if (entry.trainers.some((x) => `${x.name}|${x.mons.map((m) => m.join(":")).join(",")}` === signature)) continue;
-      entry.trainers.push({ name: t.name, mons: t.mons, ...at });
+      entry.trainers.push({ name: t.name, mons: t.mons, ...(t.relative ? { relative: true } : {}), ...(t.note ? { note: t.note } : {}), ...at });
       trainerCount++;
     }
-    entry.items.push(...map.items.map((item) => ({ ...item, ...at })));
+    entry.items.push(...map.items.map((item) => ({ ...item, name: machineName(item.name, MACHINES[gameId]), ...at })));
     itemCount += map.items.length;
   }
   writeFileSync(`${OUT}${gameId}.json`, JSON.stringify(details) + "\n");
