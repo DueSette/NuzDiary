@@ -1,5 +1,4 @@
-import { useEffect, useState, type ChangeEvent } from "react";
-import { imageFileToDataUrl, loadArt, removeArt, saveArt } from "../art";
+import { useEffect, useState } from "react";
 import { loadEncounterData, speciesUpTo, type EncounterData } from "../data/encounterData";
 import { findGame } from "../data/games";
 import { findHack } from "../data/hacks";
@@ -56,8 +55,6 @@ export function RunDetail({ run, onChange, onBack, onDelete }: RunDetailProps) {
   const [view, setView] = useState<View>("overview");
   // The area to start the New Encounter page on, when opened from the roadmap.
   const [logAreaId, setLogAreaId] = useState<string | undefined>();
-  const [artUrl, setArtUrl] = useState<string | null>(null);
-  const [artError, setArtError] = useState<string | null>(null);
   // The game's (or ROM hack's) areas and encounters. "loading" until the file has arrived.
   const [encounterData, setEncounterData] = useState<EncounterData | null | "loading">("loading");
   const hack = findHack(run.hackId);
@@ -101,36 +98,6 @@ export function RunDetail({ run, onChange, onBack, onDelete }: RunDetailProps) {
       cancelled = true;
     };
   }, [datasetId]);
-
-  // Load this game's artwork whenever the game changes.
-  useEffect(() => {
-    let cancelled = false; // ignore a slow answer that arrives after we've moved on
-    loadArt(run.gameId)
-      .then((url) => !cancelled && setArtUrl(url))
-      .catch(() => !cancelled && setArtUrl(null));
-    return () => {
-      cancelled = true;
-    };
-  }, [run.gameId]);
-
-  async function handleArtPicked(event: ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0];
-    event.target.value = ""; // so picking the same file again still triggers a change
-    if (!file) return;
-    try {
-      const url = await imageFileToDataUrl(file);
-      await saveArt(run.gameId, url);
-      setArtUrl(url);
-      setArtError(null);
-    } catch (error) {
-      setArtError(`Couldn't use that image: ${error}`);
-    }
-  }
-
-  async function handleArtRemoved() {
-    await removeArt(run.gameId).catch(() => {});
-    setArtUrl(null);
-  }
 
   function closeSync() {
     clearPendingSync(run.id);
@@ -234,7 +201,7 @@ export function RunDetail({ run, onChange, onBack, onDelete }: RunDetailProps) {
     // Everything inside can show a Pokémon's Pokédex entry (see PokemonInfo.tsx).
     <PokemonInfoProvider datasetId={datasetId} trainerStats={milestoneData?.trainerStats ?? null} catching={catching}>
       <div className="run-detail">
-        <Backdrop game={game} hack={hack} artUrl={artUrl} />
+        <Backdrop game={game} hack={hack} />
 
         <PageHeader title="Run Overview" backLabel="Runs" onBack={onBack} />
 
@@ -247,19 +214,6 @@ export function RunDetail({ run, onChange, onBack, onDelete }: RunDetailProps) {
               Pokémon {runGameLabel(run)}
               {difficultySuffix(run)} · started {formatDate(run.startedOn)}
             </p>
-            <div className="art-controls">
-              {/* A <label> wrapping a hidden file input: clicking the text opens the file picker. */}
-              <label className="button-link">
-                {artUrl ? "Change background" : "Set background image"}
-                <input type="file" accept="image/*" onChange={handleArtPicked} hidden />
-              </label>
-              {artUrl && (
-                <button className="button-link" onClick={handleArtRemoved}>
-                  Remove
-                </button>
-              )}
-            </div>
-            {artError && <p className="warning">{artError}</p>}
           </div>
           <label className="field field-status">
             <span>Change status</span>

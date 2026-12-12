@@ -12,7 +12,8 @@ const REPOS = {
   pokecrystal: ["master", /^maps\/\w+\.asm$/, "data/maps/maps.asm", "constants/trainer_constants.asm"],
   pokeruby: ["master", /^data\/maps\/\w+\/(map\.json|scripts\.inc)$/, "data/item_ball_scripts.inc"],
   pokeemerald: ["master", /^data\/maps\/\w+\/(map\.json|scripts\.inc)$/, "data/scripts/item_ball_scripts.inc"],
-  pokefirered: ["master", /^data\/maps\/\w+\/(map\.json|scripts\.inc)$/, "data/scripts/item_ball_scripts.inc"],
+  // FireRed keeps its route trainers' scripts in one shared file
+  pokefirered: ["master", /^data\/maps\/\w+\/(map\.json|scripts\.inc)$/, "data/scripts/item_ball_scripts.inc", "data/scripts/trainers.inc"],
   pokeplatinum: ["main", /^res\/field\/maps\/\w+\/(events|header)\.json$/, "include/data/field/hidden_items.h", "include/constants/items.h"],
   pokeheartgold: ["master", /^files\/fielddata\/eventdata\/zone_event\/\w+\.json$/, "src/data/map_headers.h", "include/constants/items.h"],
 };

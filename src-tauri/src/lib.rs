@@ -41,45 +41,6 @@ fn save_data(app: tauri::AppHandle, contents: String) -> Result<(), String> {
     fs::rename(&tmp_path, &path).map_err(|e| e.to_string())
 }
 
-/// Where a game's background artwork is stored: <data folder>/art/<game id>.txt
-/// The file holds the image as a data URL (text), exactly as the frontend uses it.
-fn art_path(app: &tauri::AppHandle, game_id: &str) -> Result<PathBuf, String> {
-    // The id becomes part of a file path, so only allow simple ids like "emerald".
-    // Anything else (e.g. "../../something") is rejected.
-    if game_id.is_empty() || !game_id.chars().all(|c| c.is_ascii_alphanumeric()) {
-        return Err(format!("invalid game id: {game_id}"));
-    }
-    let dir = app.path().app_data_dir().map_err(|e| e.to_string())?.join("art");
-    fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
-    Ok(dir.join(format!("{game_id}.txt")))
-}
-
-#[tauri::command]
-fn load_art(app: tauri::AppHandle, game_id: String) -> Result<Option<String>, String> {
-    let path = art_path(&app, &game_id)?;
-    if !path.exists() {
-        return Ok(None);
-    }
-    fs::read_to_string(&path).map(Some).map_err(|e| e.to_string())
-}
-
-#[tauri::command]
-fn save_art(app: tauri::AppHandle, game_id: String, data_url: String) -> Result<(), String> {
-    if !data_url.starts_with("data:image/") {
-        return Err("not an image".into());
-    }
-    fs::write(art_path(&app, &game_id)?, data_url).map_err(|e| e.to_string())
-}
-
-#[tauri::command]
-fn remove_art(app: tauri::AppHandle, game_id: String) -> Result<(), String> {
-    let path = art_path(&app, &game_id)?;
-    if path.exists() {
-        fs::remove_file(&path).map_err(|e| e.to_string())?;
-    }
-    Ok(())
-}
-
 /// Downloaded artwork (sprites, box art, item icons) cached as PNGs in the data folder:
 /// <data folder>/<kind>/<name>.png, e.g. sprites/25.png or boxart/emerald.png. The frontend
 /// downloads each image the first time it's shown and saves it here, so it works offline
@@ -165,9 +126,6 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             load_data,
             save_data,
-            load_art,
-            save_art,
-            remove_art,
             load_image,
             save_image,
             read_save,

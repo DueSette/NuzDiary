@@ -504,7 +504,7 @@ function PokemonInfoPanel({ dex, datasetId, target, trainerStats, catching, onCl
   );
 }
 
-/** A one-glance summary of a species (types, base stats, abilities, catch chance) with a link to the full panel. */
+/** A one-glance summary of a species (types, base stats, abilities, catch chance); its name opens the full panel. */
 export function SpeciesSummary({ species }: { species: string }) {
   const { dex, show } = usePokemonInfo();
   const entry = dex && findSpecies(dex, species);
@@ -513,16 +513,14 @@ export function SpeciesSummary({ species }: { species: string }) {
   const chances = catchChances(entry.catchRate);
   return (
     <div className="species-summary">
-      <div className="species-summary-head">
+      {/* The name and types open the full panel (stats, abilities, learnset) */}
+      <button type="button" className="species-summary-head" onClick={() => show({ species: name })} title={`${name}: full info and learnset`}>
         <Sprite species={name} size={48} />
-        <strong>{name}</strong>
+        <strong className="species-summary-name">{name}</strong>
         {entry.types.map((type) => (
           <TypePill key={type} type={type} />
         ))}
-        <button type="button" className="button-link" onClick={() => show({ species: name })}>
-          Full info & learnset →
-        </button>
-      </div>
+      </button>
       <p className="team-member-stats">
         {entry.stats.map((value, i) => (
           <span key={i}>

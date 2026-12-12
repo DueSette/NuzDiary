@@ -14,7 +14,7 @@ const FILES = [
   "pokemon_species", "pokemon_stats", "pokemon_stats_past", "pokemon_types_past",
   "pokemon_abilities", "pokemon_abilities_past", "abilities", "ability_names", "ability_prose",
   "moves", "move_names", "move_changelog", "pokemon_moves", "pokemon_move_methods",
-  "version_groups", "natures", "nature_names",
+  "version_groups", "natures", "nature_names", "machines",
 ];
 const BASE = "https://raw.githubusercontent.com/PokeAPI/pokeapi/master/data/v2/csv/";
 

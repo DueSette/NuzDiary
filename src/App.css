@@ -596,15 +596,6 @@ textarea {
 }
 
 /* The user's artwork: faded and blurred so text stays readable */
-.backdrop-art {
-  background-size: cover;
-  background-position: center;
-  opacity: 0.16;
-  filter: blur(2px) saturate(1.2);
-  /* Fade out towards the bottom of the window */
-  mask-image: linear-gradient(to bottom, black 0%, black 40%, transparent 100%);
-}
-
 /* The game's mascot, large and faded into the top right, over the version-colour glow */
 .backdrop-mascot {
   background-repeat: no-repeat;
@@ -621,16 +612,6 @@ textarea {
   background:
     radial-gradient(ellipse 60% 50% at 15% 0%, var(--game-color), transparent 70%),
     radial-gradient(ellipse 50% 40% at 95% 20%, var(--game-color), transparent 70%);
-}
-
-.art-controls {
-  display: flex;
-  gap: 12px;
-  margin-top: 4px;
-}
-
-.art-controls .button-link {
-  font-size: 0.8rem;
 }
 
 /* ---------- Run stats bar ---------- */
@@ -1361,8 +1342,23 @@ textarea {
   gap: 6px;
 }
 
-.species-summary-head .button-link {
-  margin-left: auto;
+/* The whole head (sprite, name, types) opens the species' full info */
+button.species-summary-head {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: none;
+  padding: 2px 6px 2px 0;
+  margin: 0;
+  border-radius: 6px;
+  cursor: pointer;
+  text-align: left;
+}
+
+button.species-summary-head:hover .species-summary-name,
+button.species-summary-head:focus-visible .species-summary-name {
+  text-decoration: underline;
+  color: var(--accent, inherit);
 }
 
 /* ---------- Popups (Modal.tsx) ---------- */
