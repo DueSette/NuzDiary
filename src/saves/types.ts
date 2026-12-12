@@ -1,0 +1,58 @@
+// What NuzDiary reads out of an in-game save file, the same shape for every generation.
+// The parsers (gen1.ts, and later the other generations) only read: merging a save into a run is
+// a separate step, so nothing here knows about runs.
+
+/** Where a Pokémon sits in the save */
+export type SavePlace = { kind: "party" } | { kind: "box"; box: number /** 1-based, as the game shows it */ };
+
+export interface SavePokemon {
+  /** National Pokédex number */
+  speciesId: number;
+  /** The name the game shows: the nickname, or the species name in the game's own spelling */
+  nickname: string;
+  /** False when `nickname` is just the species name */
+  isNicknamed: boolean;
+  level: number;
+  /** Original trainer */
+  otName: string;
+  otId: number;
+  /**
+   * Stays the same for this Pokémon for life, through evolutions and box moves, so syncs can tell
+   * which run Pokémon it is. From Gen 3 on it's the personality value; Gen 1 and 2 have none, so
+   * it's built from the trainer ID and the Pokémon's DVs (rarely, two Pokémon can share one).
+   */
+  pid: number;
+  /** Move ids (PokéAPI's, which match the games') */
+  moves: number[];
+  place: SavePlace;
+  /** Gen 2 (Crystal) on: where and at what level it was caught. Gen 1 saves don't record it. */
+  metLocation?: number;
+  metLevel?: number;
+  /** Gen 3 on */
+  nature?: string;
+}
+
+export interface SaveData {
+  generation: 1 | 2 | 3 | 4 | 5;
+  /** When the save tells versions of a generation apart, e.g. "crystal" and "gold-silver" */
+  version?: string;
+  trainer: {
+    name: string;
+    id: number;
+    /** Gen 2 (Crystal) on */
+    gender?: "male" | "female";
+  };
+  /** Badge i (0-based, the game's order) earned or not */
+  badges: boolean[];
+  /** National Pokédex numbers */
+  dexSeen: number[];
+  dexCaught: number[];
+  /** Not read for Gold, Silver and Crystal */
+  playTime?: { hours: number; minutes: number; seconds: number };
+  party: SavePokemon[];
+  /** Box i is boxes[i - 1]; boxes the game hasn't set up yet are empty */
+  boxes: SavePokemon[][];
+}
+
+/** A file we can't read, with a message for the player */
+export class SaveError extends Error {}
