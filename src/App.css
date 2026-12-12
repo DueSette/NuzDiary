@@ -3394,11 +3394,11 @@ body.modal-open {
   }
 }
 
-/* ----- Deleting a run (RunDetail.tsx): a quiet link, then an explicit confirmation ----- */
+/* ----- Deleting a run (RunDetail.tsx): a quiet link under the header, then an explicit confirmation ----- */
 .run-delete {
-  flex-basis: 100%;
   display: flex;
   justify-content: flex-end;
+  margin-top: -6px;
   font-size: 0.85rem;
 }
 

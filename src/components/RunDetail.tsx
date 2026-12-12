@@ -278,24 +278,24 @@ export function RunDetail({ run, onChange, onBack, onDelete }: RunDetailProps) {
               </select>
             </label>
           )}
-          <div className="run-delete">
-            {confirmingDelete ? (
-              <span className="run-delete-confirm" role="alert">
-                Delete “{run.name}” and everything logged in it? This can't be undone.
-                <button className="button-small button-small-danger" onClick={onDelete}>
-                  Delete run
-                </button>
-                <button className="button-small" onClick={() => setConfirmingDelete(false)}>
-                  Keep it
-                </button>
-              </span>
-            ) : (
-              <button className="button-link run-delete-open" onClick={() => setConfirmingDelete(true)}>
-                Delete run…
-              </button>
-            )}
-          </div>
         </header>
+        <div className="run-delete">
+          {confirmingDelete ? (
+            <span className="run-delete-confirm" role="alert">
+              Delete “{run.name}” and everything logged in it? This can't be undone.
+              <button className="button-small button-small-danger" onClick={onDelete}>
+                Delete run
+              </button>
+              <button className="button-small" onClick={() => setConfirmingDelete(false)}>
+                Keep it
+              </button>
+            </span>
+          ) : (
+            <button className="button-link run-delete-open" onClick={() => setConfirmingDelete(true)}>
+              Delete run…
+            </button>
+          )}
+        </div>
 
         <RunStats
           run={run}
