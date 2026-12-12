@@ -131,10 +131,37 @@ fn save_image(app: tauri::AppHandle, request: tauri::ipc::Request<'_>) -> Result
     fs::write(image_path(&app, header("image-kind")?, header("image-name")?)?, bytes).map_err(|e| e.to_string())
 }
 
+/// In-game saves are at most 512 KB plus an emulator footer; this leaves room without reading
+/// something huge by mistake.
+const MAX_SAVE_SIZE: u64 = 2 * 1024 * 1024;
+
+/// Reads an in-game save the player picked (its path comes from the file dialog), as raw bytes.
+#[tauri::command]
+fn read_save(path: String) -> Result<tauri::ipc::Response, String> {
+    let meta = fs::metadata(&path).map_err(|e| format!("Couldn't open the save: {e}"))?;
+    if !meta.is_file() {
+        return Err("That's a folder, not a save file.".into());
+    }
+    if meta.len() > MAX_SAVE_SIZE {
+        return Err("That file is too big to be an in-game save.".into());
+    }
+    fs::read(&path).map(tauri::ipc::Response::new).map_err(|e| format!("Couldn't read the save: {e}"))
+}
+
+/// When a save last changed, in milliseconds since 1970, or `None` if it's gone (moved, deleted,
+/// or on a card that isn't plugged in). The run page polls this to notice in-game saves.
+#[tauri::command]
+fn save_modified(path: String) -> Option<u64> {
+    let modified = fs::metadata(&path).ok()?.modified().ok()?;
+    let since = modified.duration_since(std::time::UNIX_EPOCH).ok()?;
+    Some(since.as_millis() as u64)
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_dialog::init())
         .invoke_handler(tauri::generate_handler![
             load_data,
             save_data,
@@ -142,7 +169,9 @@ pub fn run() {
             save_art,
             remove_art,
             load_image,
-            save_image
+            save_image,
+            read_save,
+            save_modified
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

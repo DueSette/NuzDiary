@@ -1830,7 +1830,7 @@ body.modal-open {
 
 /* Two trainers (a double battle) overlap a little */
 .trainer-sprite img + img {
-  margin-left: -12px;
+  margin-left: -16px;
 }
 
 .trainer-sprite-initial {
@@ -1868,7 +1868,7 @@ body.modal-open {
 
 /* A fixed slot in the milestone list, so names line up whether there are one or two trainers */
 .milestone-main .trainer-sprite {
-  width: 68px;
+  width: 88px;
 }
 
 /* ---------- New run: official games / ROM hacks ---------- */
@@ -2405,6 +2405,13 @@ body.modal-open {
 .area-trainer-name {
   flex: 0 0 11rem;
   font-size: 0.85rem;
+}
+
+/* "Post-game · Reward: Choice Band" under the name */
+.area-trainer-note {
+  display: block;
+  color: var(--text-muted);
+  font-size: 0.75rem;
 }
 
 .area-trainer-team {
@@ -3419,4 +3426,487 @@ body.modal-open {
   border: 1px solid color-mix(in srgb, #e5484d 50%, transparent);
   border-radius: 10px;
   background: color-mix(in srgb, #e5484d 10%, transparent);
+}
+
+/* ----- In-game saves: the New Run field (SavePicker.tsx) ----- */
+.optional-mark {
+  margin-left: 6px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  opacity: 0.7;
+}
+
+.form-card-hint {
+  margin: -4px 0 0;
+  color: var(--text-muted);
+  font-size: 0.9rem;
+}
+
+.save-drop {
+  display: block;
+  cursor: pointer;
+}
+
+.save-drop-target {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 28px 20px;
+  border: 2px dashed var(--border);
+  border-radius: 12px;
+  text-align: center;
+  transition: border-color 0.15s, background 0.15s;
+}
+
+.save-drop:hover .save-drop-target,
+.save-drop.dragging .save-drop-target {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 6%, transparent);
+}
+
+.save-drop-error .save-drop-target {
+  border-color: color-mix(in srgb, #e5484d 60%, transparent);
+}
+
+.save-drop-icon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-bottom: 4px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  color: var(--accent);
+  font-size: 1.4rem;
+  font-weight: 700;
+}
+
+.save-drop-target strong {
+  font-size: 1.05rem;
+}
+
+.save-drop-target small,
+.save-file-name {
+  color: var(--text-muted);
+  font-size: 0.85rem;
+}
+
+.save-error {
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: color-mix(in srgb, #e5484d 10%, transparent);
+  color: #c2353a;
+  font-size: 0.9rem;
+}
+
+.save-picked {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 14px 16px;
+  border: 1px solid color-mix(in srgb, #16a34a 45%, transparent);
+  border-radius: 12px;
+  background: color-mix(in srgb, #16a34a 8%, transparent);
+}
+
+.save-picked-warning {
+  border-color: color-mix(in srgb, #d97706 50%, transparent);
+  background: color-mix(in srgb, #d97706 8%, transparent);
+}
+
+.save-picked-icon {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: #16a34a;
+  color: #fff;
+  font-weight: 700;
+}
+
+.save-picked-warning .save-picked-icon {
+  background: #d97706;
+}
+
+.save-picked-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.save-picked-note {
+  font-size: 0.9rem;
+}
+
+.save-picked-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.save-picked-actions .button-small {
+  display: inline-block;
+}
+
+.save-summary {
+  display: flex;
+  flex-direction: column;
+}
+
+.save-summary small {
+  color: var(--text-muted);
+}
+
+/* ----- Syncing from the run's page (RunDetail.tsx): one slim strip under the header ----- */
+.run-sync {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  margin-top: -8px;
+  padding: 6px 6px 6px 6px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--surface) 85%, transparent);
+  backdrop-filter: blur(6px);
+  font-size: 0.88rem;
+}
+
+.run-sync-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 14px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--accent-text);
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.run-sync-button:hover {
+  filter: brightness(1.08);
+}
+
+.run-sync-status {
+  flex: 1;
+  min-width: 0;
+  color: var(--text-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.run-sync-file {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.run-sync-undo {
+  margin-right: 10px;
+  font-size: 0.85rem;
+  align-self: center;
+}
+
+.run-sync-undo-confirm {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-right: 10px;
+  font-size: 0.85rem;
+}
+
+.run-sync-error {
+  margin-top: -12px;
+}
+
+/* ----- The sync review popup (SyncReview.tsx) ----- */
+.sync-review {
+  width: min(760px, 100%);
+}
+
+.sync-review .modal-body {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.sync-source {
+  display: flex;
+  flex-direction: column;
+  padding: 12px 16px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.sync-warning {
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: color-mix(in srgb, #d97706 12%, transparent);
+  color: #b45309;
+  font-size: 0.9rem;
+}
+
+.sync-section .section-title {
+  margin-bottom: 6px;
+}
+
+.sync-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  overflow: hidden;
+}
+
+.sync-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 14px;
+}
+
+.sync-item + .sync-item {
+  border-top: 1px solid var(--border);
+}
+
+.sync-item-off > :not(input) {
+  opacity: 0.45;
+}
+
+.sync-item-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.sync-item-text small {
+  color: var(--text-muted);
+}
+
+.sync-area {
+  flex: 0 0 220px;
+  max-width: 220px;
+}
+
+.sync-empty {
+  margin: 0;
+  color: var(--text-muted);
+}
+
+.sync-footer {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: auto;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+  background: var(--bg);
+}
+
+.sync-footer-note {
+  flex: 1;
+  color: var(--text-muted);
+  font-size: 0.85rem;
+}
+
+.sync-item > input[type="checkbox"] {
+  flex: 0 0 auto;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+.sync-item > .sprite,
+.sync-item > :nth-child(2) {
+  flex: 0 0 auto;
+}
+
+.sync-item select.sync-area {
+  width: 220px;
+}
+
+.run-sync-button > span {
+  font-size: 1.15em;
+  line-height: 1;
+}
+
+.sync-review .sync-graveyard {
+  flex: 0 0 auto;
+}
+
+/* Watching the linked save (RunSyncBar.tsx): the strip lights up after an in-game save */
+button.run-sync-button {
+  border: none;
+  font: inherit;
+  font-weight: 600;
+}
+
+.run-sync-changed {
+  border-color: color-mix(in srgb, var(--accent) 60%, transparent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 15%, transparent);
+}
+
+.run-sync-changed .run-sync-button {
+  animation: run-sync-pulse 1.8s ease-in-out infinite;
+}
+
+@keyframes run-sync-pulse {
+  50% {
+    box-shadow: 0 0 0 5px color-mix(in srgb, var(--accent) 25%, transparent);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .run-sync-changed .run-sync-button {
+    animation: none;
+  }
+}
+
+.run-sync-new {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.run-sync-alert {
+  color: #d97706;
+  font-weight: 600;
+}
+
+.run-sync-other {
+  font-size: 0.85rem;
+  align-self: center;
+}
+
+.run-sync-other:last-child {
+  margin-right: 10px;
+}
+
+button.save-drop {
+  width: 100%;
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: inherit;
+}
+
+/* An area with nothing logged yet (Roadmap.tsx): clicking anywhere on it logs an encounter */
+.area-loggable {
+  cursor: pointer;
+  border-radius: 10px;
+  transition: background 0.15s;
+}
+
+.area-loggable:hover {
+  background: color-mix(in srgb, var(--accent) 7%, transparent);
+  box-shadow: 0 0 0 6px color-mix(in srgb, var(--accent) 7%, transparent);
+}
+
+.area-loggable:hover .area-stop-log {
+  color: var(--accent);
+}
+
+.area-loggable .area-panel {
+  cursor: auto;
+}
+
+/* Graveyard boxes in the sync review (SyncReview.tsx): one tile per PC box */
+.sync-graveyard {
+  margin: 0;
+  padding: 12px 16px 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.sync-graveyard legend {
+  padding: 0 4px;
+  font-weight: 600;
+}
+
+.sync-graveyard-hint {
+  margin: 0 0 10px;
+  color: var(--text-muted);
+  font-size: 0.85rem;
+}
+
+.graveyard-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  gap: 8px;
+}
+
+.graveyard-box {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg);
+  cursor: pointer;
+  user-select: none;
+  transition: border-color 0.15s, background 0.15s;
+}
+
+.graveyard-box input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+  width: auto;
+}
+
+.graveyard-box:hover {
+  border-color: var(--text-muted);
+}
+
+.graveyard-box:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.graveyard-box.empty {
+  opacity: 0.6;
+}
+
+.graveyard-box.selected {
+  opacity: 1;
+  border-color: #6b7280;
+  background: color-mix(in srgb, #6b7280 22%, var(--bg));
+}
+
+.graveyard-box-name {
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+.graveyard-box small {
+  color: var(--text-muted);
+  font-size: 0.78rem;
+}
+
+.sync-met {
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  white-space: nowrap;
 }

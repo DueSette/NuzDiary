@@ -1,11 +1,14 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { charactersFor } from "../data/characters";
 import { findGame, gamesByGeneration, GAMES } from "../data/games";
 import { findHack, generationsLabel, ROM_HACKS, statsFor, type RomHack } from "../data/hacks";
 import { OPTIONAL_RULES, PRESETS, type RulePreset } from "../data/rules";
 import { runGameLabel } from "../labels";
+import { reparse, setPendingSync, type PickedSave } from "../saveFiles";
+import { gameMismatch, linkSave } from "../sync";
 import type { Run } from "../types";
 import { GameBadge } from "./GameBadge";
+import { SavePicker } from "./SavePicker";
 
 interface NewRunFormProps {
   /** Called with the new run when the form is submitted. */
@@ -32,11 +35,26 @@ export function NewRunForm({ onCreate, onCancel }: NewRunFormProps) {
   const [preset, setPreset] = useState<RulePreset>("regular");
   const [optional, setOptional] = useState<string[]>([]);
   const [custom, setCustom] = useState<string[]>([]);
+  // The in-game save to link, already read so the player knows it works
+  const [picked, setPicked] = useState<PickedSave | null>(null);
 
   const game = findGame(gameId);
   const isHack = source === "hack";
   const hack = isHack ? findHack(hackId) : undefined;
   const characters = charactersFor(gameId);
+  // A save picked before the game: read it again, since the game can decide how (see parseSave)
+  useEffect(() => {
+    setPicked((current) => {
+      if (!current) return current;
+      try {
+        return reparse(current, { game: gameId, hack: hack?.id });
+      } catch {
+        return current;
+      }
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [gameId, hack?.id]);
+  const saveWarning = picked && gameMismatch(picked.save, gameId, game?.generation);
   const suggestedName = `${runGameLabel({ gameId, hackId: hack?.id })} Nuzlocke`;
 
   // Why the run can't start yet, shown next to the disabled Start button
@@ -86,8 +104,11 @@ export function NewRunForm({ onCreate, onCancel }: NewRunFormProps) {
   function handleSubmit(event: FormEvent) {
     event.preventDefault();
     if (missing) return;
+    const id = crypto.randomUUID();
+    // The run's page opens the review for this save's Pokémon once the run exists
+    if (picked) setPendingSync(id, picked);
     onCreate({
-      id: crypto.randomUUID(),
+      id,
       name: name.trim() || suggestedName,
       gameId,
       hackId: hack?.id,
@@ -104,6 +125,7 @@ export function NewRunForm({ onCreate, onCancel }: NewRunFormProps) {
         custom: custom.map((r) => r.trim()).filter(Boolean),
       },
       encounters: [],
+      save: picked ? linkSave(picked) : undefined,
     });
   }
 
@@ -188,6 +210,17 @@ export function NewRunForm({ onCreate, onCancel }: NewRunFormProps) {
             <input type="date" value={startedOn} onChange={(e) => setStartedOn(e.target.value)} required />
           </label>
         </div>
+      </section>
+
+      <section className="form-card">
+        <h3 className="section-title">
+          Save file <span className="optional-mark">optional</span>
+        </h3>
+        <p className="form-card-hint">
+          Link your in-game save to fill in catches, evolutions and deaths from it. You can also add it later from the
+          run's page.
+        </p>
+        <SavePicker hint={{ game: gameId, hack: hack?.id }} picked={picked} onPick={setPicked} warning={saveWarning} />
       </section>
 
       <section className="form-card">

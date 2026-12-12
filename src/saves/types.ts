@@ -32,10 +32,12 @@ export interface SavePokemon {
   nature?: string;
   /** Gen 4 on: the form's index (Unown's letter, Shellos's sea, Burmy's cloak...), 0 for the usual one */
   form?: number;
+  /** The form's name when the parser knows it, e.g. "Alolan" (ROM hacks with added forms) */
+  formName?: string;
 }
 
 export interface SaveData {
-  generation: 1 | 2 | 3 | 4 | 5 | 6;
+  generation: 1 | 2 | 3 | 4 | 5 | 6 | 7;
   /** When the save tells versions of a generation apart, e.g. "crystal" and "gold-silver" */
   version?: string;
   trainer: {
@@ -44,7 +46,7 @@ export interface SaveData {
     /** Gen 2 (Crystal) on */
     gender?: "male" | "female";
   };
-  /** Badge i (0-based, the game's order) earned or not */
+  /** Badge i (0-based, the game's order) earned or not; empty for Gen 7, which has island trials instead */
   badges: boolean[];
   /** National Pokédex numbers */
   dexSeen: number[];
@@ -54,6 +56,19 @@ export interface SaveData {
   party: SavePokemon[];
   /** Box i is boxes[i - 1]; boxes the game hasn't set up yet are empty */
   boxes: SavePokemon[][];
+  /** Pokémon left out because their species couldn't be identified (e.g. a ROM hack's new ones) */
+  unidentified?: number;
+}
+
+/**
+ * What the run says about the save, for what the file alone can't tell: which of a generation's
+ * games it is, and how a ROM hack numbers its species.
+ */
+export interface SaveHint {
+  /** The run's game id (a ROM hack's base game) */
+  game?: string;
+  /** The run's ROM hack id */
+  hack?: string;
 }
 
 /** A file we can't read, with a message for the player */

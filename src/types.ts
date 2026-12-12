@@ -46,6 +46,42 @@ export interface Run {
   companionId?: string;
   /** Encounters in the order they were recorded */
   encounters: Encounter[];
+  /** The in-game save this run syncs from, once one has been picked */
+  save?: LinkedSave;
+  /** Past syncs, newest last, each with the encounters as they were before it (for undo) */
+  syncHistory?: SyncRecord[];
+}
+
+/** The in-game save a run is linked to (see src/sync.ts) */
+export interface LinkedSave {
+  fileName: string;
+  /** Where it is, in the desktop app, so it can be re-read and watched */
+  path?: string;
+  /** When the file had last changed (ms since 1970) when it was read for the last sync */
+  modifiedAt?: number;
+  /** What the save said, so a later sync from another game or trainer can be flagged */
+  generation: number;
+  version?: string;
+  trainerName: string;
+  trainerId: number;
+  /** When it was last synced, as an ISO date-time; missing until the first sync */
+  syncedAt?: string;
+  /** The PC boxes the player moves dead Pokémon to (1-based); Pokémon in them are recorded as dead */
+  graveyardBoxes?: number[];
+  /** Older runs: a single graveyard box, null for none. Read through graveyardBoxesOf in sync.ts. */
+  graveyardBox?: number | null;
+  /** PIDs of save Pokémon the player left out of a sync, which start unticked next time */
+  leftOut?: number[];
+}
+
+export interface SyncRecord {
+  /** ISO date-time */
+  at: string;
+  fileName: string;
+  /** e.g. "3 new Pokémon, 2 evolved" */
+  summary: string;
+  /** The run's encounters just before this sync, restored by "Undo last sync" */
+  before: Encounter[];
 }
 
 /**
@@ -78,6 +114,11 @@ export interface Encounter {
   death?: Death;
   /** The species it was before evolving, oldest first. `species` is always the current one. */
   evolvedFrom?: string[];
+  /**
+   * The Pokémon's personality value in the linked save (see SavePokemon.pid), once a sync has
+   * matched it, so later syncs know which Pokémon it is.
+   */
+  pid?: number;
 }
 
 /**

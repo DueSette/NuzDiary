@@ -15,6 +15,7 @@ import {
   type MilestoneData,
 } from "../data/milestones";
 import { difficultySuffix, formatDate, runGameLabel, STATUS_LABELS } from "../labels";
+import { clearPendingSync, pendingSync, type PickedSave } from "../saveFiles";
 import type { Encounter, Run, RunStatus } from "../types";
 import { Backdrop } from "./Backdrop";
 import { EncounterForm } from "./EncounterForm";
@@ -28,6 +29,8 @@ import { RunRules } from "./RunRules";
 import { Roadmap } from "./Roadmap";
 import { RunMilestones } from "./RunMilestones";
 import { RunStats } from "./RunStats";
+import { RunSyncBar } from "./RunSyncBar";
+import { SyncReview } from "./SyncReview";
 import { StatusBadge } from "./StatusBadge";
 
 interface RunDetailProps {
@@ -47,6 +50,8 @@ type View = "overview" | "new-encounter";
 /** The screen for a single run: progress at the top, then encounters, the encounter form or the box. */
 export function RunDetail({ run, onChange, onBack, onDelete }: RunDetailProps) {
   const [confirmingDelete, setConfirmingDelete] = useState(false);
+  // A save being reviewed: one picked on the New Run page opens straight away
+  const [syncing, setSyncing] = useState<PickedSave | null>(() => pendingSync(run.id) ?? null);
   const game = findGame(run.gameId);
   const [view, setView] = useState<View>("overview");
   // The area to start the New Encounter page on, when opened from the roadmap.
@@ -125,6 +130,11 @@ export function RunDetail({ run, onChange, onBack, onDelete }: RunDetailProps) {
   async function handleArtRemoved() {
     await removeArt(run.gameId).catch(() => {});
     setArtUrl(null);
+  }
+
+  function closeSync() {
+    clearPendingSync(run.id);
+    setSyncing(null);
   }
 
   function setEncounters(encounters: Encounter[]) {
@@ -235,8 +245,7 @@ export function RunDetail({ run, onChange, onBack, onDelete }: RunDetailProps) {
             <h2>{run.name}</h2>
             <p className="run-meta">
               Pokémon {runGameLabel(run)}
-              {difficultySuffix(run)}
-              {game && ` · ${hack?.region ?? game.region}`} · started {formatDate(run.startedOn)}
+              {difficultySuffix(run)} · started {formatDate(run.startedOn)}
             </p>
             <div className="art-controls">
               {/* A <label> wrapping a hidden file input: clicking the text opens the file picker. */}
@@ -279,6 +288,7 @@ export function RunDetail({ run, onChange, onBack, onDelete }: RunDetailProps) {
             </label>
           )}
         </header>
+        <RunSyncBar run={run} onChange={onChange} onReview={setSyncing} />
         <div className="run-delete">
           {confirmingDelete ? (
             <span className="run-delete-confirm" role="alert">
@@ -315,6 +325,19 @@ export function RunDetail({ run, onChange, onBack, onDelete }: RunDetailProps) {
 
         {content}
         {popup}
+        {syncing && (
+          <SyncReview
+            run={run}
+            picked={syncing}
+            generation={game?.generation}
+            areas={encounterData && encounterData !== "loading" ? encounterData.areas : []}
+            onApply={(synced) => {
+              onChange(synced);
+              closeSync();
+            }}
+            onClose={closeSync}
+          />
+        )}
       </div>
     </PokemonInfoProvider>
   );

@@ -17,6 +17,8 @@ const get32 = (b: Uint8Array, at: number) => (b[at] | (b[at + 1] << 8) | (b[at +
 
 interface Mon {
   dex: number; pid: number; nickname: string; level: number; ot?: string; otId?: number;
+  /** The species number as stored, when it isn't the original games' (a ROM hack's) */
+  raw?: number;
   moves?: number[]; met?: { location: number; level: number }; egg?: boolean; corrupt?: boolean;
 }
 
@@ -34,7 +36,7 @@ function encodeMon(m: Mon, size: number): Uint8Array {
   out.set(encodeGen3Text(m.ot ?? "MAY"), 0x14);
 
   const blocks: Record<string, Uint8Array> = { G: new Uint8Array(12), A: new Uint8Array(12), E: new Uint8Array(12), M: new Uint8Array(12) };
-  put16(blocks.G, 0, GEN3_SPECIES.indexOf(m.dex));
+  put16(blocks.G, 0, m.raw ?? GEN3_SPECIES.indexOf(m.dex));
   put32(blocks.G, 4, experienceAtLevel(m.dex, m.level));
   (m.moves ?? [33]).forEach((move, i) => put16(blocks.A, i * 2, move));
   blocks.M[1] = m.met?.location ?? 16;
@@ -53,6 +55,10 @@ function encodeMon(m: Mon, size: number): Uint8Array {
 
 interface SaveSpec {
   version?: Gen3Version; party?: Mon[]; boxes?: Record<number, Mon[]>; badges?: number[]; female?: boolean;
+  /** Emerald's encryption key, which hacks often leave at 0 */
+  key?: number;
+  /** Something in Emerald's part of the trainer section past Ruby/Sapphire's (Battle Frontier records) */
+  frontier?: boolean;
 }
 
 /** One save slot's 14 sections, by id */
@@ -69,7 +75,8 @@ function buildSections(spec: SaveSpec): Uint8Array[] {
   trainer[GEN3.playSeconds] = 6;
   trainer[GEN3.dexCaught] = 0b1; // #1
   trainer[GEN3.dexSeen + 48] = 0b10; // #386 is bit 385: byte 48, bit 1
-  put32(trainer, GEN3.gameCode, version === "ruby-sapphire" ? 0 : version === "firered-leafgreen" ? 1 : 0xdeadbeef);
+  put32(trainer, GEN3.gameCode, version === "ruby-sapphire" ? 0 : version === "firered-leafgreen" ? 1 : spec.key ?? 0xdeadbeef);
+  if (spec.frontier) trainer[0xd00] = 3;
 
   const player = new Uint8Array(4 * GEN3.sectorData);
   const party = spec.party ?? [];
@@ -196,6 +203,38 @@ test("FireRed/LeafGreen and Ruby/Sapphire keep the party and badges elsewhere", 
     assert.equal(data.party[0].speciesId, 4);
     assert.deepEqual(data.badges.map((b, i) => (b ? i : -1)).filter((i) => i >= 0), [7]);
   }
+});
+
+test("Emerald hacks whose encryption key is 0 aren't taken for Ruby/Sapphire", () => {
+  const spec = { key: 0, badges: [0, 1], party: [{ dex: 255, pid: 1, nickname: "TORCHIC", level: 5 }] };
+  // Something past Ruby/Sapphire's part of the trainer section gives it away
+  const withFrontier = parseSave(buildSave({ ...spec, frontier: true }));
+  assert.equal(withFrontier.version, "emerald");
+  assert.deepEqual(withFrontier.badges.slice(0, 3), [true, true, false]);
+  // Otherwise the run's game decides
+  assert.equal(parseSave(buildSave(spec)).version, "ruby-sapphire");
+  assert.equal(parseSave(buildSave(spec), { game: "emerald" }).version, "emerald");
+  assert.deepEqual(parseSave(buildSave(spec), { game: "emerald" }).badges.slice(0, 3), [true, true, false]);
+  // A real Ruby/Sapphire save stays one, whatever the run says
+  assert.equal(parseSave(buildSave({ version: "ruby-sapphire" }), { game: "ruby" }).version, "ruby-sapphire");
+});
+
+test("hacks built on the pokeemerald expansion number species in National Pokédex order", () => {
+  const save = buildSave({
+    key: 0,
+    party: [
+      { dex: 563, raw: 563, pid: 1, nickname: "COFAGRIGUS", level: 40 },
+      { dex: 252, raw: 252, pid: 2, nickname: "TREECKO", level: 5 },
+      { dex: 19, raw: 870, pid: 3, nickname: "RATTATA", level: 10 }, // Alolan Rattata
+      { dex: 1, raw: 4000, pid: 4, nickname: "MYSTERY", level: 10 }, // a number nobody knows
+    ],
+  });
+  const inclement = parseSave(save, { game: "emerald", hack: "inclement-emerald" });
+  assert.deepEqual(inclement.party.map((m) => [m.speciesId, m.formName, m.level]), [[563, undefined, 40], [252, undefined, 5], [19, "Alolan", 10]]);
+  assert.equal(inclement.unidentified, 1);
+  // Read as the original Emerald, the same numbers are unknown or other species, and are counted, not dropped silently
+  const original = parseSave(save, { game: "emerald" });
+  assert.equal(original.party.length + (original.unidentified ?? 0), 4);
 });
 
 test("extra bytes from an emulator's clock are ignored; damaged files are refused", () => {

@@ -12,10 +12,11 @@
 // - Each Pokémon's main data (species, moves, met data...) is in four 12-byte blocks, shuffled by
 //   the Pokémon's personality value and XOR-encrypted with it and its trainer's ID.
 
+import { EXPANSION_HACKS, expansionSpecies } from "./expansionSpecies.ts";
 import { GEN3_SPECIES } from "./gen3Species.ts";
 import { isNicknamed } from "./gameboy.ts";
 import { levelFromExperience } from "./experience.ts";
-import { SaveError, type SaveData, type SavePlace, type SavePokemon } from "./types.ts";
+import { SaveError, type SaveData, type SaveHint, type SavePlace, type SavePokemon } from "./types.ts";
 
 export const GEN3_SAVE_SIZE = 0x20000;
 
@@ -41,8 +42,14 @@ export const GEN3 = {
   playSeconds: 0x11,
   dexCaught: 0x28,
   dexSeen: 0x5c,
-  /** 0 on Ruby/Sapphire, 1 on FireRed/LeafGreen, Emerald's random encryption key otherwise */
+  /**
+   * 0 on Ruby/Sapphire, 1 on FireRed/LeafGreen, Emerald's random encryption key otherwise. Hacks
+   * built on Emerald often leave the key at 0, so 0 alone doesn't prove Ruby/Sapphire.
+   */
   gameCode: 0xac,
+  /** How much of section 0 Ruby/Sapphire use (their SaveBlock2); the game zeroes the rest */
+  rsTrainerSize: 0x890,
+  sectionDataSize: 0xf80,
   // PC (sections 5–13 together)
   boxes: 0x04,
   boxCount: 14,
@@ -147,7 +154,23 @@ const BLOCK_ORDERS = [
   "EGAM", "EGMA", "EAGM", "EAMG", "EMGA", "EMAG", "MGAE", "MGEA", "MAGE", "MAEG", "MEGA", "MEAG",
 ];
 
-function readGen3Pokemon(bytes: Uint8Array, at: number, inParty: boolean, place: SavePlace): SavePokemon | null {
+/** A save's species number → National Pokédex number (and form), or undefined if it isn't one */
+type SpeciesTable = (id: number) => { dex: number; form?: string } | undefined;
+
+/** The original games' internal order (see gen3Species.ts) */
+const originalSpecies: SpeciesTable = (id) => (GEN3_SPECIES[id] ? { dex: GEN3_SPECIES[id] } : undefined);
+
+/**
+ * null for an empty slot, an Egg or a corrupted Pokémon; "unidentified" for a real Pokémon whose
+ * species number we don't know (a ROM hack's), so the player can be told it's missing.
+ */
+function readGen3Pokemon(
+  bytes: Uint8Array,
+  at: number,
+  inParty: boolean,
+  place: SavePlace,
+  speciesOf: SpeciesTable,
+): SavePokemon | null | "unidentified" {
   const pid = u32(bytes, at);
   const otId = u32(bytes, at + 0x04);
   const flags = bytes[at + 0x13];
@@ -177,8 +200,11 @@ function readGen3Pokemon(bytes: Uint8Array, at: number, inParty: boolean, place:
 
   const ivWord = u32(data, misc + 0x04);
   if (ivWord & (1 << 30)) return null; // an Egg: not an encounter until it hatches
-  const speciesId = GEN3_SPECIES[u16(data, growth)] ?? 0;
-  if (!speciesId) return null;
+  const rawSpecies = u16(data, growth);
+  if (rawSpecies === 0) return null;
+  const species = speciesOf(rawSpecies);
+  if (!species) return "unidentified";
+  const speciesId = species.dex;
 
   const origins = u16(data, misc + 0x02);
   const metLocation = data[misc + 0x01];
@@ -198,26 +224,44 @@ function readGen3Pokemon(bytes: Uint8Array, at: number, inParty: boolean, place:
     metLocation,
     metLevel,
     nature: NATURES[pid % 25],
+    formName: species.form,
   };
 }
 
-export function parseGen3(bytes: Uint8Array): SaveData {
+/** Which game a save is from: see GEN3.gameCode. `expected` is the run's game, for saves that can't tell. */
+export function gen3Version(bytes: Uint8Array, trainer: number, expected?: string): Gen3Version {
+  const gameCode = u32(bytes, trainer + GEN3.gameCode);
+  if (gameCode === 1) return "firered-leafgreen";
+  if (gameCode !== 0) return "emerald";
+  // Anything written past Ruby/Sapphire's part of the section is Emerald's
+  for (let i = GEN3.rsTrainerSize; i < GEN3.sectionDataSize; i++) if (bytes[trainer + i] !== 0) return "emerald";
+  return expected === "emerald" ? "emerald" : "ruby-sapphire";
+}
+
+/** `hint`: the run's game decides the version when the save can't (see gen3Version); its hack, how species are numbered */
+export function parseGen3(bytes: Uint8Array, hint?: SaveHint): SaveData {
   const slot = gen3Slot(bytes);
   if (!slot) {
     throw new SaveError("This isn't a Ruby, Sapphire, Emerald, FireRed or LeafGreen save, or it's damaged.");
   }
   const trainer = slot.sections.get(0)!;
-  const gameCode = u32(bytes, trainer + GEN3.gameCode);
-  const version: Gen3Version = gameCode === 0 ? "ruby-sapphire" : gameCode === 1 ? "firered-leafgreen" : "emerald";
+  const version = gen3Version(bytes, trainer, hint?.game);
   const layout = GEN3_VERSIONS[version];
   const player = joinSections(bytes, slot, 1, 4);
   const pc = joinSections(bytes, slot, 5, 13);
 
+  // Hacks built on the pokeemerald expansion number species in National Pokédex order
+  const speciesOf = hint?.hack && EXPANSION_HACKS.has(hint.hack) ? expansionSpecies : originalSpecies;
+  let unidentified = 0;
+  const keep = (mon: SavePokemon | null | "unidentified", list: SavePokemon[]) => {
+    if (mon === "unidentified") unidentified++;
+    else if (mon) list.push(mon);
+  };
+
   const partyCount = Math.min(player[layout.partyCount], 6);
   const party: SavePokemon[] = [];
   for (let i = 0; i < partyCount; i++) {
-    const mon = readGen3Pokemon(player, layout.party + i * GEN3.partyMonSize, true, { kind: "party" });
-    if (mon) party.push(mon);
+    keep(readGen3Pokemon(player, layout.party + i * GEN3.partyMonSize, true, { kind: "party" }, speciesOf), party);
   }
 
   const boxes: SavePokemon[][] = [];
@@ -225,8 +269,7 @@ export function parseGen3(bytes: Uint8Array): SaveData {
     const list: SavePokemon[] = [];
     for (let slotIndex = 0; slotIndex < GEN3.boxCapacity; slotIndex++) {
       const at = GEN3.boxes + (box * GEN3.boxCapacity + slotIndex) * GEN3.boxMonSize;
-      const mon = readGen3Pokemon(pc, at, false, { kind: "box", box: box + 1 });
-      if (mon) list.push(mon);
+      keep(readGen3Pokemon(pc, at, false, { kind: "box", box: box + 1 }, speciesOf), list);
     }
     boxes.push(list);
   }
@@ -256,5 +299,6 @@ export function parseGen3(bytes: Uint8Array): SaveData {
     },
     party,
     boxes,
+    unidentified,
   };
 }
