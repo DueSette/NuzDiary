@@ -38,7 +38,7 @@ export function RunStats({ run, next, generation, onChooseCompanion, onEvolve, o
         <div className="stat-block stat-next" title="The highest level on their team">
           <span className="stat-label">Next battle</span>
           <span className="stat-next-trainer">
-            <TrainerSprite sprites={next.sprites} name={next.name} size={36} />
+            <TrainerSprite sprites={next.sprites} name={next.name} size={46} />
             <strong>{next.name}</strong>
           </span>
           {/* "Ace Lv. 19", or just "Your Lv. +2" for a team that scales with the player */}

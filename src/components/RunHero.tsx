@@ -108,7 +108,7 @@ export function RunHero({ run, onOpen }: RunHeroProps) {
         <span className="run-hero-footer">
           {next && run.status === "active" && (
             <span className="run-hero-next">
-              <TrainerSprite sprites={milestoneSprites(next, run.playingAs)} name={milestoneName(next, run.playingAs)} size={40} />
+              <TrainerSprite sprites={milestoneSprites(next, run.playingAs)} name={milestoneName(next, run.playingAs)} size={52} />
               <span>
                 <small>Next battle</small>
                 <strong>{milestoneName(next, run.playingAs)}</strong>

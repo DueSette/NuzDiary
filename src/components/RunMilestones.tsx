@@ -105,7 +105,7 @@ export function MilestoneItem({ milestone, team, playingAs, isDefeated, isNext, 
           {isDefeated ? "✓" : ""}
         </button>
         <button className="milestone-main" onClick={onOpen}>
-          <TrainerSprite sprites={milestoneSprites(milestone, playingAs)} name={milestoneName(milestone, playingAs)} />
+          <TrainerSprite sprites={milestoneSprites(milestone, playingAs)} name={milestoneName(milestone, playingAs)} size={56} />
           <span className={`milestone-kind kind-${milestone.kind}`}>{KIND_LABELS[milestone.kind]}</span>
           <strong>{milestoneName(milestone, playingAs)}</strong>
           <span className="milestone-location">{milestone.location}</span>
