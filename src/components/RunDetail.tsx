@@ -16,6 +16,7 @@ import {
 import { difficultySuffix, formatDate, runGameLabel, STATUS_LABELS } from "../labels";
 import { clearPendingSync, pendingSync, type PickedSave } from "../saveFiles";
 import type { Encounter, Run, RunStatus } from "../types";
+import { caughtKey, defeatedKey, markJustHappened } from "../celebrations";
 import { Backdrop } from "./Backdrop";
 import { EncounterForm } from "./EncounterForm";
 import { EncounterTable } from "./EncounterTable";
@@ -83,6 +84,7 @@ export function RunDetail({ run, onChange, onBack, onDelete }: RunDetailProps) {
   function toggleMilestone(id: string) {
     const isDefeated = defeated.includes(id);
     const nowDefeated = isDefeated ? defeated.filter((d) => d !== id) : [...defeated, id];
+    if (!isDefeated) markJustHappened(defeatedKey(id));
     // Badges follow beaten gyms; the run list shows the count without loading milestones.
     const gyms = milestones?.filter((m) => m.kind === "gym-leader" && nowDefeated.includes(m.id)).length;
     onChange({ ...run, defeated: nowDefeated, badges: gyms ?? run.badges });
@@ -105,6 +107,9 @@ export function RunDetail({ run, onChange, onBack, onDelete }: RunDetailProps) {
   }
 
   function setEncounters(encounters: Encounter[]) {
+    // New catches (logged, synced or "Caught it!") get a short animation where they show up
+    const before = new Set(run.encounters.filter((e) => e.outcome === "caught").map((e) => e.id));
+    for (const e of encounters) if (e.outcome === "caught" && !before.has(e.id)) markJustHappened(caughtKey(e.id));
     onChange({ ...run, encounters });
   }
 

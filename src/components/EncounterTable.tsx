@@ -1,3 +1,4 @@
+import { caughtKey, justHappened } from "../celebrations";
 import { useState, type CSSProperties } from "react";
 import { evolutionsOf } from "../data/evolutions";
 import { TYPE_COLORS, typesOf } from "../data/pokemonTypes";
@@ -52,7 +53,9 @@ export function EncounterTable({ encounters, onRemove, onAdd, generation, onEvol
             <div className={`encounter-row outcome-row-${encounter.outcome}`} style={style}>
               <span className="encounter-location">{encounter.location}</span>
               <span className="encounter-species">
-                <Sprite species={encounter.species} size={32} />
+                <span className={encounter.outcome === "caught" && justHappened(caughtKey(encounter.id)) ? "just-caught" : undefined}>
+                  <Sprite species={encounter.species} size={32} />
+                </span>
                 <SpeciesLink species={encounter.species} />
                 {encounter.nickname && <span className="nickname"> “{encounter.nickname}”</span>}
               </span>

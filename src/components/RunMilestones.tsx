@@ -1,3 +1,4 @@
+import { defeatedKey, justHappened } from "../celebrations";
 import { useState, type CSSProperties } from "react";
 import {
   aceLabel,
@@ -92,7 +93,7 @@ interface MilestoneItemProps {
 export function MilestoneItem({ milestone, team, playingAs, isDefeated, isNext, isOpen, onToggle, onOpen }: MilestoneItemProps) {
   return (
     <li
-      className={`milestone ${isDefeated ? "defeated" : ""} ${isNext ? "next" : ""}`}
+      className={`milestone ${isDefeated ? "defeated" : ""} ${isNext ? "next" : ""} ${isDefeated && justHappened(defeatedKey(milestone.id)) ? "just-defeated" : ""}`}
       style={{ "--type-1": TYPE_COLORS[milestone.type ?? ""] ?? "transparent" } as CSSProperties}
     >
       <div className="milestone-row">

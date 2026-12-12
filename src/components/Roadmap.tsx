@@ -1,3 +1,4 @@
+import { caughtKey, justHappened } from "../celebrations";
 import { useEffect, useState } from "react";
 import { capLevel, loadAreaDetails, trainerLevel, type AreaDetails, type AreaDetailsData, type AreaItem, type AreaTrainer } from "../data/areaDetails";
 import type { Area } from "../data/encounterData";
@@ -251,7 +252,9 @@ function AreaStop({ area, encounter, owned, details, levelCap, skipped, onLog }:
         </span>
         {encounter ? (
           <span className={`outcome-pill outcome-${encounter.outcome}`}>
-            <Sprite species={encounter.species} size={20} />
+            <span className={justHappened(caughtKey(encounter.id)) ? "just-caught" : undefined}>
+              <Sprite species={encounter.species} size={20} />
+            </span>
             {encounter.outcome === "caught" ? `Caught ${encounter.nickname || encounter.species}` : `Failed · ${encounter.species}`}
           </span>
         ) : (

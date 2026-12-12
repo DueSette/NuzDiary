@@ -333,10 +333,15 @@ interface PanelProps {
  * "Caught it!": logs the Pokémon as the area's encounter, for players catching up the app on a
  * run they're already playing. Once the area has an encounter it says what's there instead.
  */
-function CatchButton({ species, area, catching }: { species: string; area: CatchArea; catching: Catching }) {
+function CatchButton({ species, area, catching, justCaught, onCaught }: {
+  species: string;
+  area: CatchArea;
+  catching: Catching;
+  /** This panel did the catching: celebrate it rather than just state it */
+  justCaught: boolean;
+  onCaught: () => void;
+}) {
   const logged = catching.encounterIn(area);
-  // Remembers that this panel did the catching, to celebrate it rather than just state it
-  const [justCaught, setJustCaught] = useState(false);
   if (logged) {
     const same = logged.outcome === "caught" && logged.species === species;
     return (
@@ -361,7 +366,7 @@ function CatchButton({ species, area, catching }: { species: string; area: Catch
       className="catch-button"
       onClick={() => {
         catching.onCatch(species, area);
-        setJustCaught(true);
+        onCaught();
       }}
       title={`Log ${species} as caught on ${area.name}. It goes to your box.`}
     >
@@ -382,6 +387,8 @@ function PokemonInfoPanel({ dex, datasetId, target, trainerStats, catching, onCl
   const name = entry ? Object.keys(dex.species).find((n) => dex.species[n] === entry)! : target.species;
   const [learnset, setLearnset] = useState<Learnset | null | "loading">("loading");
   const [tab, setTab] = useState<LearnsetTab>("level");
+  // "Caught it!" was pressed here: the big sprite does the catch animation
+  const [justCaught, setJustCaught] = useState(false);
 
   // The learnset files are bigger, so they're only loaded when the panel opens.
   useEffect(() => {
@@ -412,7 +419,9 @@ function PokemonInfoPanel({ dex, datasetId, target, trainerStats, catching, onCl
           <button className="button-link info-back" onClick={onClose}>
             ← Back
           </button>
-          <Sprite species={name} size={96} className="info-sprite" />
+          <span className={`info-sprite-wrap ${justCaught ? "just-caught" : ""}`}>
+            <Sprite species={name} size={96} className="info-sprite" />
+          </span>
           <div className="info-title">
             <span className="info-dex">#{String(entry.dex).padStart(3, "0")}</span>
             <h3>{name}</h3>
@@ -422,7 +431,7 @@ function PokemonInfoPanel({ dex, datasetId, target, trainerStats, catching, onCl
               ))}
             </div>
           </div>
-          {target.area && catching && <CatchButton species={name} area={target.area} catching={catching} />}
+          {target.area && catching && <CatchButton species={name} area={target.area} catching={catching} justCaught={justCaught} onCaught={() => setJustCaught(true)} />}
           <button className="button-icon" onClick={onClose} aria-label="Close" autoFocus>
             ✕
           </button>
