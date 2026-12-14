@@ -8,6 +8,10 @@ const host = process.env.TAURI_DEV_HOST;
 export default defineConfig(() => ({
   plugins: [react()],
 
+  // Where the app is served from. The desktop app uses "/"; the web version on GitHub Pages lives
+  // at duesette.github.io/NuzDiary/, so its build sets NUZDIARY_BASE=/NuzDiary/ (see pages.yml).
+  base: process.env.NUZDIARY_BASE ?? "/",
+
   // Vite options tailored for Tauri development and only applied in `tauri dev` or `tauri build`
   //
   // 1. prevent Vite from obscuring rust errors
