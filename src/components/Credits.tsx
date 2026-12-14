@@ -37,7 +37,8 @@ export function Credits({ onClose }: { onClose: () => void }) {
       </ul>
       <p className="credits-note">
         NuzDiary's code is under the MIT licence. The full list of sources and their licences is in CREDITS.md. Made one of these
-        and want it credited differently, or removed? Open an issue on the repository and it will be done.
+        and want it credited differently, or removed? Open an issue on the repository or write to 
+        <a href="mailto:contact@nuzdiary.simplelogin.com">contact@nuzdiary.simplelogin.com</a>, and it will be done.
       </p>
     </Modal>
   );

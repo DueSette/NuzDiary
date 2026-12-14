@@ -11,7 +11,7 @@ numbers, levels, who stands where); none of their text or images is copied. The 
 in `data-source/` (not committed); the generated files are in `src/data/`.
 
 If you made one of these sources and want something credited differently, or removed, open an
-issue on the repository and it will be done.
+issue on the repository or write to contact@nuzdiary.simplelogin.com, and it will be done.
 
 ## PokéAPI
 

@@ -2,7 +2,11 @@
 
 A desktop app for recording progress during Pokémon Nuzlocke runs: encounters, team, deaths and run history.
 
-A learning project to explore building and shipping apps outside Unity, built with **Tauri 2 + React + TypeScript**. A web version may follow later.
+A learning project to explore building and shipping apps outside Unity, built with **Tauri 2 + React + TypeScript**. There's also a web version: **https://duesette.github.io/NuzDiary/**
+
+![NuzDiary's screens](docs/showcase.png)
+
+Questions, suggestions or credit requests: open an issue, or write to **contact@nuzdiary.simplelogin.com**.
 
 ## Prerequisites
 
