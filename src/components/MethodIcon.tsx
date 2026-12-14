@@ -80,6 +80,22 @@ export function methodLook(method: string, areaName = ""): MethodLook {
   return { ...look, label: methodLabel(method) };
 }
 
+/**
+ * An area's methods with one entry per distinct icon: Old, Good and Super Rod look the same, so
+ * they share one, labelled with all three. Each entry is [the first method, the joined label].
+ */
+export function distinctLooks(methods: string[], areaName = ""): [string, string][] {
+  const groups = new Map<string, { method: string; labels: string[] }>();
+  for (const method of methods) {
+    const look = methodLook(method, areaName);
+    const key = `${look.icon} ${look.color}`;
+    const group = groups.get(key);
+    if (group) group.labels.push(look.label);
+    else groups.set(key, { method, labels: [look.label] });
+  }
+  return [...groups.values()].map(({ method, labels }) => [method, labels.join(", ")]);
+}
+
 /** 16×16 line icons, drawn in the current text colour. */
 const PATHS: Record<IconName, string> = {
   grass: "M3 14c0-4 1-7 2-9M8 14c0-5 0-8 0-11M13 14c0-4-1-7-2-9M5.5 14c0-3 .5-5 1.5-6.5M10.5 14c0-3-.5-5-1.5-6.5",
@@ -97,10 +113,11 @@ const PATHS: Record<IconName, string> = {
 };
 
 /** A method's icon in a coloured circle. */
-export function MethodIcon({ method, areaName }: { method: string; areaName?: string }) {
+/** `label` replaces the method's own, e.g. one icon standing for Old, Good and Super Rod */
+export function MethodIcon({ method, areaName, label }: { method: string; areaName?: string; label?: string }) {
   const look = methodLook(method, areaName);
   return (
-    <span className="method-icon" style={{ background: look.color }} title={look.label} aria-hidden>
+    <span className="method-icon" style={{ background: look.color }} title={label ?? look.label} aria-hidden>
       <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
         <path d={PATHS[look.icon]} />
       </svg>

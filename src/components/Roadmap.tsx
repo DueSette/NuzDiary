@@ -5,7 +5,7 @@ import type { Area } from "../data/encounterData";
 import { aceLevel, milestoneName, scalesWithPlayer, teamFor, type Milestone, type TeamMember } from "../data/milestones";
 import type { Encounter } from "../types";
 import { ItemLabel } from "./ItemIcon";
-import { MethodIcon } from "./MethodIcon";
+import { distinctLooks, MethodIcon } from "./MethodIcon";
 import { SpeciesLink } from "./PokemonInfo";
 import { MilestoneItem } from "./RunMilestones";
 import { Sprite } from "./Sprite";
@@ -247,8 +247,8 @@ function AreaStop({ area, encounter, owned, details, levelCap, skipped, onLog }:
       <div className="area-stop-head">
         <strong className="area-stop-name">{area.name}</strong>
         <span className="area-stop-methods">
-          {methods.map((method) => (
-            <MethodIcon key={method} method={method} areaName={area.name} />
+          {distinctLooks(methods, area.name).map(([method, label]) => (
+            <MethodIcon key={method} method={method} areaName={area.name} label={label} />
           ))}
         </span>
         {encounter ? (

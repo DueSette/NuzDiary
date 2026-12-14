@@ -1,0 +1,45 @@
+# Builds the Windows installer (.exe) on GitHub's Windows machines.
+#
+# Runs on every push to main, or by hand from the Actions tab ("Run workflow"). The installer is
+# attached to the run as "NuzDiary-windows": open the run on GitHub and download it at the bottom
+# of its page. Artifacts of a public repository can be downloaded by any signed-in GitHub user.
+#
+# It builds from the repository alone, so git-ignored data (the Serebii-built trainer and item
+# lists in src/data/area-details-serebii/) isn't in this build.
+
+name: Windows build
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24 # runs the .ts tests directly
+          cache: npm
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - run: npm ci
+
+      - run: npm test
+
+      # Builds the page (npm run build) and then the app, with the NSIS installer
+      - run: npx tauri build --bundles nsis
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NuzDiary-windows
+          path: src-tauri/target/release/bundle/nsis/*.exe
+          if-no-files-found: error
