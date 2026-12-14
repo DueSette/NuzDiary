@@ -1,4 +1,5 @@
 import { SpriteMosaic } from "./SpriteMosaic";
+import { byLastPlayed } from "../runOrder";
 import type { CSSProperties } from "react";
 import { findGame, GAMES } from "../data/games";
 import { findHack } from "../data/hacks";
@@ -56,7 +57,7 @@ export function RunList({ runs, filter, onFilterChange, onSelect }: RunListProps
   const activeFilter = filter !== null && groups.has(filter) ? filter : null;
   const shown = runs
     .filter((run) => activeFilter === null || gameKey(run) === activeFilter)
-    .sort((a, b) => b.startedOn.localeCompare(a.startedOn)); // "YYYY-MM-DD" sorts correctly as text
+    .sort(byLastPlayed);
 
   return (
     <>

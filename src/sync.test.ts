@@ -124,3 +124,21 @@ test("warns about another game or another trainer", () => {
   assert.equal(trainerMismatch(s, linkSave({ save: s, fileName: "a.sav" })), null);
   assert.match(trainerMismatch({ ...s, trainer: { name: "Brendan", id: 5 } }, linkSave({ save: s, fileName: "a.sav" }))!, /different playthrough/);
 });
+
+test("synced Pokémon follow the save's party slots, levels and moves; the dead stay dead", () => {
+  const r = run([
+    caught("a", "Torchic", { status: "team", slot: 0 }),
+    caught("b", "Wurmple"),
+    caught("c", "Zigzagoon", { status: "dead" }),
+  ]);
+  const s = save(
+    [mon(266, 2, { level: 9, moves: [33, 81] }), mon(256, 1, { level: 16, moves: [52] })],
+    [[mon(263, 3, { place: { kind: "box", box: 1 } })]],
+  );
+  const plan = planSync(r, s, []);
+  const synced = applySync(r, plan, new Set(), {}, linkSave({ save: s, fileName: "e.sav" }));
+  const by = (id: string) => synced.encounters.find((e) => e.id === id)!;
+  assert.deepEqual([by("b").status, by("b").slot, by("b").currentLevel, by("b").moves], ["team", 0, 9, ["Tackle", "String Shot"]]);
+  assert.deepEqual([by("a").status, by("a").slot, by("a").currentLevel, by("a").moves], ["team", 1, 16, ["Ember"]]);
+  assert.equal(by("c").status, "dead");
+});

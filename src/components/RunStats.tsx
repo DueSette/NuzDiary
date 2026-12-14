@@ -13,10 +13,12 @@ interface RunStatsProps {
   onEvolve: (pokemonId: string, species: string) => void;
   onDie: (pokemonId: string, death: Death) => void;
   onRevive: (pokemonId: string) => void;
+  /** Opens the Team page: party, box and type matchups */
+  onOpenTeam: () => void;
 }
 
 /** The player's current progress: their companion, the next battle and catch/death counts. */
-export function RunStats({ run, next, generation, onChooseCompanion, onEvolve, onDie, onRevive }: RunStatsProps) {
+export function RunStats({ run, next, generation, onChooseCompanion, onEvolve, onDie, onRevive, onOpenTeam }: RunStatsProps) {
   const caught = caughtPokemon(run.encounters);
   const dead = deadPokemon(run.encounters).length;
 
@@ -53,6 +55,9 @@ export function RunStats({ run, next, generation, onChooseCompanion, onEvolve, o
         <strong>{caught.length}</strong>
         <span className="stat-label">Dead</span>
         <strong>{dead}</strong>
+        <button className="button-small stat-team" onClick={onOpenTeam} title="Your party and box, and their type matchups">
+          Team &amp; matchups →
+        </button>
       </div>
     </div>
   );

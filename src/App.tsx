@@ -4,6 +4,7 @@ import { NewRunForm } from "./components/NewRunForm";
 import { PageHeader } from "./components/PageHeader";
 import { RunDetail } from "./components/RunDetail";
 import { RunHero } from "./components/RunHero";
+import { byLastPlayed } from "./runOrder";
 import { RunList } from "./components/RunList";
 import { loadRuns, saveRuns } from "./storage";
 import type { Run } from "./types";
@@ -57,7 +58,15 @@ function App() {
 
   function handleRunChange(updated: Run) {
     // Replace the run with the same id, keep every other run as it is.
-    setRuns((previous) => previous.map((run) => (run.id === updated.id ? updated : run)));
+    const played = { ...updated, lastPlayedAt: new Date().toISOString() };
+    setRuns((previous) => previous.map((run) => (run.id === updated.id ? played : run)));
+  }
+
+  /** Opens a run, which makes it the most recently played one */
+  function openRun(id: string) {
+    const now = new Date().toISOString();
+    setRuns((previous) => previous.map((run) => (run.id === id ? { ...run, lastPlayedAt: now } : run)));
+    setSelectedRunId(id);
   }
 
   if (loadState === "loading") {
@@ -93,8 +102,8 @@ function App() {
     );
   }
 
-  // Runs page: the latest run in progress (or the latest of all) up top, everything else below.
-  const byNewest = [...runs].sort((a, b) => b.startedOn.localeCompare(a.startedOn));
+  // Runs page: the run in progress played most recently (or the latest of all) up top, everything else below.
+  const byNewest = [...runs].sort(byLastPlayed);
   const featured = byNewest.find((run) => run.status === "active") ?? byNewest[0];
   const others = runs.filter((run) => run !== featured);
   return (
@@ -109,9 +118,9 @@ function App() {
       {errorBanner}
       {featured ? (
         <>
-          <RunHero run={featured} onOpen={() => setSelectedRunId(featured.id)} />
+          <RunHero run={featured} onOpen={() => openRun(featured.id)} />
           {others.length > 0 && <h3 className="section-title runs-heading">Other runs</h3>}
-          <RunList runs={others} filter={gameFilter} onFilterChange={setGameFilter} onSelect={setSelectedRunId} />
+          <RunList runs={others} filter={gameFilter} onFilterChange={setGameFilter} onSelect={openRun} />
         </>
       ) : (
         loadState === "ready" && <p className="empty-state">No runs yet. Start your first Nuzlocke!</p>

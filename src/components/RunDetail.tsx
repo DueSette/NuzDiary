@@ -29,6 +29,7 @@ import { RunRules } from "./RunRules";
 import { Roadmap } from "./Roadmap";
 import { RunMilestones } from "./RunMilestones";
 import { RunStats } from "./RunStats";
+import { TeamView } from "./TeamView";
 import { RunSyncBar } from "./RunSyncBar";
 import { CalcProvider } from "./CalcButton";
 import { rememberSave } from "../inclementCalc";
@@ -47,7 +48,7 @@ interface RunDetailProps {
 const STATUSES: RunStatus[] = ["active", "won", "failed", "abandoned"];
 
 /** Which part of the run screen is showing. */
-type View = "overview" | "new-encounter";
+type View = "overview" | "new-encounter" | "team";
 
 /** The screen for a single run: progress at the top, then encounters, the encounter form or the box. */
 export function RunDetail({ run, onChange, onBack, onDelete }: RunDetailProps) {
@@ -152,6 +153,14 @@ export function RunDetail({ run, onChange, onBack, onDelete }: RunDetailProps) {
             initialAreaId={logAreaId}
           />
         )}
+      </Modal>
+    );
+  }
+
+  if (view === "team") {
+    popup = (
+      <Modal title="Team" {...backToOverview}>
+        <TeamView encounters={run.encounters} generation={generation ?? 7} datasetId={datasetId} onChange={setEncounters} />
       </Modal>
     );
   }
@@ -290,6 +299,7 @@ export function RunDetail({ run, onChange, onBack, onDelete }: RunDetailProps) {
           onEvolve={(id, species) => setEncounters(evolve(run.encounters, id, species))}
           onDie={(id, death) => setEncounters(recordDeath(run.encounters, id, death))}
           onRevive={(id) => setEncounters(revive(run.encounters, id))}
+          onOpenTeam={() => setView("team")}
         />
 
         {content}

@@ -19,6 +19,8 @@ export interface Run {
   gameId: string;
   /** Date the run started, as "YYYY-MM-DD" */
   startedOn: string;
+  /** When the run was last opened or changed, as an ISO date-time; missing on older runs */
+  lastPlayedAt?: string;
   status: RunStatus;
   /** Label like "Kaizo" from older runs. No longer asked for, but still shown and grouped by. */
   variant?: string;
@@ -119,6 +121,10 @@ export interface Encounter {
    * matched it, so later syncs know which Pokémon it is.
    */
   pid?: number;
+  /** Its moves now: from the save at each sync, or typed in on the Team page */
+  moves?: string[];
+  /** Its level now, from the save at the last sync (`level` is the level it was met at) */
+  currentLevel?: number;
 }
 
 /**

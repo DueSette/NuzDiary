@@ -9,6 +9,7 @@
 
 import evolutions from "./data/evolutions.json" with { type: "json" };
 import speciesNames from "./data/species.json" with { type: "json" };
+import moveNames from "./data/moveNames.json" with { type: "json" };
 import type { Area } from "./data/encounterData.ts";
 import { locationName } from "./saves/locations.ts";
 import type { SaveData, SavePokemon } from "./saves/types.ts";
@@ -118,6 +119,10 @@ export interface SyncPlan {
   links: Map<string, number>;
   /** Pokémon that matched and have nothing new */
   unchanged: number;
+  /** Every Pokémon in the save, by PID: their party slot, level and moves follow the save at each sync */
+  saveMons: Map<number, SavePokemon>;
+  /** The save's party, by PID, in slot order */
+  party: number[];
 }
 
 /** The linked save's graveyard boxes, including runs that kept a single one */
@@ -159,7 +164,25 @@ export function planSync(run: Run, save: SaveData, graveyardBoxes: number[]): Sy
     if (changes.length) items.push({ kind: "update", key, pokemon, encounter, changes });
     else unchanged++;
   });
-  return { items, links, unchanged };
+  const saveMons = new Map(allSavePokemon(save).map((p) => [p.pid, p]));
+  return { items, links, unchanged, saveMons, party: save.party.map((p) => p.pid) };
+}
+
+/** A save Pokémon's moves by name (the games' move numbers match PokéAPI's up to Gen 7) */
+const moveNamesOf = (pokemon: SavePokemon) =>
+  pokemon.moves.map((m) => (moveNames as string[])[m - 1]).filter((name): name is string => !!name);
+
+/**
+ * What a synced Pokémon takes from the save without being asked: its level, its moves, and
+ * whether it's in the party (and in which slot) or the box. The dead stay dead.
+ */
+function followSave(encounter: Encounter, plan: SyncPlan): Encounter {
+  const pokemon = encounter.pid === undefined ? undefined : plan.saveMons.get(encounter.pid);
+  if (!pokemon) return encounter;
+  const next: Encounter = { ...encounter, currentLevel: pokemon.level, moves: moveNamesOf(pokemon) };
+  if (next.status === "dead") return next;
+  const slot = plan.party.indexOf(pokemon.pid);
+  return slot >= 0 ? { ...next, status: "team", slot } : { ...next, status: "box", slot: undefined };
 }
 
 /** Whether an item starts ticked: everything but Pokémon someone else caught or left out before */
@@ -261,13 +284,13 @@ export function applySync(
       if (change.field === "nickname") next = { ...next, nickname: change.to };
       if (change.field === "death") next = { ...next, status: "dead", slot: undefined, death: { location: "", cause: DEATH_CAUSE } };
     }
-    return next;
+    return followSave(next, plan);
   });
 
   for (const item of chosen) {
     if (item.kind !== "new") continue;
     const where = caughtAt[item.key];
-    encounters.push({
+    encounters.push(followSave({
       id: crypto.randomUUID(),
       location: where?.location || UNKNOWN_LOCATION,
       areaId: where?.areaId,
@@ -278,7 +301,7 @@ export function applySync(
       status: item.dead ? "dead" : "box",
       death: item.dead ? { location: "", cause: DEATH_CAUSE } : undefined,
       pid: item.pokemon.pid,
-    });
+    }, plan));
   }
 
   const leftOut = new Set(linked.leftOut);
