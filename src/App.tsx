@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Credits } from "./components/Credits";
 import { NewRunForm } from "./components/NewRunForm";
 import { PageHeader } from "./components/PageHeader";
 import { RunDetail } from "./components/RunDetail";
@@ -16,6 +17,7 @@ function App() {
   const [loadState, setLoadState] = useState<LoadState>("loading");
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isCreating, setIsCreating] = useState(false);
+  const [showCredits, setShowCredits] = useState(false);
   // Which run is open. `null` means we're on the list screen.
   const [selectedRunId, setSelectedRunId] = useState<string | null>(null);
   // Kept here rather than in RunList, so it survives opening a run and coming back.
@@ -114,6 +116,13 @@ function App() {
       ) : (
         loadState === "ready" && <p className="empty-state">No runs yet. Start your first Nuzlocke!</p>
       )}
+      <footer className="app-footer">
+        Unofficial fan project, not affiliated with Nintendo or The Pokémon Company. ·{" "}
+        <button type="button" className="button-link" onClick={() => setShowCredits(true)}>
+          Credits
+        </button>
+      </footer>
+      {showCredits && <Credits onClose={() => setShowCredits(false)} />}
     </main>
   );
 }

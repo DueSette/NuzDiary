@@ -35,11 +35,12 @@ export interface AreaDetails {
 export type AreaDetailsData = Record<string, AreaDetails>;
 
 // One small chunk per game, loaded on demand (see encounterData.ts).
-const dataFiles = import.meta.glob<{ default: AreaDetailsData }>("./area-details/*.json");
+// area-details-serebii/ is git-ignored (scripts/build-area-details.mjs): only local builds have it.
+const dataFiles = import.meta.glob<{ default: AreaDetailsData }>(["./area-details/*.json", "./area-details-serebii/*.json"]);
 
 /** Loads a game's trainers and items per area, or returns null if there are none. */
 export async function loadAreaDetails(datasetId: string): Promise<AreaDetailsData | null> {
-  const load = dataFiles[`./area-details/${datasetId}.json`];
+  const load = dataFiles[`./area-details/${datasetId}.json`] ?? dataFiles[`./area-details-serebii/${datasetId}.json`];
   return load ? (await load()).default : null;
 }
 

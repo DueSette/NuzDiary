@@ -22,6 +22,9 @@ import { readSerebiiPage } from "./serebii.mjs";
 
 const ROOT = "data-source/decomps/";
 const OUT = "src/data/area-details/";
+// Data from Serebii goes to a git-ignored folder until Serebii agrees to its use: it works in a
+// local build but isn't committed, so it can't end up in a public release.
+const PRIVATE_OUT = "src/data/area-details-serebii/";
 const read = (path) => readFileSync(ROOT + path, "utf8");
 const list = (dir) => (existsSync(ROOT + dir) ? readdirSync(ROOT + dir) : []);
 const speciesList = JSON.parse(readFileSync("src/data/species.json", "utf8"));
@@ -1132,7 +1135,9 @@ for (const [gameId, build] of [...Object.entries(GAMES), ...Object.entries(HACKS
     entry.items.push(...map.items.map((item) => ({ ...item, name: machineName(item.name, MACHINES[gameId]), ...at })));
     itemCount += map.items.length;
   }
-  writeFileSync(`${OUT}${gameId}.json`, JSON.stringify(details) + "\n");
+  const out = SEREBII_REGIONS[gameId] ? PRIVATE_OUT : OUT;
+  mkdirSync(out, { recursive: true });
+  writeFileSync(`${out}${gameId}.json`, JSON.stringify(details) + "\n");
   console.log(
     `${gameId}: ${trainerCount} trainers and ${itemCount} items in ${Object.keys(details).length} areas` +
       (unplaced.size ? ` (not on the roadmap: ${[...unplaced].slice(0, 12).join(", ")}${unplaced.size > 12 ? "…" : ""})` : ""),

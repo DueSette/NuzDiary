@@ -1,7 +1,17 @@
 # Credits
 
-NuzDiary's game data is built from these sources by the scripts in `scripts/`.
-The raw downloads live in `data-source/` (not committed); the generated files are in `src/data/`.
+NuzDiary is an unofficial, non-commercial fan project. It isn't affiliated with or endorsed by
+Nintendo, Game Freak, Creatures Inc. or The Pokémon Company. Pokémon and all related names are
+their trademarks. NuzDiary contains no ROMs and no game files, and doesn't bundle any of their
+artwork: sprites, covers and artwork are downloaded at runtime from the sites below.
+
+NuzDiary's own code is under the MIT licence (`LICENSE`). Its game data is built from the sources
+below by the scripts in `scripts/`, and keeps their terms. Only facts are taken from them (names,
+numbers, levels, who stands where); none of their text or images is copied. The raw downloads live
+in `data-source/` (not committed); the generated files are in `src/data/`.
+
+If you made one of these sources and want something credited differently, or removed, open an
+issue on the repository and it will be done.
 
 ## PokéAPI
 
@@ -20,7 +30,8 @@ Item icons come from the same repository and are downloaded and cached the same 
 ## Trainer sprites
 
 Trainer pictures are loaded at runtime from [Pokémon Showdown](https://pokemonshowdown.com)'s
-sprite collection (`play.pokemonshowdown.com/sprites/trainers/`). Only the names of the chosen
+sprite collection (`play.pokemonshowdown.com/sprites/trainers/`); Showdown asks sites that use its
+sprites to link back to it, which this does, here and on the app's Credits screen. Only the names of the chosen
 sprites are stored in `src/data/milestones/`. The artwork belongs to Nintendo, Game Freak and
 Creatures Inc. and the fan artists who made Showdown's versions.
 
@@ -36,14 +47,13 @@ The run screen's background shows each game's mascot as Ken Sugimori's official 
 from [PokéAPI's sprite repository](https://github.com/PokeAPI/sprites) the first time it's shown and
 cached like the covers. The artwork belongs to Nintendo, Game Freak and Creatures Inc.
 
-The home page shows each game's region map, downloaded from
-[Bulbapedia's image archive](https://archives.bulbagarden.net/) the first time it's shown and cached
-the same way (see `src/regionMaps.ts`). The maps belong to Nintendo, Game Freak and Creatures Inc.
+The home page's run cards show a mosaic of Pokémon from the run's region, using the same sprites
+as above (`src/components/SpriteMosaic.tsx`).
 
 ## nuzlocke.app
 
 Milestones (major battles, their order and teams) in `src/data/milestones/`, and the encounter
-lists of Inclement Emerald (by BLAx501!), Rising Ruby and Sinking Sapphire (by Drayano), Radical
+lists of Inclement Emerald (by BuffelSaft), Rising Ruby and Sinking Sapphire (by Drayano), Radical
 Red (by soupercell) and Unbound (by Skeli) in `src/data/encounters/`:
 [nuzlocke.app](https://github.com/domtronn/nuzlocke.app) by Diego Ballesteros. Its licence:
 
@@ -88,9 +98,40 @@ pokeruby, pokeemerald, pokefirered, pokediamond, pokeplatinum, pokeheartgold), b
 
 The trainers and items in each roadmap area (Red/Blue, Yellow, Gold/Silver, Crystal, Ruby/Sapphire,
 Emerald, FireRed/LeafGreen, Platinum, HeartGold/SoulSilver) are read from the same projects' map
-event files (plus pokered and pokeyellow) by `scripts/build-area-details.mjs`. Only the resulting
+event files (plus pokered and pokeyellow, and pokefirered's shared trainer scripts) by
+`scripts/build-area-details.mjs`, which also takes the Gen 4 TM and HM list from pokeheartgold. Only the resulting
 lists are stored in `src/data/area-details/`. For the ROM hacks, trainers and items by area come
 from Drayano's documentation (below).
+
+## Move names on TMs and HMs
+
+The moves taught by each game's TMs and HMs come from PokéAPI's `machines.csv` (above, BSD 3-Clause)
+for Diamond/Pearl and Gen 5–7, and from the pret projects (above) or lists written by hand for
+Gen 1–4, checked against PokéAPI's.
+
+## Met-location names
+
+The names of the places where save files say a Pokémon was caught (`src/saves/locations.ts`) follow
+[Bulbapedia](https://bulbapedia.bulbagarden.net)'s "List of locations by index number" pages.
+Bulbapedia's text is under the Creative Commons Attribution-NonCommercial-ShareAlike 2.5 licence;
+only the index numbers and the games' own place names are taken, which are facts about the games.
+
+## Inclement Emerald
+
+Inclement Emerald is by BuffelSaft ([source](https://github.com/BuffelSaft/pokeemerald)). Its
+trainers and items by area (`src/data/area-details/inclement-emerald.json`) are read from the hack's
+own documents, *Inclement Emerald Challenge Mode Trainers Docs* and *Item Locations*, from the
+hack's public Google Drive folder. The files aren't in the repository: `scripts/build-area-details.mjs`
+reads them from `data-source/hacks/inclement/` when they're there.
+
+## Serebii (not in the repository)
+
+Serebii.net's Pokéarth pages list the trainers and items of each place in Diamond/Pearl, Black/White,
+Black 2/White 2, X/Y, Omega Ruby/Alpha Sapphire, Sun/Moon and Ultra Sun/Ultra Moon. Serebii's content
+is © Serebii.net, so the lists built from it go to `src/data/area-details-serebii/`, which is
+git-ignored: they're only in a local build, and stay out of the repository and of any public release
+unless Serebii gives permission. Without them those games simply show no trainers or items.
+(`scripts/download-serebii.mjs` and `scripts/serebii.mjs` fetch and read the pages.)
 
 ## Drayano's ROM hack documentation
 
@@ -114,3 +155,10 @@ come from [Mr. Walkthroughs' Emerald Seaglass walkthrough](https://mrwalkthrough
 Only those facts are taken. The pages aren't in the repository: `scripts/build-seaglass.mjs`
 reads them from `data-source/hacks/seaglass-walkthrough/part-1.html` … `part-30.html` when
 they're there.
+
+## Software
+
+NuzDiary is built with [Tauri](https://tauri.app) (MIT / Apache-2.0), [React](https://react.dev)
+(MIT) and [Vite](https://vite.dev) (MIT). Their licences, and those of the other packages it uses,
+come with each package in `node_modules/` and in Cargo's registry.
+

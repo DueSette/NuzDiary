@@ -7,7 +7,7 @@ import { invoke, isTauri } from "@tauri-apps/api/core";
 import { useEffect, useState } from "react";
 
 /** Folders in the data folder; must match IMAGE_KINDS in lib.rs. */
-export type ImageKind = "sprites" | "boxart" | "items" | "artwork" | "maps";
+export type ImageKind = "sprites" | "boxart" | "items" | "artwork";
 
 /**
  * The image's PNG bytes: from the disk cache when the desktop app has it, else downloaded from

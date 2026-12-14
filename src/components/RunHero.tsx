@@ -5,7 +5,6 @@ import { findHack } from "../data/hacks";
 import { aceLabel, loadMilestones, milestoneName, milestonesFor, milestoneSprites, starterType, teamFor, type Milestone } from "../data/milestones";
 import { difficultySuffix, runGameLabel } from "../labels";
 import { alivePokemon, caughtPokemon, companionOf, deadPokemon } from "../party";
-import { useRegionMap } from "../regionMaps";
 import type { Run } from "../types";
 import { GameBadge } from "./GameBadge";
 import { ItemIcon } from "./ItemIcon";
@@ -20,13 +19,12 @@ interface RunHeroProps {
 }
 
 /**
- * The home page's big card for the latest run: its region's map slowly drifting behind it,
+ * The home page's big card for the latest run: a glow in its game's colour slowly drifting behind it,
  * the game's mascot, the companion, and how far the run has got. Clicking it opens the run.
  */
 export function RunHero({ run, onOpen }: RunHeroProps) {
   const game = findGame(run.gameId);
   const hack = findHack(run.hackId);
-  const map = useRegionMap(run.gameId, run.hackId);
   const mascot = useMascotArt(run.gameId, hack);
   const companion = companionOf(run.encounters, run.companionId);
   const caught = caughtPokemon(run.encounters).length;
@@ -51,7 +49,6 @@ export function RunHero({ run, onOpen }: RunHeroProps) {
 
   const style = {
     "--game-color": hack?.color ?? game?.color ?? "var(--accent)",
-    ...(map && { "--map": `url("${map}")` }),
     ...(mascot && { "--mascot": `url("${mascot}")` }),
   } as CSSProperties;
 

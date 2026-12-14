@@ -1,9 +1,9 @@
+import { SpriteMosaic } from "./SpriteMosaic";
 import type { CSSProperties } from "react";
 import { findGame, GAMES } from "../data/games";
 import { findHack } from "../data/hacks";
 import { difficultySuffix, formatDate, runGameLabel } from "../labels";
 import { alivePokemon, caughtPokemon, companionOf, deadPokemon } from "../party";
-import { useRegionMap } from "../regionMaps";
 import { pokemonStatus, type Run } from "../types";
 import { GameBadge } from "./GameBadge";
 import { ItemIcon } from "./ItemIcon";
@@ -87,23 +87,21 @@ export function RunList({ runs, filter, onFilterChange, onSelect }: RunListProps
   );
 }
 
-/** One run in the list: tinted in its game's colour, with its region's map faded in behind. */
+/** One run in the list: tinted in its game's colour, with its region's Pokémon faded in behind. */
 function RunCard({ run, onSelect }: { run: Run; onSelect: () => void }) {
   const game = findGame(run.gameId);
   const hack = findHack(run.hackId);
-  const map = useRegionMap(run.gameId, run.hackId);
   const caught = caughtPokemon(run.encounters).length;
   const dead = deadPokemon(run.encounters).length;
   const companion = companionOf(run.encounters, run.companionId);
   const fainted = companion ? pokemonStatus(companion) === "dead" : false;
   const style = {
     "--game-color": hack?.color ?? game?.color ?? "var(--border)",
-    ...(map && { "--map": `url("${map}")` }),
   } as CSSProperties;
 
   return (
     <button className={`run-card run-card-${run.status}`} style={style} onClick={onSelect}>
-      <span className="run-card-map" aria-hidden />
+      <SpriteMosaic gameId={run.gameId} hackId={run.hackId} seed={run.id} className="run-card-map" />
       {game && <GameBadge game={game} hack={hack} />}
       <div className="run-info">
         <h3>{run.name}</h3>
@@ -127,7 +125,7 @@ function RunCard({ run, onSelect }: { run: Run; onSelect: () => void }) {
         <StatusBadge status={run.status} />
         {companion && (
           <span className={`run-card-companion ${fainted ? "fainted" : ""}`} title={companion.nickname ?? companion.species}>
-            <Sprite species={companion.species} size={56} />
+            <Sprite species={companion.species} size={68} />
           </span>
         )}
       </div>

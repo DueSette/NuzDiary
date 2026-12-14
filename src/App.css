@@ -3022,12 +3022,22 @@ body.modal-open {
   box-shadow: 0 30px 70px -28px var(--game-color);
 }
 
-/* The region map, drifting slowly like a camera over it */
+/* The run cards' backdrop of the region's Pokémon (SpriteMosaic.tsx) */
+.sprite-mosaic {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: center;
+  justify-content: center;
+  gap: 4px 10px;
+  pointer-events: none;
+}
+
+/* The big card's backdrop: a glow in the game's colour, drifting slowly */
 .run-hero-map {
   position: absolute;
   inset: -8%;
   z-index: 0;
-  background: var(--map, radial-gradient(circle at 70% 40%, var(--game-color), transparent 70%)) center / cover no-repeat;
+  background: radial-gradient(circle at 70% 40%, color-mix(in srgb, var(--game-color) 55%, transparent), transparent 70%);
   animation: hero-pan 48s ease-in-out infinite alternate;
 }
 
@@ -3320,11 +3330,11 @@ body.modal-open {
   position: relative; /* above the map */
 }
 
-/* The region map, faded in on the right */
+/* The region's Pokémon (SpriteMosaic.tsx), faded in on the right */
 .run-card-map {
   position: absolute;
   inset: 0 0 0 38%;
-  background: var(--map) center / cover no-repeat;
+  overflow: hidden;
   opacity: 0.32;
   -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 65%);
   mask-image: linear-gradient(90deg, transparent 0%, #000 65%);
@@ -3371,9 +3381,25 @@ body.modal-open {
   justify-content: space-between;
 }
 
+/* The companion stands out from the mosaic behind it: a dark disc lit in the game's colour,
+   with a light rim around the sprite */
 .run-card-companion {
-  filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.35));
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 76px;
+  height: 76px;
+  border-radius: 50%;
+  background: radial-gradient(circle, color-mix(in srgb, var(--game-color) 45%, var(--surface)) 0%, var(--surface) 70%);
+  box-shadow:
+    0 0 0 2px color-mix(in srgb, var(--game-color) 70%, transparent),
+    0 0 18px 4px color-mix(in srgb, var(--game-color) 45%, transparent),
+    0 6px 16px rgba(0, 0, 0, 0.45);
   image-rendering: pixelated;
+}
+
+.run-card-companion .sprite {
+  filter: drop-shadow(0 0 1px #fff) drop-shadow(0 0 1px #fff) drop-shadow(0 3px 4px rgba(0, 0, 0, 0.5));
 }
 
 .run-card:hover .run-card-companion {
@@ -3383,8 +3409,13 @@ body.modal-open {
 .run-card-companion.fainted,
 .run-card-failed .run-card-companion {
   filter: grayscale(1) opacity(0.6);
-  transform: rotate(-90deg);
+  box-shadow: 0 0 0 2px var(--border);
   animation: none !important;
+}
+
+.run-card-companion.fainted .sprite,
+.run-card-failed .run-card-companion .sprite {
+  transform: rotate(-90deg);
 }
 
 /* Won: a gold edge that catches the light */
@@ -3966,4 +3997,47 @@ button.save-drop {
   color: var(--text-muted);
   font-size: 0.85rem;
   white-space: nowrap;
+}
+
+/* ---------- Footer and credits (Credits.tsx) ---------- */
+.app-footer {
+  margin-top: 40px;
+  padding: 16px 0 8px;
+  border-top: 1px solid var(--border);
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  text-align: center;
+}
+
+.app-footer .button-link {
+  font-size: inherit;
+}
+
+.credits .modal-body,
+.credits p {
+  line-height: 1.5;
+}
+
+.credits-list {
+  list-style: none;
+  padding: 0;
+  margin: 12px 0;
+  display: grid;
+  gap: 10px;
+}
+
+.credits-list li {
+  display: grid;
+  gap: 2px;
+}
+
+.credits-list a {
+  font-weight: 700;
+  color: var(--text);
+}
+
+.credits-list span,
+.credits-note {
+  font-size: 0.85rem;
+  color: var(--text-muted);
 }

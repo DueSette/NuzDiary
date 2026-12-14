@@ -121,7 +121,7 @@ export const ROM_HACKS: RomHack[] = [
     dataNote: "No encounter levels or rates. Boss teams list species and levels only, and Steven's is unknown.",
   },
   {
-    id: "inclement-emerald", name: "Inclement Emerald", baseGameId: "emerald", generation: 7, docsUrl: APP_DATA, author: "BLAx501!",
+    id: "inclement-emerald", name: "Inclement Emerald", baseGameId: "emerald", generation: 7, docsUrl: APP_DATA, author: "BuffelSaft",
     mascot: 10079, color: "#1f5f4f", difficulties: INCLEMENT_MODES, summary: "Emerald with Pokémon up to Gen 7, modern mechanics and a steep difficulty curve.", dataNote: APP_NOTE,
   },
   {

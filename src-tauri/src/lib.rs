@@ -45,7 +45,7 @@ fn save_data(app: tauri::AppHandle, contents: String) -> Result<(), String> {
 /// <data folder>/<kind>/<name>.png, e.g. sprites/25.png or boxart/emerald.png. The frontend
 /// downloads each image the first time it's shown and saves it here, so it works offline
 /// afterwards and none of it goes into the repository.
-const IMAGE_KINDS: [&str; 5] = ["sprites", "boxart", "items", "artwork", "maps"];
+const IMAGE_KINDS: [&str; 4] = ["sprites", "boxart", "items", "artwork"];
 
 fn image_path(app: &tauri::AppHandle, kind: &str, name: &str) -> Result<PathBuf, String> {
     // Both become part of a file path, so only known kinds and simple names like "oran-berry".
