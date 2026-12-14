@@ -32,6 +32,3 @@ dist-ssr
 # Raw downloads used by scripts/build-encounters.mjs (regenerate with npm run data:download)
 data-source/
 
-# Trainers and items built from Serebii's pages: kept out of the repository and public releases
-# until Serebii agrees to their use (see scripts/build-area-details.mjs and CREDITS.md)
-src/data/area-details-serebii/

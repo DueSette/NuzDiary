@@ -124,15 +124,6 @@ own documents, *Inclement Emerald Challenge Mode Trainers Docs* and *Item Locati
 hack's public Google Drive folder. The files aren't in the repository: `scripts/build-area-details.mjs`
 reads them from `data-source/hacks/inclement/` when they're there.
 
-## Serebii (not in the repository)
-
-Serebii.net's Pokéarth pages list the trainers and items of each place in Diamond/Pearl, Black/White,
-Black 2/White 2, X/Y, Omega Ruby/Alpha Sapphire, Sun/Moon and Ultra Sun/Ultra Moon. Serebii's content
-is © Serebii.net, so the lists built from it go to `src/data/area-details-serebii/`, which is
-git-ignored: they're only in a local build, and stay out of the repository and of any public release
-unless Serebii gives permission. Without them those games simply show no trainers or items.
-(`scripts/download-serebii.mjs` and `scripts/serebii.mjs` fetch and read the pages.)
-
 ## Drayano's ROM hack documentation
 
 Renegade Platinum, Sacred Gold / Storm Silver and Blaze Black 2 / Volt White 2 Redux encounter data,

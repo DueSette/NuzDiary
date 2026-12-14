@@ -18,13 +18,9 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 
 import { decompTrainers, makeSpeciesLookup } from "./decomp-trainers.mjs";
 import { readPdfText, toLines } from "./pdf-text.mjs";
 import { readXlsx } from "./xlsx-text.mjs";
-import { readSerebiiPage } from "./serebii.mjs";
 
 const ROOT = "data-source/decomps/";
 const OUT = "src/data/area-details/";
-// Data from Serebii goes to a git-ignored folder until Serebii agrees to its use: it works in a
-// local build but isn't committed, so it can't end up in a public release.
-const PRIVATE_OUT = "src/data/area-details-serebii/";
 const read = (path) => readFileSync(ROOT + path, "utf8");
 const list = (dir) => (existsSync(ROOT + dir) ? readdirSync(ROOT + dir) : []);
 const speciesList = JSON.parse(readFileSync("src/data/species.json", "utf8"));
@@ -429,90 +425,6 @@ const ATTACH = [
   ["SurvivalArea", ["Route 225"], "Survival Area"],
 ].map(([place, areas, name]) => [key(place), areas.map(key), name]);
 
-// ---------- Serebii (official games without decompiled maps) ----------
-// Diamond/Pearl and Gen 5–7: Serebii's Pokéarth pages (see download-serebii.mjs and serebii.mjs).
-
-const SEREBII = "data-source/serebii/pokearth/";
-const SEREBII_REGIONS = {
-  diamond: "sinnoh/4th", pearl: "sinnoh/4th",
-  black: "unova", white: "unova", black2: "unova", white2: "unova",
-  x: "kalos", y: "kalos",
-  omegaruby: "hoenn", alphasapphire: "hoenn",
-  sun: "alola", moon: "alola", ultrasun: "alola", ultramoon: "alola",
-};
-/**
- * Places whose pages list no exit on the roadmap: buildings, and Hoenn's open sea (Omega Ruby and
- * Alpha Sapphire's roadmap has no sea routes past 123, for want of land encounters there).
- */
-const SEREBII_ATTACH = {
-  "Galactic Warehouse": "Route 214", "Veilstone Galactic Building": "Route 214",
-  "Shady House": "Route 17", "Ultra Plant": "Ultra Megalopolis",
-  "Nature Preserve": "Nature Sanctuary", "Royal Unova": "Castelia City",
-  "Lysandre Labs": "Lumiose City", "Vaniville Town": "Route 2",
-  "Route 126": "Cave of Origin",
-  "Pacifidlog Town": "Sky Pillar", "Route 129": "Sky Pillar", "Route 130": "Sky Pillar", "Route 131": "Sky Pillar",
-  "Route 132": "Sky Pillar", "Route 133": "Sky Pillar", "Route 134": "Sky Pillar",
-};
-/** Got some way other than finding it or being given it on the spot */
-const SEREBII_ELSEWHERE = /Purchas|\bBuy|Mart\b|Shop|Trade|Prize|Exchange|Battle Points|\bBP\b|Held by|Wild Pok|Pickup|Lottery/i;
-/** A note worth showing: who gives it, or what it needs */
-const SEREBII_NOTE = /^(From|Given|\d+ given|Gift|Received|Reward|Win|Beat|Defeat|Show)|Requires|after|post ?game|If /i;
-
-function serebiiItem(item) {
-  const method = `${item.method} ${item.note ?? ""}`;
-  if (SEREBII_ELSEWHERE.test(method)) return null;
-  const name = item.name
-    .replace(/^Poke(?= ?(Ball|Doll|Toy|Flute|Radar))/, "Poké")
-    .replace(/^(TM|HM) ?0*(\d+)/, (_, kind, n) => `${kind}${n.padStart(2, "0")}`);
-  if (!name) return null;
-  const hidden = /\bHidden\b|Dowsing|Itemfinder/i.test(method);
-  // "Gift <i>Gift from Ranger</i>" (Unova) or a description ("From Kukui after...", Alola)
-  const description = item.note || (/^(Floor|Dowsing MCHN|Hidden|Item Ball|Field)$/i.test(item.method) ? "" : item.method);
-  const note = description.replace(/\s*-\s*Hidden.*$/i, "").trim();
-  return { name, ...(hidden ? { hidden: true } : {}), ...(note && SEREBII_NOTE.test(note) ? { note } : /^Gift$/i.test(item.method) ? { note: "Gift" } : {}) };
-}
-
-/**
- * A game's trainers and items from Serebii. Towns and cities aren't roadmap areas (no wild
- * Pokémon), so what's there goes with the first of its neighbors on the roadmap, under the
- * town's name: the route you arrive from, before the town's gym.
- */
-function serebii(gameId, areas) {
-  const region = SEREBII_REGIONS[gameId];
-  const dir = SEREBII + region;
-  if (!existsSync(dir)) return [];
-  const areaFor = makeAreaMatcher(areas);
-  const order = new Map(areas.map((a, i) => [a.id, i]));
-  const maps = [];
-  for (const file of readdirSync(dir).filter((f) => f.endsWith(".html"))) {
-    const page = readSerebiiPage(readFileSync(`${dir}/${file}`, "latin1"), `/pokearth/${region}/${file.replace(/\.html$/, ".shtml")}`);
-    const forGame = (x) => !x.games || x.games.includes(gameId);
-    const parts = new Map();
-    const isArea = !!areaFor(page.title);
-    const neighbors = page.neighbors
-      .filter((n) => areaFor(n))
-      .sort((a, b) => order.get(areaFor(a)) - order.get(areaFor(b)));
-    const partFor = (place) => {
-      if (!parts.has(place)) {
-        const label = isArea ? place ?? page.title : place ? `${page.title} · ${place}` : page.title;
-        const attached = SEREBII_ATTACH[page.title];
-        parts.set(place, { place: [label, page.title, ...neighbors, ...(attached ? [attached] : [])], trainers: [], items: [] });
-      }
-      return parts.get(place);
-    };
-    for (const t of page.trainers.filter(forGame)) partFor(t.place).trainers.push({ name: t.name.replace(/\bDianthe\b/, "Diantha"), mons: t.mons.map(([sp, level]) => [docSpecies(sp), level]) });
-    for (const i of page.items.filter(forGame)) {
-      const item = serebiiItem(i);
-      if (item) partFor(i.place).items.push(item);
-    }
-    for (const part of parts.values()) {
-      part.trainers = withoutStarterVariants(part.trainers);
-      maps.push(part);
-    }
-  }
-  return maps;
-}
-
 // ---------- Output ----------
 
 const GAMES = {
@@ -525,7 +437,6 @@ const GAMES = {
   firered: () => gen3("pokefirered", "firered-leafgreen", "data/scripts/item_ball_scripts.inc"),
   leafgreen: () => gen3("pokefirered", "firered-leafgreen", "data/scripts/item_ball_scripts.inc"),
   platinum, heartgold: heartGoldSoulSilver, soulsilver: heartGoldSoulSilver,
-  ...Object.fromEntries(Object.keys(SEREBII_REGIONS).map((id) => [id, (areas) => serebii(id, areas)])),
 };
 
 // ---------- ROM hacks ----------
@@ -1063,8 +974,6 @@ function machineName(name, machines) {
 }
 
 mkdirSync(OUT, { recursive: true });
-/** Rivals by the player's gender */
-const RIVAL_PAIRS = [["brendan", "may"], ["lucas", "dawn"], ["hilbert", "hilda"], ["nate", "rosa"], ["calem", "serena"], ["elio", "selene"]];
 
 for (const [gameId, build] of [...Object.entries(GAMES), ...Object.entries(HACKS)]) {
   const { areas } = JSON.parse(readFileSync(`src/data/encounters/${gameId}.json`, "utf8"));
@@ -1073,11 +982,6 @@ for (const [gameId, build] of [...Object.entries(GAMES), ...Object.entries(HACKS
   // (Not "Grunt", from "Executive Ariana & Grunt": every other grunt would go too.)
   const names = milestones.flatMap((m) => m.name.split(/\s*(?:&|,|\bor\b)\s*/));
   const bosses = new Set(names.map(key).filter((k) => k !== "grunt"));
-  // Serebii's leaders and rivals ("Leader Wake", "Pokémon Trainer Calem"): the milestone may say
-  // "Crasher Wake", and the rival is whichever of a pair the player isn't, or just "Rival".
-  const namedBosses = new Set(names.map((name) => key(name.split(" ").pop())));
-  for (const pair of RIVAL_PAIRS) if (namedBosses.has("rival") || pair.some((k) => namedBosses.has(k))) pair.forEach((k) => namedBosses.add(k));
-  const isNamedBoss = (name) => /^(Leader|Gym Leader|Pokémon Trainer|PKMN Trainer)\s/.test(name) && namedBosses.has(key(name.split(" ").pop()));
   const areaFor = makeAreaMatcher(areas);
   const areaByName = new Map(areas.map((a) => [key(a.name), a.id]));
   /** [area id, the place's own name to show, if it isn't the area's] for a place, or null. */
@@ -1124,7 +1028,6 @@ for (const [gameId, build] of [...Object.entries(GAMES), ...Object.entries(HACKS
       if (/RIVAL|LEADER|ELITE|CHAMPION|EXECUTIVE|COMMANDER|BOSS/.test(t.className ?? "")) continue;
       const person = key(t.name.split(" ").pop());
       if (bosses.has(person) || bosses.has(key(t.name))) continue;
-      if (SEREBII_REGIONS[gameId] && isNamedBoss(t.name)) continue;
       // The same trainer can stand on several maps of one area (or be listed twice for a
       // rematch); keep the first.
       const signature = `${t.name}|${t.mons.map((m) => m.join(":")).join(",")}`;
@@ -1135,9 +1038,8 @@ for (const [gameId, build] of [...Object.entries(GAMES), ...Object.entries(HACKS
     entry.items.push(...map.items.map((item) => ({ ...item, name: machineName(item.name, MACHINES[gameId]), ...at })));
     itemCount += map.items.length;
   }
-  const out = SEREBII_REGIONS[gameId] ? PRIVATE_OUT : OUT;
-  mkdirSync(out, { recursive: true });
-  writeFileSync(`${out}${gameId}.json`, JSON.stringify(details) + "\n");
+  mkdirSync(OUT, { recursive: true });
+  writeFileSync(`${OUT}${gameId}.json`, JSON.stringify(details) + "\n");
   console.log(
     `${gameId}: ${trainerCount} trainers and ${itemCount} items in ${Object.keys(details).length} areas` +
       (unplaced.size ? ` (not on the roadmap: ${[...unplaced].slice(0, 12).join(", ")}${unplaced.size > 12 ? "…" : ""})` : ""),
