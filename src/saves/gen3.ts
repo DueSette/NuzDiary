@@ -170,6 +170,7 @@ function readGen3Pokemon(
   inParty: boolean,
   place: SavePlace,
   speciesOf: SpeciesTable,
+  inclement: boolean,
 ): SavePokemon | null | "unidentified" {
   const pid = u32(bytes, at);
   const otId = u32(bytes, at + 0x04);
@@ -196,6 +197,7 @@ function readGen3Pokemon(
   const block = (letter: string) => order.indexOf(letter) * 12;
   const growth = block("G");
   const attacks = block("A");
+  const effort = block("E");
   const misc = block("M");
 
   const ivWord = u32(data, misc + 0x04);
@@ -209,6 +211,14 @@ function readGen3Pokemon(
   const origins = u16(data, misc + 0x02);
   const metLocation = data[misc + 0x01];
   const metLevel = origins & 0x7f; // 0: hatched from an Egg
+  // IVs: 5 bits each, in the save's order HP, Atk, Def, Spe, SpA, SpD (Speed before the special stats)
+  const iv = (i: number) => (ivWord >>> (i * 5)) & 0x1f;
+  // Inclement Emerald changes two things (its include/pokemon.h): the nature is stored in bits 10-14
+  // of the origins word, so mints can change it, and the ability slot (0-2, the hidden one too) is
+  // bits 5-6 of the word after the IVs. The original games take the nature from personality % 25
+  // and the slot from the IV word's top bit.
+  const nature = (inclement && NATURES[(origins >>> 10) & 0x1f]) || NATURES[pid % 25];
+  const abilityNum = inclement ? (u32(data, misc + 0x08) >>> 5) & 0x3 : ivWord >>> 31;
   const nickname = decodeGen3Text(bytes, at + 0x08, 10);
   return {
     speciesId,
@@ -223,8 +233,16 @@ function readGen3Pokemon(
     place,
     metLocation,
     metLevel,
-    nature: NATURES[pid % 25],
+    nature,
     formName: species.form,
+    rawSpecies,
+    heldItem: u16(data, growth + 0x02),
+    ivs: { hp: iv(0), atk: iv(1), def: iv(2), spe: iv(3), spa: iv(4), spd: iv(5) },
+    evs: {
+      hp: data[effort], atk: data[effort + 1], def: data[effort + 2],
+      spe: data[effort + 3], spa: data[effort + 4], spd: data[effort + 5],
+    },
+    abilityNum,
   };
 }
 
@@ -252,6 +270,7 @@ export function parseGen3(bytes: Uint8Array, hint?: SaveHint): SaveData {
 
   // Hacks built on the pokeemerald expansion number species in National Pokédex order
   const speciesOf = hint?.hack && EXPANSION_HACKS.has(hint.hack) ? expansionSpecies : originalSpecies;
+  const inclement = hint?.hack === "inclement-emerald";
   let unidentified = 0;
   const keep = (mon: SavePokemon | null | "unidentified", list: SavePokemon[]) => {
     if (mon === "unidentified") unidentified++;
@@ -261,7 +280,7 @@ export function parseGen3(bytes: Uint8Array, hint?: SaveHint): SaveData {
   const partyCount = Math.min(player[layout.partyCount], 6);
   const party: SavePokemon[] = [];
   for (let i = 0; i < partyCount; i++) {
-    keep(readGen3Pokemon(player, layout.party + i * GEN3.partyMonSize, true, { kind: "party" }, speciesOf), party);
+    keep(readGen3Pokemon(player, layout.party + i * GEN3.partyMonSize, true, { kind: "party" }, speciesOf, inclement), party);
   }
 
   const boxes: SavePokemon[][] = [];
@@ -269,7 +288,7 @@ export function parseGen3(bytes: Uint8Array, hint?: SaveHint): SaveData {
     const list: SavePokemon[] = [];
     for (let slotIndex = 0; slotIndex < GEN3.boxCapacity; slotIndex++) {
       const at = GEN3.boxes + (box * GEN3.boxCapacity + slotIndex) * GEN3.boxMonSize;
-      keep(readGen3Pokemon(pc, at, false, { kind: "box", box: box + 1 }, speciesOf), list);
+      keep(readGen3Pokemon(pc, at, false, { kind: "box", box: box + 1 }, speciesOf, inclement), list);
     }
     boxes.push(list);
   }

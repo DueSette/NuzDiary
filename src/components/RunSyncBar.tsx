@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { canWatchSaves, readSaveAt, saveModifiedAt, type PickedSave } from "../saveFiles";
+import { inclementCalcLink, openExternal, opensInInclementCalc, rememberSave, type CalcLink } from "../inclementCalc";
 import { formatSyncTime, undoLastSync } from "../sync";
 import type { Run } from "../types";
 import { SaveChooser } from "./SavePicker";
@@ -22,6 +23,8 @@ interface RunSyncBarProps {
 export function RunSyncBar({ run, onChange, onReview }: RunSyncBarProps) {
   const [error, setError] = useState<string | null>(null);
   const [confirmingUndo, setConfirmingUndo] = useState(false);
+  // The last calc link made, with whether the browser opened it (it may block tabs opened after a file pick)
+  const [calc, setCalc] = useState<(CalcLink & { opened: boolean }) | null>(null);
   // When the linked file last changed: undefined until checked, null if it's not there
   const [modifiedAt, setModifiedAt] = useState<number | null | undefined>();
   const linked = run.save;
@@ -52,6 +55,20 @@ export function RunSyncBar({ run, onChange, onReview }: RunSyncBarProps) {
     setError(null);
     onReview(picked);
   }
+
+  // The calc needs each Pokémon's build, which only the save has: read it fresh, then open the link
+  async function openCalc(picked: PickedSave) {
+    setError(null);
+    rememberSave(run.id, picked.save);
+    const link = inclementCalcLink(run, picked.save);
+    if (link.sent === 0) {
+      setCalc(null);
+      setError("None of this run's caught Pokémon are matched to the save yet. Sync from the save first.");
+      return;
+    }
+    setCalc({ ...link, opened: await openExternal(link.url) });
+  }
+  const calcError = (e: unknown) => setError(e instanceof Error ? e.message : String(e));
 
   function syncLinked() {
     readSaveAt(path!, hint).then(review, (e) => setError(e instanceof Error ? e.message : String(e)));
@@ -106,6 +123,28 @@ export function RunSyncBar({ run, onChange, onReview }: RunSyncBarProps) {
             {missing ? "Find it…" : "Other file…"}
           </SaveChooser>
         )}
+        {opensInInclementCalc(run) &&
+          (path && !missing ? (
+            <button
+              className="button-link run-sync-calc"
+              onClick={() => readSaveAt(path, hint).then(openCalc, calcError)}
+              title="Open your Pokémon, with their moves, items, IVs and EVs, in the Inclement Emerald calculator"
+            >
+              Open in Inclement calc ↗
+            </button>
+          ) : (
+            linked && (
+              <SaveChooser
+                className="button-link run-sync-calc"
+                hint={hint}
+                onPicked={openCalc}
+                onError={setError}
+                title={`Pick ${linked.fileName} to open your Pokémon, with their builds, in the Inclement Emerald calculator`}
+              >
+                Open in Inclement calc ↗
+              </SaveChooser>
+            )
+          ))}
         {lastSync &&
           (confirmingUndo ? (
             <span className="run-sync-undo-confirm" role="alert">
@@ -133,6 +172,24 @@ export function RunSyncBar({ run, onChange, onReview }: RunSyncBarProps) {
             </button>
           ))}
       </div>
+      {calc && (
+        <p className="run-sync-calc-note" role="status">
+          {calc.opened ? "Opened the calc with " : "Ready: "}
+          {calc.sent} Pokémon
+          {!calc.opened && (
+            <>
+              {" · "}
+              <a href={calc.url} target="_blank" rel="noreferrer">
+                Open the calc ↗
+              </a>
+            </>
+          )}
+          {calc.unmatched > 0 && ` · ${calc.unmatched} caught Pokémon aren't matched to the save yet, so they're left out: sync first`}
+          <button className="button-link" onClick={() => setCalc(null)} aria-label="Dismiss">
+            ✕
+          </button>
+        </p>
+      )}
       {error && (
         <p className="save-error run-sync-error" role="alert">
           {error}

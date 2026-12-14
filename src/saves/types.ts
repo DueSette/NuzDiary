@@ -34,6 +34,25 @@ export interface SavePokemon {
   form?: number;
   /** The form's name when the parser knows it, e.g. "Alolan" (ROM hacks with added forms) */
   formName?: string;
+  /** Gen 3: the species number as the save stores it (a ROM hack's own numbering), for tools that decode it themselves */
+  rawSpecies?: number;
+  /** Gen 3: the held item's number as the save stores it, 0 for none */
+  heldItem?: number;
+  /** Gen 3: individual values, 0–31 */
+  ivs?: Stats;
+  /** Gen 3: effort values */
+  evs?: Stats;
+  /** Gen 3: which of the species' ability slots it has (0 or 1; Inclement Emerald also 2, its hidden ability) */
+  abilityNum?: number;
+}
+
+export interface Stats {
+  hp: number;
+  atk: number;
+  def: number;
+  spa: number;
+  spd: number;
+  spe: number;
 }
 
 export interface SaveData {

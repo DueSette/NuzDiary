@@ -3718,6 +3718,24 @@ body.modal-open {
   margin-top: -12px;
 }
 
+/* Inclement runs: open the run's Pokémon in the Inclement calc (inclementCalc.ts) */
+.run-sync-calc {
+  margin-right: 10px;
+  font-size: 0.85rem;
+  align-self: center;
+  cursor: pointer;
+}
+
+.run-sync-calc-note {
+  margin: -12px 0 16px;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+.run-sync-calc-note .button-link {
+  margin-left: 8px;
+}
+
 /* ----- The sync review popup (SyncReview.tsx) ----- */
 .sync-review {
   width: min(760px, 100%);
@@ -4040,4 +4058,53 @@ button.save-drop {
 .credits-note {
   font-size: 0.85rem;
   color: var(--text-muted);
+}
+
+/* ----- Opening a trainer in the game's calc (CalcButton.tsx) ----- */
+.calc-button {
+  flex: none;
+  padding: 1px 7px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  line-height: 1.5;
+  cursor: pointer;
+  opacity: 0.7;
+}
+
+.calc-button:hover,
+.calc-button:focus-visible {
+  opacity: 1;
+  color: var(--text);
+  border-color: var(--accent, currentColor);
+}
+
+/* At the end of an area trainer's row, after the team */
+.area-trainer .calc-button {
+  order: 1;
+  margin-left: auto;
+}
+
+.calc-toast {
+  position: fixed;
+  left: 50%;
+  bottom: 20px;
+  z-index: 50;
+  transform: translateX(-50%);
+  max-width: min(520px, 90vw);
+  margin: 0;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  font-size: 0.85rem;
+}
+
+.calc-toast .button-link {
+  margin-left: 10px;
 }

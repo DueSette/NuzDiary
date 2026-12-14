@@ -9,6 +9,7 @@ import { MethodIcon } from "./MethodIcon";
 import { SpeciesLink } from "./PokemonInfo";
 import { MilestoneItem } from "./RunMilestones";
 import { Sprite } from "./Sprite";
+import { CalcButton } from "./CalcButton";
 
 interface RoadmapProps {
   /** The game or hack, for its trainers and items per area */
@@ -376,6 +377,7 @@ function TrainerList({ trainers }: { trainers: AreaTrainer[] }) {
                   {trainer.name}
                   {trainer.note && <small className="area-trainer-note">{trainer.note}</small>}
                 </span>
+                <CalcButton trainer={{ name: trainer.name, location: place, species: trainer.mons.map(([name]) => name), levels: trainer.relative ? undefined : trainer.mons.map(([, level]) => level) }} />
                 <span className="area-trainer-team">
                   {trainer.mons.map(([name, level], j) => (
                     <SpeciesLink key={j} species={name}>

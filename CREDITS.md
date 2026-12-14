@@ -156,6 +156,19 @@ Only those facts are taken. The pages aren't in the repository: `scripts/build-s
 reads them from `data-source/hacks/seaglass-walkthrough/part-1.html` … `part-30.html` when
 they're there.
 
+## Damage calculators
+
+Each trainer's small "calc" button opens a damage calculator on that fight. NuzDiary only links
+to them; it bundles none of their code or data.
+
+- **Official games:** [KinglerChamp's Vanilla Nuzlocke Calc](https://www.kinglercalc.com/)
+  ([source](https://github.com/KinglerChamp/VanillaNuzlockeCalc)), a fork of
+  [Showdown's damage calc](https://github.com/smogon/damage-calc) with every trainer. When the
+  button is clicked, NuzDiary reads the game's trainer list from the calc's site to find the
+  trainer's name there, then opens the calc with it and the run's team.
+- **Inclement Emerald:** our own [Inclement calc](https://duesette.github.io/inclement-calc/).
+- ROM hacks with calcs that can't be opened on a trainer (such as hzla's Dynamic Calc) get no button.
+
 ## Software
 
 NuzDiary is built with [Tauri](https://tauri.app) (MIT / Apache-2.0), [React](https://react.dev)

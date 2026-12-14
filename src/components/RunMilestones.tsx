@@ -19,6 +19,7 @@ import { memberStats, natureLabel, SpeciesLink, TypePill, usePokemonInfo } from 
 import { Sprite } from "./Sprite";
 import { ItemLabel } from "./ItemIcon";
 import { TrainerSprite } from "./TrainerSprite";
+import { CalcButton } from "./CalcButton";
 
 interface RunMilestonesProps {
   milestones: Milestone[];
@@ -118,6 +119,18 @@ export function MilestoneItem({ milestone, team, playingAs, isDefeated, isNext, 
             {aceLabel(team)}
           </span>
         </button>
+        {team.length > 0 && (
+          <CalcButton
+            trainer={{
+              name: milestoneName(milestone, playingAs),
+              location: milestone.location,
+              kind: milestone.kind,
+              species: team.map((m) => m.species),
+              levels: team.map((m) => m.level),
+              double: milestoneSprites(milestone, playingAs).length > 1,
+            }}
+          />
+        )}
       </div>
       {isOpen && (team.length > 0 ? <TrainerTeam team={team} /> : <p className="milestone-no-team">{NO_TEAM_HINT}.</p>)}
     </li>

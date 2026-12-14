@@ -20,6 +20,11 @@ interface Mon {
   /** The species number as stored, when it isn't the original games' (a ROM hack's) */
   raw?: number;
   moves?: number[]; met?: { location: number; level: number }; egg?: boolean; corrupt?: boolean;
+  item?: number;
+  /** In the save's order: HP, Atk, Def, Spe, SpA, SpD */
+  ivs?: number[]; evs?: number[];
+  /** Inclement Emerald's stored nature (0-24) and ability slot (0-2) */
+  inclement?: { nature: number; abilityNum: number };
 }
 
 /** An encrypted Pokémon, 80 bytes, or 100 with the party stats (just the level here) */
@@ -37,11 +42,17 @@ function encodeMon(m: Mon, size: number): Uint8Array {
 
   const blocks: Record<string, Uint8Array> = { G: new Uint8Array(12), A: new Uint8Array(12), E: new Uint8Array(12), M: new Uint8Array(12) };
   put16(blocks.G, 0, m.raw ?? GEN3_SPECIES.indexOf(m.dex));
+  put16(blocks.G, 2, m.item ?? 0);
   put32(blocks.G, 4, experienceAtLevel(m.dex, m.level));
+  (m.evs ?? []).forEach((ev, i) => (blocks.E[i] = ev));
   (m.moves ?? [33]).forEach((move, i) => put16(blocks.A, i * 2, move));
   blocks.M[1] = m.met?.location ?? 16;
-  put16(blocks.M, 2, (m.met?.level ?? m.level) | (3 << 7) | (4 << 11)); // Emerald, Poké Ball
-  put32(blocks.M, 4, m.egg ? 1 << 30 : 0);
+  put16(blocks.M, 2, m.inclement
+    ? (m.met?.level ?? m.level) | (3 << 7) | (m.inclement.nature << 10) // Inclement: Emerald, then the nature
+    : (m.met?.level ?? m.level) | (3 << 7) | (4 << 11)); // Emerald, Poké Ball
+  const ivBits = (m.ivs ?? []).reduce((word, iv, i) => (word | (iv << (i * 5))) >>> 0, 0);
+  put32(blocks.M, 4, (ivBits | (m.egg ? 1 << 30 : 0)) >>> 0);
+  if (m.inclement) put32(blocks.M, 8, m.inclement.abilityNum << 5);
   const data = new Uint8Array(48);
   [...ORDERS[m.pid % 24]].forEach((letter, i) => data.set(blocks[letter], i * 12));
   let checksum = 0;
@@ -225,16 +236,34 @@ test("hacks built on the pokeemerald expansion number species in National Pokéd
     party: [
       { dex: 563, raw: 563, pid: 1, nickname: "COFAGRIGUS", level: 40 },
       { dex: 252, raw: 252, pid: 2, nickname: "TREECKO", level: 5 },
-      { dex: 19, raw: 870, pid: 3, nickname: "RATTATA", level: 10 }, // Alolan Rattata
+      { dex: 19, raw: 949, pid: 3, nickname: "RATTATA", level: 10 }, // Alolan Rattata
+      { dex: 810, raw: 810, pid: 5, nickname: "GROOKEY", level: 7 }, // Gen 8, in National order
       { dex: 1, raw: 4000, pid: 4, nickname: "MYSTERY", level: 10 }, // a number nobody knows
     ],
   });
   const inclement = parseSave(save, { game: "emerald", hack: "inclement-emerald" });
-  assert.deepEqual(inclement.party.map((m) => [m.speciesId, m.formName, m.level]), [[563, undefined, 40], [252, undefined, 5], [19, "Alolan", 10]]);
+  assert.deepEqual(inclement.party.map((m) => [m.speciesId, m.formName, m.level]), [[563, undefined, 40], [252, undefined, 5], [19, "Alolan", 10], [810, undefined, 7]]);
   assert.equal(inclement.unidentified, 1);
   // Read as the original Emerald, the same numbers are unknown or other species, and are counted, not dropped silently
   const original = parseSave(save, { game: "emerald" });
-  assert.equal(original.party.length + (original.unidentified ?? 0), 4);
+  assert.equal(original.party.length + (original.unidentified ?? 0), 5);
+});
+
+test("held item, IVs and EVs; Inclement Emerald's stored nature and ability slot", () => {
+  const mon: Mon = {
+    dex: 230, raw: 230, pid: 7, nickname: "SPLASH", level: 40, item: 273,
+    ivs: [31, 0, 30, 29, 28, 27], evs: [4, 0, 0, 252, 252, 0], inclement: { nature: 15, abilityNum: 2 },
+  };
+  const [read] = parseSave(buildSave({ key: 0, party: [mon] }), { game: "emerald", hack: "inclement-emerald" }).party;
+  assert.equal(read.rawSpecies, 230);
+  assert.equal(read.heldItem, 273);
+  assert.deepEqual(read.ivs, { hp: 31, atk: 0, def: 30, spe: 29, spa: 28, spd: 27 });
+  assert.deepEqual(read.evs, { hp: 4, atk: 0, def: 0, spe: 252, spa: 252, spd: 0 });
+  assert.equal(read.nature, "Modest"); // stored, though personality 7 % 25 would be Relaxed
+  assert.equal(read.abilityNum, 2);
+  // The original games take the nature from the personality value
+  const [original] = parseSave(buildSave({ party: [{ dex: 258, pid: 7, nickname: "MUDKIP", level: 5 }] })).party;
+  assert.equal(original.nature, "Relaxed");
 });
 
 test("extra bytes from an emulator's clock are ignored; damaged files are refused", () => {

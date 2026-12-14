@@ -30,6 +30,8 @@ import { Roadmap } from "./Roadmap";
 import { RunMilestones } from "./RunMilestones";
 import { RunStats } from "./RunStats";
 import { RunSyncBar } from "./RunSyncBar";
+import { CalcProvider } from "./CalcButton";
+import { rememberSave } from "../inclementCalc";
 import { SyncReview } from "./SyncReview";
 import { StatusBadge } from "./StatusBadge";
 
@@ -205,6 +207,7 @@ export function RunDetail({ run, onChange, onBack, onDelete }: RunDetailProps) {
   return (
     // Everything inside can show a Pokémon's Pokédex entry (see PokemonInfo.tsx).
     <PokemonInfoProvider datasetId={datasetId} trainerStats={milestoneData?.trainerStats ?? null} catching={catching}>
+    <CalcProvider run={run}>
       <div className="run-detail">
         <Backdrop game={game} hack={hack} />
 
@@ -247,7 +250,14 @@ export function RunDetail({ run, onChange, onBack, onDelete }: RunDetailProps) {
             </label>
           )}
         </header>
-        <RunSyncBar run={run} onChange={onChange} onReview={setSyncing} />
+        <RunSyncBar
+          run={run}
+          onChange={onChange}
+          onReview={(picked) => {
+            rememberSave(run.id, picked.save);
+            setSyncing(picked);
+          }}
+        />
         <div className="run-delete">
           {confirmingDelete ? (
             <span className="run-delete-confirm" role="alert">
@@ -298,6 +308,7 @@ export function RunDetail({ run, onChange, onBack, onDelete }: RunDetailProps) {
           />
         )}
       </div>
+    </CalcProvider>
     </PokemonInfoProvider>
   );
 }
