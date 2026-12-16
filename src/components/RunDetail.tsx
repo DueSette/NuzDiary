@@ -82,7 +82,7 @@ export function RunDetail({ run, onChange, onBack, onDelete }: RunDetailProps) {
   }, [datasetId, run.difficulty]);
 
   const defeated = run.defeated ?? [];
-  const starter = starterType(run.encounters);
+  const starter = starterType(run.encounters, run.hackId);
   const nextMilestone = milestones?.find((m) => !defeated.includes(m.id));
   function toggleMilestone(id: string) {
     const isDefeated = defeated.includes(id);

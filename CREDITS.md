@@ -171,6 +171,12 @@ Unbound is by Skeli. Its wild Pokémon (`src/data/encounters/unbound.json`) are 
 repository has no licence, so only the facts (Pokémon, levels, how they're found) are used; the
 file isn't in this repository.
 
+Its boss teams on Difficult, Expert and Insane (`src/data/milestones/unbound.{difficult,expert,insane}.json`)
+come from the *Pokémon Unbound 2.1.1.1 Trainers Doc*, the community's spreadsheets of every boss's
+Pokémon, levels, abilities, items, moves, natures and EVs, linked from the doc's intro sheet (the
+doc doesn't name its authors). `scripts/unbound-bosses.mjs` reads them from
+`data-source/hacks/unbound/bosses/`; the files aren't in this repository.
+
 ## Drayano's ROM hack documentation
 
 Renegade Platinum, Sacred Gold / Storm Silver and Blaze Black 2 / Volt White 2 Redux encounter data,

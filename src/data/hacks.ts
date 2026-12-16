@@ -145,7 +145,7 @@ export const ROM_HACKS: RomHack[] = [
   {
     id: "unbound", name: "Unbound", baseGameId: "firered", generation: 8, docsUrl: "https://github.com/ydarissep/Unbound-Pokedex", author: "Skeli",
     mascot: 10086, color: "#55287a", difficulties: UNBOUND_MODES, summary: "A whole new region, Borrius, with its own story and Pokémon up to Gen 8.", region: "Borrius",
-    dataNote: "Gifts, raids and static encounters list their Pokémon but not how or at what level they're found.",
+    dataNote: "Bosses on Difficult, Expert and Insane come from the community Trainers Doc, with levels at the level cap; Vanilla's from nuzlocke.app. Gifts, raids and static encounters list their Pokémon but not how or at what level they're found.",
   },
 ];
 

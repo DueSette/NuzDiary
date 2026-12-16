@@ -14,6 +14,7 @@ import { decompTrainers } from "./decomp-trainers.mjs";
 import { readCsv } from "./pokeapi-csv.mjs";
 import { speciesName, unknownSpecies as unknown } from "./species-names.mjs";
 import { correctTeam } from "./team-corrections.mjs";
+import { UNBOUND_MODES, haveUnboundDocs, matchBosses, unboundBosses } from "./unbound-bosses.mjs";
 import { RUN_AND_BUN_ADDED, RUN_AND_BUN_NAMES, runAndBunParties, runAndBunTeam } from "./run-and-bun-sets.mjs";
 
 const SRC = "data-source/nuzlocke-app/";
@@ -388,6 +389,37 @@ function reduxModes(milestones, trainers, teamOf) {
 
 mkdirSync(OUT, { recursive: true });
 let rpMatched = 0, rpMissed = 0;
+// ---------- Unbound's difficulty modes ----------
+// The community Trainers Doc has every boss's team on Difficult, Expert and Insane (see
+// unbound-bosses.mjs). nuzlocke.app's teams are Vanilla's, which stays the main file.
+const UNBOUND_STATS = {
+  ivs: [31, 31],
+  natures: "set",
+  note: "From the community's Pokémon Unbound Trainers Doc (2.1.1.1): natures, EVs and levels at the level cap. IVs are 31, except 0 for Pokémon with no EVs and a Hardy nature (the game's default spread); the doc's notes on the few exceptions aren't included.",
+};
+
+function unboundModeFiles(milestones) {
+  const speciesNames = Object.keys(readJson("src/data/dex/unbound.json").species).sort((a, b) => b.length - a.length);
+  for (const mode of UNBOUND_MODES) {
+    const unknown = new Set();
+    const bosses = matchBosses(milestones, unboundBosses(mode, speciesNames, unknown));
+    const missing = [];
+    const modeMilestones = milestones.map((m, i) => {
+      const team = bosses[i]?.team;
+      if (!team?.length) {
+        missing.push(m.id);
+        return m;
+      }
+      const withIvs = team.map((p) => (!p.evs && p.nature === "Hardy" ? { ...p, ivs: 0 } : p));
+      return { ...m, team: withIvs, aceLevel: Math.max(0, ...withIvs.map((p) => p.level)) };
+    });
+    const file = { source: "Pokémon Unbound Trainers Doc", trainerStats: UNBOUND_STATS, milestones: modeMilestones };
+    writeFileSync(`${OUT}unbound.${mode}.json`, JSON.stringify(file) + "\n");
+    console.log(`unbound.${mode}.json: ${milestones.length - missing.length}/${milestones.length} teams from the Trainers Doc`
+      + (missing.length ? ` (Vanilla's kept for ${missing.join(", ")})` : "") + (unknown.size ? `; unknown species: ${[...unknown].join(", ")}` : ""));
+  }
+}
+
 for (const [datasetId, gameKey] of Object.entries(DATASETS)) {
   const leagueKey = games[gameKey].lid ?? gameKey;
   const trainers = league[leagueKey];
@@ -477,6 +509,7 @@ for (const [datasetId, gameKey] of Object.entries(DATASETS)) {
       writeFileSync(`${OUT}${datasetId}.${mode}.json`, JSON.stringify(file) + "\n");
     }
   }
+  if (datasetId === "unbound" && haveUnboundDocs()) unboundModeFiles(milestones);
   const decompNote = DECOMP_GAMES[datasetId] ? ` (exact builds for ${decompStats.matched} Pokémon, ${decompStats.missed} not found)` : "";
   console.log(`${datasetId}.json: ${milestones.length} milestones${decompNote}`);
   if (process.env.VERBOSE) {

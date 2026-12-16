@@ -136,24 +136,27 @@ export interface StatOptions {
   nature?: string;
   /** Shedinja always has 1 HP. */
   species?: string;
+  /** EVs per stat (Gen 3+); none when missing */
+  evs?: number[];
 }
 
 /**
  * The actual stats at a level, as [min, max] per stat: equal when everything's known, a range
- * when IVs or the nature aren't. Trainer Pokémon have no EVs (or Stat Experience) in these games.
+ * when IVs or the nature aren't. Trainer Pokémon have no EVs (or Stat Experience) in most games;
+ * hacks that give them EVs list them.
  */
 export function statRanges(base: number[], options: StatOptions): [number, number][] {
-  const { level, generation, ivs, nature, species } = options;
+  const { level, generation, ivs, nature, species, evs } = options;
   const effect = nature ? NATURES[nature] : undefined;
   return base.map((b, stat) => {
+    const ev = generation >= 3 ? Math.floor((evs?.[stat] ?? 0) / 4) : 0;
     const calc = (iv: number, natureBoost: number) => {
+      // Gen 1–2 DVs count twice as much as Gen 3+ IVs, but only go up to 15.
+      const core = generation <= 2 ? (b + iv) * 2 : 2 * b + iv + ev;
       if (stat === 0) {
         if (species === "Shedinja") return 1;
-        // Gen 1–2 DVs count twice as much as Gen 3+ IVs, but only go up to 15.
-        const core = generation <= 2 ? (b + iv) * 2 : 2 * b + iv;
         return Math.floor((core * level) / 100) + level + 10;
       }
-      const core = generation <= 2 ? (b + iv) * 2 : 2 * b + iv;
       const raw = Math.floor((core * level) / 100) + 5;
       // Whole-number maths (×110 / 100) so floating point doesn't turn 99 into 98.99...
       return Math.floor((raw * (100 + natureBoost)) / 100);

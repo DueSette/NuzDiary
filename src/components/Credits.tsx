@@ -15,6 +15,7 @@ const SOURCES: { name: string; url: string; what: string }[] = [
   { name: "soupercell and Skeli", url: "https://github.com/domtronn/nuzlocke.app", what: "Radical Red and Unbound" },
   { name: "dekzeh", url: "https://github.com/dekzeh/calc", what: "Run & Bun, its boss sets (from dekzeh's calc, MIT) and its Pokémon Locations sheet" },
   { name: "ydarissep", url: "https://github.com/ydarissep/Unbound-Pokedex", what: "Unbound's data-mined wild encounters" },
+  { name: "The Pokémon Unbound Trainers Doc's authors", url: "https://docs.google.com/spreadsheets/d/1pLTQKQkWTnSkev4_kcjHbY0AkBujbTUDybxXFNZ_aVY", what: "Unbound's boss teams on Difficult, Expert and Insane" },
   { name: "Bulbapedia", url: "https://bulbapedia.bulbagarden.net", what: "Location index lists for reading save files (CC BY-NC-SA 2.5)" },
 ];
 

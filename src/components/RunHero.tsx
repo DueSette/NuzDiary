@@ -45,7 +45,7 @@ export function RunHero({ run, onOpen }: RunHeroProps) {
   const defeated = run.defeated ?? [];
   const next = milestones?.find((m) => !defeated.includes(m.id));
   const beaten = milestones?.filter((m) => defeated.includes(m.id)).length ?? 0;
-  const starter = starterType(run.encounters);
+  const starter = starterType(run.encounters, run.hackId);
 
   const style = {
     "--game-color": hack?.color ?? game?.color ?? "var(--accent)",

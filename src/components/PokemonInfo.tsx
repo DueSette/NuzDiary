@@ -206,7 +206,18 @@ export function memberStats(dex: Dex, trainerStats: TrainerStats | null, member:
     ivs: ivRanges(trainerStats, member.ivs),
     nature: member.nature,
     species: member.species,
+    evs: member.evs,
   });
+}
+
+/** "252 Atk · 252 Spe · 6 HP": the stats that have EVs, most first */
+function evsLabel(evs: number[]): string {
+  return evs
+    .map((ev, i) => [ev, STAT_NAMES[i]] as const)
+    .filter(([ev]) => ev > 0)
+    .sort((a, b) => b[0] - a[0])
+    .map(([ev, name]) => `${ev} ${name}`)
+    .join(" · ") || "0";
 }
 
 /** "Modest (+SpA −Atk)", "Random", "Unknown", or null before Gen 3. */
@@ -272,7 +283,7 @@ function TrainerMemberInfo({ dex, entry, member, trainerStats }: {
           </>
         )}
         <dt>EVs</dt>
-        <dd>0</dd>
+        <dd>{member.evs ? evsLabel(member.evs) : 0}</dd>
         <dt>Gender</dt>
         <dd>{member.gender ? GENDER_LABELS[member.gender] : `Unknown (${genderText(entry.genderRate)})`}</dd>
       </dl>

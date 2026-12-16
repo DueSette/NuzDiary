@@ -30,6 +30,8 @@ export interface TeamMember {
   /** Exact IVs: one number for every stat, or [HP, Atk, Def, SpA, SpD, Spe] (Gen 2 DVs) */
   ivs?: number | number[];
   gender?: "male" | "female";
+  /** EVs as [HP, Atk, Def, SpA, SpD, Spe], where the source gives them (Unbound's harder modes); otherwise none */
+  evs?: number[];
   /**
    * For rivals, whose Pokémon are built differently depending on your starter and (in Hoenn) on
    * who you play as: the exact build per case, keyed "grass", "brendan" or "brendan/grass".
@@ -91,9 +93,20 @@ export async function loadMilestones(datasetId: string, difficulty?: string): Pr
   return load ? (await load()).default : null;
 }
 
+/**
+ * Unbound's starters aren't grass, fire or water: its rival teams mark the rival's own pick the
+ * same way (Larvitar "fire", Gible "water", Beldum "grass"), and the rival takes Larvitar when
+ * the player chose Gible, Gible for Beldum and Beldum for Larvitar.
+ */
+const STARTER_KEYS: Record<string, Record<string, TeamMember["ifStarter"]>> = {
+  unbound: { Gible: "fire", Beldum: "water", Larvitar: "grass" },
+};
+
 /** The player's starter type, from the run's "Starter" encounter, if it's a grass/fire/water one. */
-export function starterType(encounters: Encounter[]): TeamMember["ifStarter"] | undefined {
+export function starterType(encounters: Encounter[], hackId?: string): TeamMember["ifStarter"] | undefined {
   const starter = encounters.find((e) => (e.areaId === "starter" || e.location === "Starter") && e.outcome === "caught");
+  const key = starter && hackId ? STARTER_KEYS[hackId]?.[starter.species] : undefined;
+  if (key) return key;
   const type = starter && typesOf(starter.species)[0];
   return type === "grass" || type === "fire" || type === "water" ? type : undefined;
 }
