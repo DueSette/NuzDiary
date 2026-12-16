@@ -7,16 +7,19 @@
 // routes.json lists each game's areas with its battles in between, so it gives the order;
 // league.json has the trainers and their teams.
 
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { placeMilestones } from "./place-milestones.mjs";
 import { trainerSprites } from "./trainer-sprites.mjs";
 import { decompTrainers } from "./decomp-trainers.mjs";
 import { readCsv } from "./pokeapi-csv.mjs";
 import { speciesName, unknownSpecies as unknown } from "./species-names.mjs";
+import { correctTeam } from "./team-corrections.mjs";
+import { RUN_AND_BUN_ADDED, RUN_AND_BUN_NAMES, runAndBunParties, runAndBunTeam } from "./run-and-bun-sets.mjs";
 
 const SRC = "data-source/nuzlocke-app/";
 const OUT = "src/data/milestones/";
 const read = (name) => JSON.parse(readFileSync(`${SRC}${name}`, "utf8"));
+const readJson = (path) => JSON.parse(readFileSync(path, "utf8"));
 const routes = read("routes.json");
 const league = read("league.json");
 const games = read("games.json");
@@ -25,6 +28,14 @@ const games = read("games.json");
 // points at his first battle (mb2, level 48) instead of the rematch (mb3, level 97).
 for (const battle of routes.emrunbun) {
   if (battle.value === "mb2" && battle.name === "Victory Road") battle.value = "mb3";
+}
+// Run & Bun battles nuzlocke.app leaves out, with their teams from dekzeh's calc (run-and-bun-sets.mjs)
+if (existsSync("data-source/hacks/run-and-bun/gen8.js")) {
+  for (const [id, name, location, group, before] of RUN_AND_BUN_ADDED) {
+    const at = routes.emrunbun.findIndex((entry) => entry.value === before);
+    routes.emrunbun.splice(at, 0, { type: "gym", name: location, value: id, group, boss: name });
+    league.emrunbun[id] = { name, pokemon: [] };
+  }
 }
 
 // NuzDiary game/hack id → nuzlocke.app game id (its key in routes.json and games.json).
@@ -73,6 +84,7 @@ const TRAINER_STATS = {
   "storm-silver": { ...VANILLA, note: "The docs don't list IVs or natures, so stats are shown as ranges." },
   "blaze-black-2-redux": { ivs: [30, 31], natures: "random", note: "Drayano's docs: strong trainers have 30–31 IVs, random natures and no EVs." },
   "volt-white-2-redux": { ivs: [30, 31], natures: "random", note: "Drayano's docs: strong trainers have 30–31 IVs, random natures and no EVs." },
+  "run-and-bun": { ivs: [31, 31], natures: "set", note: "dekzeh's calc gives each Pokémon's nature, and IVs where they aren't 31. EVs aren't listed, so stats assume none." },
 };
 
 // Renegade Platinum's trainer doc sets natures (and sometimes IVs) for important battles:
@@ -88,6 +100,59 @@ for (const line of readFileSync("data-source/hacks/renegade-platinum-trainers.tx
     nature: nature === "?" ? undefined : nature,
     ivs: ivs === undefined ? undefined : Number(ivs),
   });
+}
+
+// Drayano's trainer docs list each trainer's party on one line ("Leader Falkner   Doduo Lv. 12,
+// Farfetch'd Lv. 12, ..."). nuzlocke.app's teams for these hacks are checked against them.
+const DRAYANO_DOCS = {
+  "renegade-platinum": "renegade-platinum-trainers.txt",
+  "sacred-gold": "sgss-trainers.txt", "storm-silver": "sgss-trainers.txt",
+};
+const docIdentifier = (name) => name.toLowerCase().replace(/♀/g, "-f").replace(/♂/g, "-m").replace(/[.'’:]/g, "").trim().replace(/\s+/g, "-");
+function drayanoParties(file) {
+  const parties = [];
+  for (const line of readFileSync(`data-source/hacks/${file}`, "utf8").split(/\r?\n/)) {
+    const m = line.match(/^(.+?)\s{2,}(.*\bLv\. ?\d+.*)$/);
+    if (!m) continue;
+    const mons = [...m[2].matchAll(/([^,]+?) Lv\. ?(\d+)/g)].map(([, name, level]) => ({
+      species: speciesName(docIdentifier(name.replace(/\(.*?\)/, ""))),
+      level: Number(level),
+    }));
+    if (mons.length) parties.push({ name: m[1].trim(), mons });
+  }
+  return parties;
+}
+
+// Mistakes the checks above can't fix on their own (several parties would fit), by battle id.
+const MANUAL_FIXES = {
+  // Gold/Silver have no Eusine: he's new in Crystal
+  gold: { remove: ["eusine"] },
+  silver: { remove: ["eusine"] },
+  // The last rival battle: the Eeveelution is level 53 (pokeyellow's Rival2), not 40
+  yellow: { levels: { r7: { Jolteon: 53, Flareon: 53, Vaporeon: 53 } } },
+  // Barry's ace is the starter strong against yours: the grass and fire teams have them swapped
+  "renegade-platinum": {
+    swapAces: { b4: ["Empoleon", "Infernape"], b5: ["Empoleon", "Infernape"], b6: ["Empoleon", "Infernape"] },
+  },
+};
+
+/** Applies MANUAL_FIXES to one battle's team; returns whether to keep the battle */
+function manualFix(datasetId, battleId, team) {
+  const fixes = MANUAL_FIXES[datasetId];
+  if (!fixes) return true;
+  if (fixes.remove?.includes(battleId)) return false;
+  for (const m of team) {
+    const level = fixes.levels?.[battleId]?.[m.species];
+    if (level) m.level = level;
+  }
+  const swap = fixes.swapAces?.[battleId];
+  if (swap) {
+    for (const m of team) {
+      const i = swap.indexOf(m.species);
+      if (i >= 0 && m.ifStarter !== "water") Object.assign(m, { species: swap[1 - i], moves: undefined, item: undefined, ability: undefined });
+    }
+  }
+  return true;
 }
 
 // The source files every special trainer under "rival". Only the region's actual rivals keep
@@ -110,7 +175,7 @@ const VILLAINS = /^(N|Colress|Ghetsis)$/;
 
 /** gym-leader / rival / evil-team / elite-four / mini-boss, with the Champion split out. */
 function kindOf(battle, name, datasetId, region) {
-  if (battle.group === "elite-four" && /^c\d*(_[nc])?$/.test(battle.value)) return "champion";
+  if (battle.group === "elite-four" && (/^c\d*(_[nc])?$/.test(battle.value) || /^Champion\b/.test(name))) return "champion";
   if (battle.group === "rival") {
     const rivals = B2W2_GAMES.includes(datasetId) ? B2W2_RIVALS : RIVALS[region];
     if (rivals?.test(name)) return "rival";
@@ -351,12 +416,24 @@ for (const [datasetId, gameKey] of Object.entries(DATASETS)) {
         if (["grass", "fire", "water"].includes(p.starter)) member.ifStarter = p.starter;
         return member;
       });
+  const rnbParties = datasetId === "run-and-bun" ? runAndBunParties(Object.keys(readJson("src/data/dex/unbound.json").species)) : null;
+  // The source to check nuzlocke.app's teams against, if there's one
+  const checkParties = DECOMP_GAMES[datasetId] ? decompIndex(DECOMP_GAMES[datasetId]).all
+    : DRAYANO_DOCS[datasetId] ? drayanoParties(DRAYANO_DOCS[datasetId]) : null;
+  const corrections = [], unchecked = [];
   const milestones = routes[gameKey]
     .filter((entry) => entry.type !== "route")
+    .filter((battle) => manualFix(datasetId, battle.value, []))
     .map((battle) => {
       const trainer = trainers[battle.value];
-      const team = teamOf(trainer);
-      const battleName = trainer.name || battle.boss || "";
+      const team = (datasetId === "run-and-bun" && runAndBunTeam(battle.value, rnbParties)) || teamOf(trainer);
+      manualFix(datasetId, battle.value, team);
+      if (checkParties) {
+        const { changes, unfixed } = correctTeam(team, checkParties);
+        for (const c of changes) corrections.push(`${battle.value}${c.variant ? ` (${c.variant})` : ""}: ${c.before} → ${c.after}`);
+        for (const u of unfixed) unchecked.push(`${battle.value}${u.variant ? ` (${u.variant})` : ""}: ${u.team.map((m) => `${m.species} ${m.level}`).join(", ")}`);
+      }
+      const battleName = (datasetId === "run-and-bun" && RUN_AND_BUN_NAMES[battle.value]) || trainer.name || battle.boss || "";
       const kind = kindOf(battle, battleName, datasetId, games[gameKey].region);
       // Hoenn's rival depends on the player character (see addDecompBuilds).
       const hoennRival = HOENN_RIVAL_GAMES.includes(datasetId) && kind === "rival" && /^(Rival|May|Brendan)$/.test(battleName);
@@ -375,7 +452,7 @@ for (const [datasetId, gameKey] of Object.entries(DATASETS)) {
       const onlyAs = kind === "rival" && !hoennRival && HOENN_PAIRED_RIVALS.includes(datasetId) && RIVAL_OF[battleName];
       return {
         id: battle.value,
-        name: trainer.name || battle.boss,
+        name: battleName,
         ...(onlyAs && { onlyAs }),
         // The rival's name for each player character, where it depends on it
         ...(rivalByCharacter && { nameAs: rivalByCharacter }),
@@ -402,6 +479,12 @@ for (const [datasetId, gameKey] of Object.entries(DATASETS)) {
   }
   const decompNote = DECOMP_GAMES[datasetId] ? ` (exact builds for ${decompStats.matched} Pokémon, ${decompStats.missed} not found)` : "";
   console.log(`${datasetId}.json: ${milestones.length} milestones${decompNote}`);
+  if (process.env.VERBOSE) {
+    for (const c of corrections) console.log(`  corrected ${c}`);
+    for (const u of unchecked) console.log(`  not in the source ${u}`);
+  } else if (corrections.length || unchecked.length) {
+    console.log(`  ${corrections.length} teams corrected, ${unchecked.length} not found in the source (VERBOSE=1 lists them)`);
+  }
 }
 console.log(`Renegade Platinum natures matched for ${rpMatched} Pokémon, not found for ${rpMissed}`);
 if (unknown.size) console.log(`\nUnrecognised species identifiers: ${[...unknown].join(", ")}`);

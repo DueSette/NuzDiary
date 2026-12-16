@@ -8,12 +8,13 @@ const SOURCES: { name: string; url: string; what: string }[] = [
   { name: "pret", url: "https://github.com/pret", what: "The community decompilations: trainer teams, IVs and natures, and each area's trainers and items for Gen 1–4" },
   { name: "nuzlocke.app by Diego Ballesteros", url: "https://github.com/domtronn/nuzlocke.app", what: "Major battles and their teams, and some ROM hacks' encounters (BSD 3-Clause)" },
   { name: "Drayano", url: "https://github.com/zhenga8533-archive", what: "Renegade Platinum, Sacred Gold / Storm Silver, Blaze Black 2 / Volt White 2 Redux, Rising Ruby / Sinking Sapphire and their documentation" },
-  { name: "BuffelSaft", url: "https://github.com/BuffelSaft/pokeemerald", what: "Inclement Emerald and its trainer and item documents" },
+  { name: "BuffelSaft", url: "https://github.com/BuffelSaft/pokeemerald", what: "Inclement Emerald, its trainer and item documents, and its wild encounters (from its source)" },
   { name: "KinglerChamp's Vanilla Nuzlocke Calc", url: "https://www.kinglercalc.com/", what: "the damage calc the official games' trainer buttons open, and its trainer lists, read to find each trainer" },
   { name: "Nemo622", url: "https://ko-fi.com/nemo622", what: "Emerald Seaglass and its documentation" },
   { name: "Mr. Walkthroughs", url: "https://mrwalkthroughs.com/pokemon-emerald-seaglass/", what: "Emerald Seaglass boss teams" },
   { name: "soupercell and Skeli", url: "https://github.com/domtronn/nuzlocke.app", what: "Radical Red and Unbound" },
-  { name: "dekzeh", url: "https://github.com/domtronn/nuzlocke.app", what: "Run & Bun" },
+  { name: "dekzeh", url: "https://github.com/dekzeh/calc", what: "Run & Bun, its boss sets (from dekzeh's calc, MIT) and its Pokémon Locations sheet" },
+  { name: "ydarissep", url: "https://github.com/ydarissep/Unbound-Pokedex", what: "Unbound's data-mined wild encounters" },
   { name: "Bulbapedia", url: "https://bulbapedia.bulbagarden.net", what: "Location index lists for reading save files (CC BY-NC-SA 2.5)" },
 ];
 

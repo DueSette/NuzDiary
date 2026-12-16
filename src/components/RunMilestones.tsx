@@ -2,9 +2,11 @@ import { defeatedKey, justHappened } from "../celebrations";
 import { useState, type CSSProperties } from "react";
 import {
   aceLabel,
+  FORM_HINT,
   NO_TEAM_HINT,
   KIND_LABELS,
   levelLabel,
+  memberName,
   milestoneName,
   milestoneSprites,
   SCALING_HINT,
@@ -152,7 +154,7 @@ function TrainerTeam({ team }: { team: TeamMember[] }) {
             <div className="team-member-head">
               <Sprite species={member.species} size={40} />
               <SpeciesLink species={member.species} member={member}>
-                <strong>{member.species}</strong>
+                <strong title={member.form ? FORM_HINT : undefined}>{memberName(member)}</strong>
               </SpeciesLink>
               {member.gender && (
                 <span className={`gender gender-${member.gender}`} title={member.gender}>
@@ -162,7 +164,7 @@ function TrainerTeam({ team }: { team: TeamMember[] }) {
               <span className="team-member-level" title={member.relativeLevel !== undefined ? SCALING_HINT : undefined}>
                 {levelLabel(member)}
               </span>
-              {entry?.types.map((type) => <TypePill key={type} type={type} />)}
+              {!member.form && entry?.types.map((type) => <TypePill key={type} type={type} />)}
             </div>
             {(member.item || details.length > 0) && (
               <p className="team-member-details">

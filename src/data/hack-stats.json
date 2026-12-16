@@ -74,7 +74,7 @@
       6,
       7
     ],
-    "catchable": 476
+    "catchable": 506
   },
   "run-and-bun": {
     "generations": [
@@ -87,7 +87,7 @@
       7,
       8
     ],
-    "catchable": 449
+    "catchable": 455
   },
   "rising-ruby": {
     "generations": [
@@ -136,6 +136,6 @@
       7,
       8
     ],
-    "catchable": 454
+    "catchable": 485
   }
 }

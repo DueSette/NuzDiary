@@ -10,6 +10,11 @@ export type MilestoneKind = "gym-leader" | "rival" | "evil-team" | "elite-four" 
 
 export interface TeamMember {
   species: string;
+  /**
+   * An alternate form, e.g. "Mega Y", "Galarian", "Fan" (Run & Bun). The Pokédex only has base
+   * forms, so its types and stats aren't known and aren't shown.
+   */
+  form?: string;
   /** 0 when it scales with the player (see relativeLevel) */
   level: number;
   /**
@@ -125,6 +130,19 @@ export function milestoneSprites(milestone: Milestone, playingAs?: string): stri
 export function milestonesFor(milestones: Milestone[], playingAs?: string): Milestone[] {
   return milestones.filter((m) => !m.onlyAs || !playingAs || m.onlyAs === playingAs);
 }
+
+/** "Mega Charizard Y", "Galarian Slowbro", "Rotom (Fan)", or just the species without a form */
+export function memberName(member: Pick<TeamMember, "species" | "form">): string {
+  const { species, form } = member;
+  if (!form) return species;
+  const mega = form.match(/^Mega(?: (.+))?$/);
+  if (mega) return `Mega ${species}${mega[1] ? ` ${mega[1]}` : ""}`;
+  if (/^(Alolan|Galarian|Hisuian|Paldean|Primal)$/.test(form)) return `${form} ${species}`;
+  return `${species} (${form})`;
+}
+
+/** Shown for a Pokémon in an alternate form */
+export const FORM_HINT = "The Pokédex only has this Pokémon's base form, so this form's types and stats aren't shown";
 
 /** The highest level on the team: the level cap for a Hardcore run. 0 when it scales with the player. */
 export function aceLevel(team: TeamMember[]): number {

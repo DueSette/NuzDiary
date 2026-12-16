@@ -10,7 +10,7 @@
     "preview": "vite preview",
     "tauri": "tauri",
     "data:download": "node scripts/download-data.mjs",
-    "data:build": "node scripts/build-encounters.mjs && node scripts/build-hacks.mjs && node scripts/build-app-hacks.mjs && node scripts/build-dex.mjs && node scripts/build-evolutions.mjs && node scripts/build-milestones.mjs && node scripts/build-seaglass.mjs && node scripts/build-hack-stats.mjs && node scripts/build-area-details.mjs && node scripts/build-gen1-species.mjs && node scripts/build-gen3-species.mjs && node scripts/build-growth-rates.mjs && node scripts/build-move-names.mjs",
+    "data:build": "node scripts/build-encounters.mjs && node scripts/build-hacks.mjs && node scripts/build-app-hacks.mjs && node scripts/build-run-and-bun.mjs && node scripts/build-inclement.mjs && node scripts/build-unbound.mjs && node scripts/build-dex.mjs && node scripts/build-evolutions.mjs && node scripts/build-milestones.mjs && node scripts/build-seaglass.mjs && node scripts/build-hack-stats.mjs && node scripts/build-area-details.mjs && node scripts/build-gen1-species.mjs && node scripts/build-gen3-species.mjs && node scripts/build-growth-rates.mjs && node scripts/build-move-names.mjs",
     "test": "node --test \"src/**/*.test.ts\""
   },
   "dependencies": {

@@ -126,6 +126,51 @@ own documents, *Inclement Emerald Challenge Mode Trainers Docs* and *Item Locati
 hack's public Google Drive folder. The files aren't in the repository: `scripts/build-area-details.mjs`
 reads them from `data-source/hacks/inclement/` when they're there.
 
+Its wild Pokémon (which ones are in each area, how they're found and their chances) are read from
+the hack's source, `src/data/wild_encounters.json`, by `scripts/build-inclement.mjs`. The
+repository has no licence, so only those facts are used; the file isn't in this repository.
+
+## Run & Bun
+
+Run & Bun is by dekzeh. Its boss teams (`src/data/milestones/run-and-bun.json`) come from dekzeh's
+own damage calculator, [dekzeh/calc](https://github.com/dekzeh/calc) (MIT licence), whose
+`src/js/data/sets/gen8.js` has every trainer's Pokémon with level, nature, ability, item and moves.
+Its encounters (`src/data/encounters/run-and-bun.json`) come from dekzeh's official
+[Pokémon Locations sheet](https://docs.google.com/spreadsheets/d/1Nxg2u7jMSntjBAyUbKks8BAS0CHjltygKDvrjRpejxU).
+Neither file is in this repository: `scripts/run-and-bun-sets.mjs` and `scripts/build-run-and-bun.mjs`
+read them from `data-source/hacks/run-and-bun/`. The calc's licence:
+
+```
+The MIT License (MIT)
+
+Copyright (c) 2013-2023 Honko and other contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of
+this software and associated documentation files (the "Software"), to deal in
+the Software without restriction, including without limitation the rights to
+use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of
+the Software, and to permit persons to whom the Software is furnished to do so,
+subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS
+FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
+COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER
+IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
+CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+```
+
+## Unbound
+
+Unbound is by Skeli. Its wild Pokémon (`src/data/encounters/unbound.json`) are read from
+[ydarissep's Unbound Pokédex](https://github.com/ydarissep/Unbound-Pokedex), whose
+`src/locations/encounters.json` is data-mined from the game, by `scripts/build-unbound.mjs`. The
+repository has no licence, so only the facts (Pokémon, levels, how they're found) are used; the
+file isn't in this repository.
+
 ## Drayano's ROM hack documentation
 
 Renegade Platinum, Sacred Gold / Storm Silver and Blaze Black 2 / Volt White 2 Redux encounter data,

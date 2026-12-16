@@ -79,7 +79,7 @@ export function trainerSprites(battleName, datasetId) {
   const game = BASE_GAME[datasetId] ?? datasetId;
   const name = battleName
     .replace(/\(.*?\)/g, "") // "Blue (Optional)", "Aaron (Team A)"
-    .replace(/^(Executive|Rocket Boss|Castle Valet|Arcade Star|Elder|Admin|Champion|Island Kahuna|Captain|Ultra|\w+ Trainer)\s+/i, "")
+    .replace(/^(Executive|Rocket Boss|Castle Valet|Arcade Star|Elder|(?:Aqua |Magma )?(?:Admin|Leader)|Champion|Island Kahuna|Captain|Ultra|\w+ Trainer)\s+/i, "")
     // Alola's trials end with a Totem Pokémon, but they're the captain's: "Lana's trial" → Lana
     .replace(/^(\w+)'s trial$/i, "$1")
     .trim();

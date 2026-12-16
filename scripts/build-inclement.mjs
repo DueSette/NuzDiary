@@ -1,0 +1,108 @@
+// Fills in Inclement Emerald's encounters (src/data/encounters/inclement-emerald.json) from the
+// hack's own source (github.com/BuffelSaft/pokeemerald): src/data/wild_encounters.json has every
+// map's grass, surfing, fishing (by rod), Rock Smash and honey tree Pokémon with their chances.
+// Only those facts are used; the repository has no licence.
+//
+//   data-source/hacks/inclement/wild_encounters.json   (git-ignored; see CREDITS.md)
+//
+// Run after build-app-hacks.mjs: it keeps nuzlocke.app's areas (their ids are what runs store)
+// and story order, and replaces the wild Pokémon of every area the source covers. Gifts and
+// static encounters, which aren't in the tables, keep nuzlocke.app's entries.
+//
+// The levels in the file aren't used: the game picks wild levels from the player's party
+// (src/wild_encounter.c, ChooseWildMonLevel: 6 to 3 below the party's median level).
+
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { regionalForm, speciesName, unknownSpecies } from "./species-names.mjs";
+
+const SOURCE = "data-source/hacks/inclement/wild_encounters.json";
+const OUT = "src/data/encounters/inclement-emerald.json";
+
+if (!existsSync(SOURCE)) {
+  console.log("inclement-emerald.json: no wild_encounters.json, keeping nuzlocke.app's lists");
+  process.exit(0);
+}
+
+const data = JSON.parse(readFileSync(OUT, "utf8"));
+const groups = JSON.parse(readFileSync(SOURCE, "utf8")).wild_encounter_groups;
+const fields = groups.find((g) => g.fields)?.fields ?? [];
+const RATES = Object.fromEntries(fields.map((f) => [f.type, f.encounter_rates]));
+// pokeemerald's fishing slots: 0–1 Old Rod, 2–4 Good Rod, 5–9 Super Rod
+const fishingMethod = (slot) => (slot < 2 ? "old-rod" : slot < 5 ? "good-rod" : "super-rod");
+const METHODS = { land_mons: "walk", water_mons: "surf", rock_smash_mons: "rock-smash", honey_mons: "honey-tree" };
+
+// Map names that don't start with their area's id
+const MAP_AREAS = { SAFARI_ZONE: "safari-zone", MAGMA_HIDEOUT: "team-magma-hideout", UNDERWATER_ROUTE124: "route-124", UNDERWATER_ROUTE126: "route-126", VERDANTURF_MEADOW: "verdanturf-glade" };
+// Places nuzlocke.app's list doesn't have: [map name prefix, id, name, the area it comes after]
+const NEW_AREAS = [["SAFARI_ZONE", "safari-zone", "Safari Zone", "route-121"]];
+for (const [, id, name, after] of NEW_AREAS) {
+  if (data.areas.some((a) => a.id === id)) continue;
+  data.areas.splice(data.areas.findIndex((a) => a.id === after) + 1, 0, { id, name, encounters: [] });
+}
+const slug = (name) => name.toLowerCase().replace(/_/g, "-").replace(/route-?(\d+)/, "route-$1");
+const areaIds = data.areas.map((a) => a.id).sort((a, b) => b.length - a.length);
+
+/** "MAP_GRANITE_CAVE_B1F" → ["granite-cave", "B1F"]; null for maps no area covers */
+function areaOf(map) {
+  const name = map.replace(/^MAP_/, "");
+  if (/UNUSED/.test(name)) return null;
+  const special = Object.keys(MAP_AREAS).find((k) => name.startsWith(k));
+  const id = special ? MAP_AREAS[special] : areaIds.find((a) => slug(name) === a || slug(name).startsWith(a + "-"));
+  if (!id) return null;
+  const rest = special ? name.slice(special.length) : slug(name).slice(id.length);
+  // "B1F", "2F 1R" stay as they are; words get a capital: "Low Tide Ice Room", "South"
+  const part = rest.replace(/^[-_]/, "").split(/[-_]/).filter(Boolean)
+    .map((w) => (/^room\d+$/i.test(w) ? `Room ${w.slice(4)}` : /\d/.test(w) ? w.toUpperCase() : w[0].toUpperCase() + w.slice(1).toLowerCase()))
+    .join(" ").replace(/\b(Diancie|Heatran|Steven)s\b/, "$1's");
+  return [id, special?.startsWith("UNDERWATER") ? undefined : part || undefined];
+}
+
+/** SPECIES_ZIGZAGOON_GALARIAN → ["Zigzagoon", "Galarian form"] */
+function species(constant) {
+  const id = constant.replace(/^SPECIES_/, "").toLowerCase().replace(/_/g, "-").replace(/-galarian$/, "-galar").replace(/-alolan$/, "-alola");
+  return [speciesName(id), regionalForm(id)];
+}
+
+const byArea = new Map();
+const unmatched = new Set();
+for (const group of groups) {
+  for (const entry of group.encounters ?? []) {
+    if (!entry.map) continue; // the Battle Pyramid and Battle Pike tables
+    const place = areaOf(entry.map);
+    if (!place) {
+      if (!/UNUSED/.test(entry.map)) unmatched.add(entry.map);
+      continue;
+    }
+    const [id, subArea] = place;
+    const underwater = /UNDERWATER/.test(entry.map);
+    const list = byArea.get(id) ?? [];
+    byArea.set(id, list);
+    for (const [field, method] of Object.entries({ ...METHODS, fishing_mons: null })) {
+      const mons = entry[field]?.mons;
+      if (!mons) continue;
+      mons.forEach((mon, slot) => {
+        const [name, note] = species(mon.species);
+        const how = underwater ? "seaweed" : method ?? fishingMethod(slot);
+        const rate = RATES[field]?.[slot];
+        const same = list.find((e) => e.species === name && e.method === how && e.subArea === subArea && e.note === note);
+        if (same) same.rate = (same.rate ?? 0) + (rate ?? 0);
+        else list.push({ species: name, method: how, ...(rate !== undefined && { rate }), ...(note && { note }), ...(subArea && { subArea }) });
+      });
+    }
+  }
+}
+
+let replaced = 0;
+for (const area of data.areas) {
+  const list = byArea.get(area.id);
+  if (!list?.length) continue;
+  // Pokémon nuzlocke.app lists that the tables don't have (gifts, static encounters, raids)
+  // stay as they were
+  const inTables = new Set(list.map((e) => e.species));
+  area.encounters = [...list, ...area.encounters.filter((e) => !inTables.has(e.species))];
+  replaced++;
+}
+data.source = "BuffelSaft's pokeemerald (src/data/wild_encounters.json) and nuzlocke.app";
+writeFileSync(OUT, JSON.stringify(data) + "\n");
+console.log(`inclement-emerald.json: wild Pokémon from the source for ${replaced}/${data.areas.length} areas` + (unmatched.size ? `; maps with no area: ${[...unmatched].join(", ")}` : ""));
+if (unknownSpecies.size) console.log(`  unknown species: ${[...unknownSpecies].join(", ")}`);

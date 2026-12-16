@@ -121,12 +121,14 @@ export const ROM_HACKS: RomHack[] = [
     dataNote: "No encounter levels or rates. Boss teams list species and levels only, and Steven's is unknown.",
   },
   {
-    id: "inclement-emerald", name: "Inclement Emerald", baseGameId: "emerald", generation: 7, docsUrl: APP_DATA, author: "BuffelSaft",
-    mascot: 10079, color: "#1f5f4f", difficulties: INCLEMENT_MODES, summary: "Emerald with Pokémon up to Gen 7, modern mechanics and a steep difficulty curve.", dataNote: APP_NOTE,
+    id: "inclement-emerald", name: "Inclement Emerald", baseGameId: "emerald", generation: 7, docsUrl: "https://github.com/BuffelSaft/pokeemerald", author: "BuffelSaft",
+    mascot: 10079, color: "#1f5f4f", difficulties: INCLEMENT_MODES, summary: "Emerald with Pokémon up to Gen 7, modern mechanics and a steep difficulty curve.",
+    dataNote: "Wild levels follow your team (3–6 below its median level), so encounters show chances but not levels.",
   },
   {
-    id: "run-and-bun", name: "Run & Bun", baseGameId: "emerald", generation: 8, docsUrl: APP_DATA, author: "dekzeh",
-    mascot: 428, color: "#8a4b2a", summary: "Emerald with Pokémon up to Gen 8, modern mechanics and very hard trainers with competitive sets.", dataNote: APP_NOTE,
+    id: "run-and-bun", name: "Run & Bun", baseGameId: "emerald", generation: 8, docsUrl: "https://github.com/dekzeh/calc", author: "dekzeh",
+    mascot: 428, color: "#8a4b2a", summary: "Emerald with Pokémon up to Gen 8, modern mechanics and very hard trainers with competitive sets.",
+    dataNote: "Bosses' Megas and regional forms are named, but their types and stats aren't shown.",
   },
   {
     id: "rising-ruby", name: "Rising Ruby", baseGameId: "omegaruby", generation: 6, docsUrl: APP_DATA, author: "Drayano",
@@ -141,8 +143,9 @@ export const ROM_HACKS: RomHack[] = [
     mascot: 10048, color: "#7a1414", difficulties: RADICAL_RED_MODES, summary: "FireRed with Pokémon up to Gen 9, Mega Evolution, modern mechanics and very hard trainers.", dataNote: APP_NOTE,
   },
   {
-    id: "unbound", name: "Unbound", baseGameId: "firered", generation: 8, docsUrl: APP_DATA, author: "Skeli",
-    mascot: 10086, color: "#55287a", difficulties: UNBOUND_MODES, summary: "A whole new region, Borrius, with its own story and Pokémon up to Gen 8.", region: "Borrius", dataNote: APP_NOTE,
+    id: "unbound", name: "Unbound", baseGameId: "firered", generation: 8, docsUrl: "https://github.com/ydarissep/Unbound-Pokedex", author: "Skeli",
+    mascot: 10086, color: "#55287a", difficulties: UNBOUND_MODES, summary: "A whole new region, Borrius, with its own story and Pokémon up to Gen 8.", region: "Borrius",
+    dataNote: "Gifts, raids and static encounters list their Pokémon but not how or at what level they're found.",
   },
 ];
 

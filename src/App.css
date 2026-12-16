@@ -2566,13 +2566,15 @@ body.modal-open {
   transform-origin: bottom right;
 }
 
-/* ...and a little round spot of its own, so it stands out over the page */
+/* ...and the page behind it blurred, fading out at the edges, so it stands out over the page */
 .companion-float-corner .companion-stage::before {
   content: "";
   position: absolute;
-  inset: 8px 18px -4px;
-  border-radius: 50%;
-  background: radial-gradient(closest-side, color-mix(in srgb, var(--surface) 92%, transparent) 60%, transparent);
+  inset: 0 6px -10px;
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  -webkit-mask-image: radial-gradient(closest-side, #000 55%, transparent);
+  mask-image: radial-gradient(closest-side, #000 55%, transparent);
   z-index: -1;
 }
 
@@ -3381,24 +3383,30 @@ body.modal-open {
   justify-content: space-between;
 }
 
-/* The companion stands out from the mosaic behind it: a dark disc lit in the game's colour,
-   with a light rim around the sprite */
+/* The companion stands out from the mosaic behind it: the mosaic right behind it is blurred,
+   and the sprite has a light rim */
 .run-card-companion {
   position: relative;
   display: grid;
   place-items: center;
   width: 76px;
   height: 76px;
-  border-radius: 50%;
-  background: radial-gradient(circle, color-mix(in srgb, var(--game-color) 45%, var(--surface)) 0%, var(--surface) 70%);
-  box-shadow:
-    0 0 0 2px color-mix(in srgb, var(--game-color) 70%, transparent),
-    0 0 18px 4px color-mix(in srgb, var(--game-color) 45%, transparent),
-    0 6px 16px rgba(0, 0, 0, 0.45);
   image-rendering: pixelated;
 }
 
+/* A round spot rather than a soft mask: the card's rounded, clipped corners stop the mask from
+   reaching the blur, which then shows as a hard-edged square */
+.run-card-companion::before {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  border-radius: 50%;
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+
 .run-card-companion .sprite {
+  position: relative;
   filter: drop-shadow(0 0 1px #fff) drop-shadow(0 0 1px #fff) drop-shadow(0 3px 4px rgba(0, 0, 0, 0.5));
 }
 
@@ -3409,7 +3417,6 @@ body.modal-open {
 .run-card-companion.fainted,
 .run-card-failed .run-card-companion {
   filter: grayscale(1) opacity(0.6);
-  box-shadow: 0 0 0 2px var(--border);
   animation: none !important;
 }
 
