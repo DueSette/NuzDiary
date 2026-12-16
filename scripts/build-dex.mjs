@@ -9,7 +9,7 @@
 // each value is rolled back to the game's generation. ROM hacks start from a base and then
 // apply their docs' changes.
 
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { readCsv } from "./pokeapi-csv.mjs";
 import { makeSpeciesResolver, readSeaglassTable } from "./seaglass-doc.mjs";
 
@@ -328,10 +328,11 @@ const LEARNSET_DIR = "src/data/learnsets/";
 mkdirSync(DEX_DIR, { recursive: true });
 mkdirSync(LEARNSET_DIR, { recursive: true });
 
-function abilityTexts(dex) {
+/** `own`: descriptions of a hack's own abilities, which PokéAPI doesn't have */
+function abilityTexts(dex, own = {}) {
   const ids = Object.fromEntries(Object.entries(abilityNames).map(([id, name]) => [name, id]));
   const used = new Set(Object.values(dex).flatMap((s) => s.abilities.map(([n]) => n)));
-  return Object.fromEntries([...used].sort().map((n) => [n, abilityText[ids[n]] ?? ""]));
+  return Object.fromEntries([...used].sort().map((n) => [n, abilityText[ids[n]] ?? own[n] ?? ""]));
 }
 
 /**
@@ -358,10 +359,10 @@ function compactLearnsets(learnsets) {
   return { moves: moveList, species: compact };
 }
 
-function write(id, { generation, dex, moveTable, learnsets, source }) {
+function write(id, { generation, dex, moveTable, learnsets, source, ownAbilities }) {
   writeFileSync(
     `${DEX_DIR}${id}.json`,
-    JSON.stringify({ source, generation, species: dex, moves: moveTable, abilities: abilityTexts(dex) }) + "\n",
+    JSON.stringify({ source, generation, species: dex, moves: moveTable, abilities: abilityTexts(dex, ownAbilities) }) + "\n",
   );
   writeFileSync(`${LEARNSET_DIR}${id}.json`, JSON.stringify(compactLearnsets(learnsets)) + "\n");
   const kb = (s) => Math.round(Buffer.byteLength(JSON.stringify(s)) / 1024);
@@ -434,7 +435,6 @@ const hackDoc = (name) => readFileSync(`data-source/hacks/${name}`, "utf8");
 // species up to their newest generation, with that generation's official values. Their own
 // changes aren't known, and their learnsets differ, so they get none rather than wrong ones.
 for (const [id, { maxGen, versionGroup }] of Object.entries({
-  "inclement-emerald": { maxGen: 7, versionGroup: "ultra-sun-ultra-moon" },
   "rising-ruby-sinking-sapphire": { maxGen: 6, versionGroup: "omega-ruby-alpha-sapphire" },
   "radical-red": { maxGen: 9, versionGroup: "scarlet-violet" },
   unbound: { maxGen: 8, versionGroup: "sword-shield" },
@@ -446,6 +446,129 @@ for (const [id, { maxGen, versionGroup }] of Object.entries({
     moveTable: movesAt(versionGroups[versionGroup]),
     learnsets: {},
   });
+}
+
+// Inclement Emerald: the hack's own species (types, base stats, abilities), moves and level-up
+// learnsets, read from its source (github.com/BuffelSaft/pokeemerald, released "rebalanced"
+// build) by the Inclement calc's scripts/build-data.mjs, whose JSON goes in
+// data-source/hacks/inclement/source-data/ (git-ignored). Only those facts are used; the
+// repository has no licence. TM, tutor and egg moves come from three more of its files (below).
+// Catch rates aren't in the source data, so they're the official ones.
+{
+  const DIR = "data-source/hacks/inclement/source-data/";
+  const read = (name) => JSON.parse(readFileSync(`${DIR}${name}.json`, "utf8"));
+  if (!existsSync(`${DIR}species.json`)) {
+    console.log("inclement-emerald: no source data, using official values");
+    write("inclement-emerald", {
+      source: "PokéAPI (official values: the hack's own changes aren't included)",
+      generation: 7,
+      dex: speciesAt(7),
+      moveTable: movesAt(versionGroups["ultra-sun-ultra-moon"]),
+      learnsets: {},
+    });
+  } else {
+    const ownSpecies = read("species"), ownMoves = read("moves"), ownAbilities = read("abilities"), ownLearnsets = read("learnsets");
+    // The game's names are cut to fit its text boxes ("WtrCmpaction"), so names come from the
+    // constants (ABILITY_WATER_COMPACTION) matched to PokéAPI's identifiers, or else spelled out
+    const official = (rows, names) => new Map(rows.map((r) => [normalize(r.identifier), names[r.id]]));
+    const officialMoves = official(moves, moveNames);
+    const officialAbilities = official(csv("abilities"), abilityNames);
+    const spelledOut = (constant, prefix) =>
+      constant.slice(prefix.length).toLowerCase().split("_").map((w) => w[0].toUpperCase() + w.slice(1)).join(" ");
+    const moveName = (c) => officialMoves.get(normalize(c.slice(5))) ?? spelledOut(c, "MOVE_");
+    const abilityName = (c) => officialAbilities.get(normalize(c.slice(8))) ?? spelledOut(c, "ABILITY_");
+
+    const moveTable = {};
+    for (const [constant, m] of Object.entries(ownMoves)) {
+      if (constant === "MOVE_NONE") continue;
+      const entry = { type: m.type.toLowerCase(), category: m.category.toLowerCase() };
+      if (m.power) entry.power = m.power;
+      if (m.accuracy) entry.accuracy = m.accuracy;
+      if (m.pp) entry.pp = m.pp;
+      moveTable[moveName(constant)] = entry;
+    }
+
+    // Base forms only: they're numbered 1-898 in National Pokédex order, forms after
+    const nameOf = {};
+    const dex = {};
+    for (const [constant, s] of Object.entries(ownSpecies)) {
+      if (s.id > 898 || s.id !== s.dexNum || !species[s.id - 1]) continue;
+      const name = (nameOf[constant] = species[s.id - 1]);
+      const abilities = [];
+      s.abilities.forEach((c, slot) => {
+        if (!c || c === "ABILITY_NONE") return;
+        const ability = abilityName(c);
+        if (!abilities.some(([n]) => n === ability)) abilities.push(slot === 2 ? [ability, true] : [ability]);
+      });
+      dex[name] = {
+        dex: s.id,
+        types: [...new Set(s.types.map((t) => t.toLowerCase()))],
+        stats: ["hp", "atk", "def", "spa", "spd", "spe"].map((k) => s.baseStats[k]),
+        abilities,
+        catchRate: Number(speciesRows[s.id]?.capture_rate ?? 45),
+        // The source gives percent female, null for genderless
+        genderRate: s.genderRatio === null ? -1 : Math.round(s.genderRatio / 12.5),
+      };
+    }
+
+    const learnsets = {};
+    for (const [constant, moves] of Object.entries(ownLearnsets)) {
+      if (!nameOf[constant]) continue;
+      learnsets[nameOf[constant]] = { level: moves.map(([level, move]) => [level, moveName(move)]), machine: [], tutor: [], egg: [] };
+    }
+    const learnsetOf = (constant) => nameOf[constant] && (learnsets[nameOf[constant]] ??= { level: [], machine: [], tutor: [], egg: [] });
+    const notMoves = new Set();
+    const checked = (move) => (moveTable[move] ? move : (notMoves.add(move), move));
+
+    // TM/HM, tutor and egg moves: src/data/pokemon/{tmhm_learnsets,tutor_learnsets,egg_moves}.h,
+    // downloaded to data-source/hacks/inclement/source/. Read as text, not compiled.
+    const SOURCE = "data-source/hacks/inclement/source/";
+    const text = (name) => (existsSync(`${SOURCE}${name}.h`) ? readFileSync(`${SOURCE}${name}.h`, "utf8") : null);
+    // The released build has REBALANCED_VERSION on: keep #ifdef branches, drop their #else ones
+    const rebalanced = (code) => code.replace(/#ifdef REBALANCED_VERSION([\s\S]*?)(?:#else[\s\S]*?)?#endif/g, "$1");
+
+    // Each species lists its TMs and HMs by item, e.g. TMHM1(TM22_SOLARBEAM): the move is the item's name
+    const tmhm = text("tmhm_learnsets");
+    for (const [, constant, body] of tmhm ? tmhm.matchAll(/\[(SPECIES_\w+)\]\s*=\s*TMHM_LEARNSET\s*\(([\s\S]*?)\),?\s*(?=\[SPECIES_|\};)/g) : []) {
+      const l = learnsetOf(constant);
+      if (!l) continue;
+      for (const [, move] of body.matchAll(/TMHM[12]\((?:TM|HM)\d+_(\w+)\)/g)) addOnce(l.machine, checked(moveName(`MOVE_${move}`)));
+    }
+
+    // Tutors: gTutorMoves lists the moves in order; each species has a bit per move (word by word)
+    const tutor = text("tutor_learnsets");
+    if (tutor) {
+      const [list, table] = tutor.split("sTutorLearnsets");
+      const tutorMoves = [...list.matchAll(/=\s*(MOVE_\w+)/g)].map(([, m]) => moveName(m));
+      for (const [, constant, words] of table.matchAll(/\[(SPECIES_\w+)\]\s*=\s*\{([^}]*)\}/g)) {
+        const l = learnsetOf(constant);
+        if (!l) continue;
+        words.split(",").map((w) => Number(w.trim())).forEach((word, i) => {
+          for (let bit = 0; bit < 32; bit++) if (word & (1 << bit) && tutorMoves[i * 32 + bit]) addOnce(l.tutor, checked(tutorMoves[i * 32 + bit]));
+        });
+      }
+    }
+
+    // egg_moves(SPECIES, MOVE_..., MOVE_...)
+    const egg = text("egg_moves");
+    for (const [, species, body] of egg ? rebalanced(egg).matchAll(/egg_moves\((\w+),([\s\S]*?)\)/g) : []) {
+      const l = learnsetOf(`SPECIES_${species}`);
+      if (!l) continue;
+      for (const [move] of body.matchAll(/MOVE_\w+/g)) addOnce(l.egg, checked(moveName(move)));
+    }
+    for (const l of Object.values(learnsets)) for (const m of ["machine", "tutor", "egg"]) l[m].sort();
+    if (notMoves.size) console.log(`inclement-emerald: moves not in its move list: ${[...notMoves].join(", ")}`);
+
+    const own = Object.fromEntries(Object.entries(ownAbilities).map(([c, a]) => [abilityName(c), a.desc]));
+    write("inclement-emerald", {
+      source: "Inclement Emerald's source (BuffelSaft/pokeemerald); catch rates from PokéAPI",
+      generation: 8,
+      dex,
+      moveTable,
+      learnsets,
+      ownAbilities: own,
+    });
+  }
 }
 
 // Emerald Seaglass: built on pokeemerald-expansion, so modern (Gen 9) values, with the types

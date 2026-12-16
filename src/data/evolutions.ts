@@ -38,3 +38,14 @@ export function evolutionFamily(species: string): string[] {
 export function dupeSpecies(caught: string[]): Set<string> {
   return new Set(caught.flatMap((s) => [s, ...evolutionFamily(s)]).map((s) => s.toLowerCase()));
 }
+
+/** A Pokémon's evolution line by stage: [[Eevee], [Vaporeon, Jolteon, ...]], [[Pichu], [Pikachu], [Raichu]] */
+export function evolutionStages(species: string): string[][] {
+  const family = evolutionFamily(species);
+  const stages: string[][] = [[family[0]]];
+  for (;;) {
+    const next = stages[stages.length - 1].flatMap((s) => EVOLUTIONS[s] ?? []).filter((s) => family.includes(s));
+    if (!next.length) return stages;
+    stages.push(next);
+  }
+}

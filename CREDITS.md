@@ -130,6 +130,14 @@ Its wild Pokémon (which ones are in each area, how they're found and their chan
 the hack's source, `src/data/wild_encounters.json`, by `scripts/build-inclement.mjs`. The
 repository has no licence, so only those facts are used; the file isn't in this repository.
 
+Its Pokédex (`src/data/dex/inclement-emerald.json`: types, base stats, abilities, moves) and its
+level-up learnsets come from the same source (the released "rebalanced" build): our Inclement calc's
+`scripts/build-data.mjs` reads them into JSON, which `scripts/build-dex.mjs` reads from
+`data-source/hacks/inclement/source-data/` (git-ignored). Its TM/HM, tutor and egg moves are read as
+text from three more source files, `src/data/pokemon/tmhm_learnsets.h`, `tutor_learnsets.h` and
+`egg_moves.h` (commit 93e9673), kept in `data-source/hacks/inclement/source/` (git-ignored). Move and ability names are PokéAPI's where
+the move or ability is an official one; catch rates are PokéAPI's.
+
 ## Run & Bun
 
 Run & Bun is by dekzeh. Its boss teams (`src/data/milestones/run-and-bun.json`) come from dekzeh's

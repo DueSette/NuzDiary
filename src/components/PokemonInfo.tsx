@@ -18,6 +18,7 @@ import {
 } from "../data/dex";
 import { FORM_HINT, levelLabel, memberName, SCALING_HINT, type TeamMember } from "../data/milestones";
 import { TYPE_COLORS } from "../data/pokemonTypes";
+import { evolutionStages } from "../data/evolutions";
 import { Modal } from "./Modal";
 import { Sprite } from "./Sprite";
 import { ItemIcon, ItemLabel } from "./ItemIcon";
@@ -93,6 +94,7 @@ export function PokemonInfoProvider({ datasetId, trainerStats, catching, childre
           trainerStats={trainerStats}
           catching={catching}
           onClose={() => setTarget(null)}
+          onShow={setTarget}
         />
       )}
     </PokemonInfoContext.Provider>
@@ -339,6 +341,8 @@ const LEARNSET_TABS: [LearnsetTab, string][] = [
 ];
 
 interface PanelProps {
+  /** Opens another species (a stage of the evolution line) in the panel */
+  onShow: (target: InfoTarget) => void;
   dex: Dex;
   datasetId: string;
   target: InfoTarget;
@@ -399,8 +403,47 @@ function CatchButton({ species, area, catching, justCaught, onCaught }: {
   );
 }
 
+/** The species' evolution line, stage by stage, in this game's Pokédex; another stage opens its entry */
+function EvolutionLine({ dex, species, onShow }: { dex: Dex; species: string; onShow: (target: InfoTarget) => void }) {
+  const stages = evolutionStages(species)
+    .map((stage) => stage.filter((s) => dex.species[s]))
+    .filter((stage) => stage.length);
+  if (stages.flat().length < 2) return null;
+  return (
+    <section className="info-section">
+      <h4>Evolution line</h4>
+      <ol className="info-evolution">
+        {stages.map((stage, i) => (
+          <li key={stage.join()} className="info-evolution-stage">
+            {i > 0 && (
+              <span className="info-evolution-arrow" aria-hidden>
+                →
+              </span>
+            )}
+            <span className="info-evolution-mons">
+              {stage.map((s) =>
+                s === species ? (
+                  <span key={s} className="info-evolution-mon current" aria-current="true">
+                    <Sprite species={s} size={68} />
+                    <small>{s}</small>
+                  </span>
+                ) : (
+                  <button key={s} type="button" className="info-evolution-mon" onClick={() => onShow({ species: s })} title={`Open ${s}`}>
+                    <Sprite species={s} size={68} />
+                    <small>{s}</small>
+                  </button>
+                ),
+              )}
+            </span>
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+}
+
 /** Slide-over panel with a species' Pokédex entry, learnset and (for a trainer's Pokémon) its build. */
-function PokemonInfoPanel({ dex, datasetId, target, trainerStats, catching, onClose }: PanelProps) {
+function PokemonInfoPanel({ dex, datasetId, target, trainerStats, catching, onClose, onShow }: PanelProps) {
   const entry = findSpecies(dex, target.species);
   const name = entry ? Object.keys(dex.species).find((n) => dex.species[n] === entry)! : target.species;
   const [learnset, setLearnset] = useState<Learnset | null | "loading">("loading");
@@ -460,6 +503,8 @@ function PokemonInfoPanel({ dex, datasetId, target, trainerStats, catching, onCl
         {target.member && (
           <TrainerMemberInfo dex={dex} entry={entry} member={target.member} trainerStats={trainerStats} />
         )}
+
+        <EvolutionLine dex={dex} species={name} onShow={onShow} />
 
         <section className="info-section">
           <h4>Base stats</h4>
