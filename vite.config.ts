@@ -4,9 +4,20 @@ import react from "@vitejs/plugin-react";
 import process from "node:process";
 const host = process.env.TAURI_DEV_HOST;
 
+// The visit counter (GoatCounter) goes only into the web version: pages.yml sets
+// NUZDIARY_GOATCOUNTER for its build. The desktop app and local dev never load it.
+const goatCounter = process.env.NUZDIARY_GOATCOUNTER;
+const visitCounter = {
+  name: "nuzdiary-visit-counter",
+  transformIndexHtml: () =>
+    goatCounter
+      ? [{ tag: "script", attrs: { "data-goatcounter": goatCounter, async: true, src: "https://gc.zgo.at/count.js" }, injectTo: "head" as const }]
+      : [],
+};
+
 // https://vite.dev/config/
 export default defineConfig(() => ({
-  plugins: [react()],
+  plugins: [react(), visitCounter],
 
   // Where the app is served from. The desktop app uses "/"; the web version on GitHub Pages lives
   // at duesette.github.io/NuzDiary/, so its build sets NUZDIARY_BASE=/NuzDiary/ (see pages.yml).
