@@ -21,6 +21,12 @@ const routes = read("routes.json");
 const league = read("league.json");
 const games = read("games.json");
 
+// Mistakes in nuzlocke.app's route lists. Run & Bun's Victory Road rematch with Winstrate Vito
+// points at his first battle (mb2, level 48) instead of the rematch (mb3, level 97).
+for (const battle of routes.emrunbun) {
+  if (battle.value === "mb2" && battle.name === "Victory Road") battle.value = "mb3";
+}
+
 // NuzDiary game/hack id → nuzlocke.app game id (its key in routes.json and games.json).
 // Black 2 / White 2 and Redux have Normal and Challenge mode teams. The main file uses
 // Normal's; Redux also gets a file per other mode (see REDUX_MODES below).
@@ -33,7 +39,7 @@ const DATASETS = {
   x: "x", y: "y", omegaruby: "or", alphasapphire: "as", sun: "sun", moon: "moon", ultrasun: "usun", ultramoon: "umoon",
   "renegade-platinum": "renplat", "sacred-gold": "sacredgold", "storm-silver": "stormsilv",
   "blaze-black-2-redux": "blazevolt2", "volt-white-2-redux": "blazevolt2",
-  "inclement-emerald": "incem", "rising-ruby": "rrss", "sinking-sapphire": "ssaph",
+  "inclement-emerald": "incem", "run-and-bun": "emrunbun", "rising-ruby": "rrss", "sinking-sapphire": "ssaph",
   "radical-red": "radred", unbound: "unbound",
 };
 
@@ -126,8 +132,9 @@ const HOENN_RIVAL_GAMES = ["ruby", "sapphire", "emerald"];
 const HOENN_RIVALS = { brendan: "May", may: "Brendan" };
 // Hacks whose data has a separate battle against each (see onlyAs in src/data/milestones.ts).
 const HOENN_PAIRED_RIVALS = ["inclement-emerald"];
-// Hacks that call the rival just "Rival", like Ruby/Sapphire, but have no decomp builds.
-const HOENN_RIVAL_HACKS = ["rising-ruby", "sinking-sapphire", "omegaruby", "alphasapphire"];
+// Hacks whose data names the rival just "Rival" (like Ruby/Sapphire), or always "May" (Run & Bun),
+// but have no decomp builds.
+const HOENN_RIVAL_HACKS = ["rising-ruby", "sinking-sapphire", "omegaruby", "alphasapphire", "run-and-bun"];
 const RIVAL_OF = { May: "brendan", Brendan: "may" };
 // X and Y: playing as Calem, your rival is Serena, and the other way round. Same teams;
 // nuzlocke.app's data calls the rival Serena.
@@ -361,7 +368,7 @@ for (const [datasetId, gameKey] of Object.entries(DATASETS)) {
         addDecompBuilds(team, DECOMP_GAMES[datasetId], battleName, decompStats);
       }
       // Named and drawn as May or Brendan, depending on who the player is.
-      const namedByCharacter = hoennRival || (HOENN_RIVAL_HACKS.includes(datasetId) && kind === "rival" && battleName === "Rival");
+      const namedByCharacter = hoennRival || (HOENN_RIVAL_HACKS.includes(datasetId) && kind === "rival" && /^(Rival|May)$/.test(battleName));
       const kalosRival = KALOS_GAMES.includes(datasetId) && kind === "rival";
       const rivalByCharacter = namedByCharacter ? HOENN_RIVALS : kalosRival ? KALOS_RIVALS : null;
       // Some Hoenn hacks list both rivals with their own teams: you only meet the one who isn't you.

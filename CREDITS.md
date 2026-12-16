@@ -53,9 +53,11 @@ as above (`src/components/SpriteMosaic.tsx`).
 ## nuzlocke.app
 
 Milestones (major battles, their order and teams) in `src/data/milestones/`, and the encounter
-lists of Inclement Emerald (by BuffelSaft), Rising Ruby and Sinking Sapphire (by Drayano), Radical
-Red (by soupercell) and Unbound (by Skeli) in `src/data/encounters/`:
-[nuzlocke.app](https://github.com/domtronn/nuzlocke.app) by Diego Ballesteros. Its licence:
+lists of Inclement Emerald (by BuffelSaft), Run & Bun (by dekzeh), Rising Ruby and Sinking
+Sapphire (by Drayano), Radical Red (by soupercell) and Unbound (by Skeli) in
+`src/data/encounters/`: [nuzlocke.app](https://github.com/domtronn/nuzlocke.app) by Diego
+Ballesteros. One fix is ours: its Run & Bun list points Winstrate Vito's Victory Road battle at his
+first team, and `scripts/build-milestones.mjs` corrects it. Its licence:
 
 ```
 BSD 3-Clause License

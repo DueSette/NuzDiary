@@ -11,7 +11,7 @@ const available = new Set(readFileSync("data-source/showdown/trainers.txt", "utf
 const BASE_GAME = {
   "renegade-platinum": "platinum", "sacred-gold": "heartgold", "storm-silver": "soulsilver",
   "blaze-black-2-redux": "black2", "volt-white-2-redux": "white2",
-  "inclement-emerald": "emerald", "rising-ruby": "omegaruby", "sinking-sapphire": "alphasapphire",
+  "inclement-emerald": "emerald", "run-and-bun": "emerald", "rising-ruby": "omegaruby", "sinking-sapphire": "alphasapphire",
   "radical-red": "firered", unbound: "firered",
 };
 

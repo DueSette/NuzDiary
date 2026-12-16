@@ -24,7 +24,7 @@ const generationOf = (dex) => GENERATION_ENDS.findIndex((end) => dex <= end) + 1
 // Hacks built from nuzlocke.app's lists (build-app-hacks.mjs). Their Pokédex is the National
 // one up to their newest generation, not their own, so the number of Pokémon isn't known;
 // generations come from the Pokémon found in the wild and on bosses' teams instead.
-const APP_HACKS = ["inclement-emerald", "rising-ruby", "sinking-sapphire", "radical-red", "unbound"];
+const APP_HACKS = ["inclement-emerald", "run-and-bun", "rising-ruby", "sinking-sapphire", "radical-red", "unbound"];
 
 const read = (path) => JSON.parse(readFileSync(path, "utf8"));
 const sortedGenerations = (dexNumbers) => [...new Set(dexNumbers.map(generationOf))].sort((a, b) => a - b);

@@ -13,6 +13,7 @@ const SOURCES: { name: string; url: string; what: string }[] = [
   { name: "Nemo622", url: "https://ko-fi.com/nemo622", what: "Emerald Seaglass and its documentation" },
   { name: "Mr. Walkthroughs", url: "https://mrwalkthroughs.com/pokemon-emerald-seaglass/", what: "Emerald Seaglass boss teams" },
   { name: "soupercell and Skeli", url: "https://github.com/domtronn/nuzlocke.app", what: "Radical Red and Unbound" },
+  { name: "dekzeh", url: "https://github.com/domtronn/nuzlocke.app", what: "Run & Bun" },
   { name: "Bulbapedia", url: "https://bulbapedia.bulbagarden.net", what: "Location index lists for reading save files (CC BY-NC-SA 2.5)" },
 ];
 

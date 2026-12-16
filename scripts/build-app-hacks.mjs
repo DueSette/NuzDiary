@@ -1,5 +1,5 @@
 // Builds encounter data for ROM hacks whose only machine-readable source is nuzlocke.app's
-// route list (Inclement Emerald, Rising Ruby / Sinking Sapphire, Radical Red, Unbound).
+// route list (Inclement Emerald, Run & Bun, Rising Ruby / Sinking Sapphire, Radical Red, Unbound).
 //
 //   npm run data:download   # fetches routes.json into data-source/nuzlocke-app (git-ignored)
 //   npm run data:build      # also writes src/data/encounters/<hack>.json
@@ -15,6 +15,7 @@ import { regionalForm, speciesName, unknownSpecies } from "./species-names.mjs";
 // Our hack id → nuzlocke.app's game id (its key in routes.json).
 export const APP_HACKS = {
   "inclement-emerald": "incem",
+  "run-and-bun": "emrunbun",
   "rising-ruby": "rrss",
   "sinking-sapphire": "ssaph",
   "radical-red": "radred",
