@@ -1,5 +1,6 @@
 import { useState, type CSSProperties, type FormEvent } from "react";
 import { type Area, type AreaEncounter, type EncounterData } from "../data/encounterData";
+import { dupeSpecies } from "../data/evolutions";
 import { OUTCOME_LABELS } from "../labels";
 import type { Encounter, EncounterOutcome } from "../types";
 import { methodLook, MethodIcon } from "./MethodIcon";
@@ -86,7 +87,7 @@ export function EncounterForm({ data, speciesOptions, existing, ownedSpecies, on
   for (const encounter of shown) {
     byMethod.set(encounter.method, [...(byMethod.get(encounter.method) ?? []), encounter]);
   }
-  const owned = new Set(ownedSpecies.map((s) => s.toLowerCase()));
+  const owned = dupeSpecies(ownedSpecies);
 
   return (
     <form className="encounter-form" onSubmit={handleSubmit}>
@@ -157,9 +158,9 @@ export function EncounterForm({ data, speciesOptions, existing, ownedSpecies, on
                       key={`${e.species}-${e.note ?? ""}`}
                       className={`species-chip ${isPicked ? "picked" : ""} ${isOwned ? "owned" : ""}`}
                       onClick={() => pickSuggestion(e)}
-                      title={isOwned ? "You already caught one: possible dupe" : undefined}
+                      title={isOwned ? "You already caught one of its evolution line: possible dupe" : undefined}
                     >
-                      <Sprite species={e.species} size={36} />
+                      <Sprite species={e.species} size={61} />
                       <span className="species-chip-text">
                         <strong>{e.species}</strong>
                         <span>{chipDetails(e)}</span>

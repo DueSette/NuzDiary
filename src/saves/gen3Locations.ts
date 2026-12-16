@@ -41,6 +41,11 @@ export const GEN3_MAP_SECTIONS: (string | null)[] = [
   "Magma Hideout", "Mirage Tower", "Birth Island", "Faraway Island", "Artisan Cave", "Marine Cave",
   "Marine Cave (underwater)", "Terra Cave", "Route 105 (underwater)", "Route 125 (underwater)", "Route 129 (underwater)", "Desert Underpass",
   "Altering Cave", "Navel Rock", "Trainer Hill",
+  // Inclement Emerald's own places (BuffelSaft/pokeemerald, include/constants/region_map_sections.h).
+  // The original games stop at Trainer Hill, so no other save has these numbers on a Pokémon.
+  // MAPSEC_VERDANTURF_MEADOW is the area nuzlocke.app and the roadmap call Verdanturf Glade.
+  "Seaspray Cave", "Ember Path", "Ashen Woods", "Sandstrewn Ruins", "Dewford Meadow", "Dewford Manor",
+  "Verdanturf Glade",
 ];
 
 /** Met-location numbers that aren't places */

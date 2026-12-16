@@ -54,7 +54,7 @@ export function EncounterTable({ encounters, onRemove, onAdd, generation, onEvol
               <span className="encounter-location">{encounter.location}</span>
               <span className="encounter-species">
                 <span className={encounter.outcome === "caught" && justHappened(caughtKey(encounter.id)) ? "just-caught" : undefined} data-transfer-target={encounter.id}>
-                  <Sprite species={encounter.species} size={32} />
+                  <Sprite species={encounter.species} size={54} />
                 </span>
                 <SpeciesLink species={encounter.species} />
                 {encounter.nickname && <span className="nickname"> “{encounter.nickname}”</span>}
@@ -109,7 +109,7 @@ export function EncounterTable({ encounters, onRemove, onAdd, generation, onEvol
                         setEditing(null);
                       }}
                     >
-                      <Sprite species={species} size={40} />
+                      <Sprite species={species} size={68} />
                       <span>{species}</span>
                     </button>
                   ))}

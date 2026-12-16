@@ -86,6 +86,9 @@ export interface SyncRecord {
   summary: string;
   /** The run's encounters just before this sync, restored by "Undo last sync" */
   before: Encounter[];
+  /** The beaten battles and badge count before this sync, when it ticked any battles */
+  defeatedBefore?: string[];
+  badgesBefore?: number;
 }
 
 /**

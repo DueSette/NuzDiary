@@ -3,8 +3,9 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import type { SaveData, SavePokemon } from "./saves/types.ts";
 import type { Area } from "./data/encounterData.ts";
+import type { Milestone } from "./data/milestones.ts";
 import type { Encounter, Run } from "./types.ts";
-import { applySync, gameMismatch, graveyardBoxesOf, linkSave, suggestCaughtAt, planSync, tickedByDefault, trainerMismatch, undoLastSync } from "./sync.ts";
+import { applySync, battlesWon, gameMismatch, graveyardBoxesOf, linkSave, suggestCaughtAt, planSync, tickedByDefault, trainerMismatch, undoLastSync } from "./sync.ts";
 
 const mon = (speciesId: number, pid: number, extra: Partial<SavePokemon> = {}): SavePokemon => ({
   speciesId, pid, nickname: "", isNicknamed: false, level: 20, otName: "Red", otId: 111, moves: [], place: { kind: "party" }, ...extra,
@@ -149,4 +150,35 @@ test("synced Pokémon follow the save's party slots, levels and moves; the dead 
   assert.deepEqual([by("b").status, by("b").slot, by("b").currentLevel, by("b").moves], ["team", 0, 9, ["Tackle", "String Shot"]]);
   assert.deepEqual([by("a").status, by("a").slot, by("a").currentLevel, by("a").moves], ["team", 1, 16, ["Ember"]]);
   assert.equal(by("c").status, "dead");
+});
+
+test("badges in the save mark their gyms and the battles before the latest one as won", () => {
+  const m = (id: string, kind: Milestone["kind"]): Milestone => ({ id, name: id, kind, team: [] }) as unknown as Milestone;
+  const milestones = [
+    m("grunt", "evil-team"), m("rival", "rival"), m("gym1", "gym-leader"), m("gym2", "gym-leader"),
+    m("boss", "mini-boss"), m("gym3", "gym-leader"), m("after", "rival"), m("gym4", "gym-leader"),
+  ];
+  const s = { ...save([]), badges: [true, true, true, false] };
+  // The rival is already ticked; nothing after the third gym is guessed
+  assert.deepEqual(battlesWon(s, milestones, ["rival"]).map((b) => b.id), ["grunt", "gym1", "gym2", "boss", "gym3"]);
+  assert.deepEqual(battlesWon({ badges: [false, false, false, false] }, milestones, []), []);
+  // Badge flags that don't line up with the gyms: the first gyms, one per badge
+  assert.deepEqual(battlesWon({ badges: [true, false] }, milestones, []).map((b) => b.id), ["grunt", "rival", "gym1"]);
+
+  const r = { ...run([]), defeated: ["rival"], badges: 0 };
+  const plan = planSync(r, s, []);
+  const synced = applySync(r, plan, new Set(), {}, linkSave({ save: s, fileName: "e.sav" }), new Date(), { won: ["grunt", "gym1", "gym2"], milestones });
+  assert.deepEqual(synced.defeated, ["rival", "grunt", "gym1", "gym2"]);
+  assert.equal(synced.badges, 2);
+  assert.equal(synced.syncHistory?.[0].summary, "3 battles won");
+  const undone = undoLastSync(synced);
+  assert.deepEqual([undone.defeated, undone.badges], [["rival"], 0]);
+});
+
+test("Inclement Emerald's own places link Pokémon to their areas", () => {
+  const areas: Area[] = [{ id: "verdanturf-glade", name: "Verdanturf Glade", encounters: [] }, { id: "seaspray-cave", name: "Seaspray Cave", encounters: [] }];
+  const s = save([mon(25, 1, { metLocation: 219 }), mon(26, 2, { metLocation: 213 })]);
+  const plan = planSync(run([]), s, []);
+  const where = suggestCaughtAt(plan.items, s, areas, run([]));
+  assert.deepEqual(Object.values(where).map((w) => w.areaId), ["verdanturf-glade", "seaspray-cave"]);
 });

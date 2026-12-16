@@ -2,6 +2,7 @@ import { caughtKey, justHappened } from "../celebrations";
 import { useEffect, useState } from "react";
 import { capLevel, loadAreaDetails, trainerLevel, type AreaDetails, type AreaDetailsData, type AreaItem, type AreaTrainer } from "../data/areaDetails";
 import type { Area } from "../data/encounterData";
+import { dupeSpecies } from "../data/evolutions";
 import { aceLevel, milestoneName, scalesWithPlayer, teamFor, type Milestone, type TeamMember } from "../data/milestones";
 import type { Encounter } from "../types";
 import { ItemLabel } from "./ItemIcon";
@@ -88,7 +89,7 @@ export function Roadmap(props: RoadmapProps) {
       return next;
     });
 
-  const owned = new Set(encounters.filter((e) => e.outcome === "caught").map((e) => e.species.toLowerCase()));
+  const owned = dupeSpecies(encounters.filter((e) => e.outcome === "caught").map((e) => e.species));
   const encounterIn = (area: Area) =>
     encounters.find((e) => e.areaId === area.id || (!e.areaId && e.location.toLowerCase() === area.name.toLowerCase()));
 
@@ -198,7 +199,7 @@ interface AreaStopProps {
   area: Area;
   /** The run's encounter here, if one's been logged */
   encounter?: Encounter;
-  /** Species already caught (lower case), shown faded: catching them again would be a dupe */
+  /** Species (lower case) in the evolution line of one already caught, shown faded: catching them would be a dupe */
   owned: Set<string>;
   /** Trainers and items here, when the game has them */
   details?: AreaDetails;
@@ -254,7 +255,7 @@ function AreaStop({ area, encounter, owned, details, levelCap, skipped, onLog }:
         {encounter ? (
           <span className={`outcome-pill outcome-${encounter.outcome}`}>
             <span className={justHappened(caughtKey(encounter.id)) ? "just-caught" : undefined} data-transfer-target={encounter.id}>
-              <Sprite species={encounter.species} size={20} />
+              <Sprite species={encounter.species} size={34} />
             </span>
             {encounter.outcome === "caught" ? `Caught ${encounter.nickname || encounter.species}` : `Failed · ${encounter.species}`}
           </span>
@@ -277,8 +278,8 @@ function AreaStop({ area, encounter, owned, details, levelCap, skipped, onLog }:
       <div className="area-stop-mons">
         {species.map((name) => (
           <SpeciesLink key={name} species={name} area={area}>
-            <span className={`area-mon ${owned.has(name.toLowerCase()) ? "owned" : ""}`} title={owned.has(name.toLowerCase()) ? `${name} (already caught)` : name}>
-              <Sprite species={name} size={30} />
+            <span className={`area-mon ${owned.has(name.toLowerCase()) ? "owned" : ""}`} title={owned.has(name.toLowerCase()) ? `${name} (already caught its evolution line)` : name}>
+              <Sprite species={name} size={51} />
             </span>
           </SpeciesLink>
         ))}
@@ -288,7 +289,7 @@ function AreaStop({ area, encounter, owned, details, levelCap, skipped, onLog }:
             {laterSpecies.map((name) => (
               <SpeciesLink key={name} species={name} area={area}>
                 <span className={`area-mon ${owned.has(name.toLowerCase()) ? "owned" : ""}`} title={`${name} (post-game)`}>
-                  <Sprite species={name} size={30} />
+                  <Sprite species={name} size={51} />
                 </span>
               </SpeciesLink>
             ))}
@@ -382,7 +383,7 @@ function TrainerList({ trainers }: { trainers: AreaTrainer[] }) {
                   {trainer.mons.map(([name, level], j) => (
                     <SpeciesLink key={j} species={name}>
                       <span className="area-trainer-mon" title={`${name} ${trainer.relative ? `at ${capLevel(level)}` : `Lv. ${level}`}`}>
-                        <Sprite species={name} size={26} />
+                        <Sprite species={name} size={44} />
                         <small>{trainer.relative ? capLevel(level).replace("Cap ", "").replace(/^Cap$/, "cap") : level}</small>
                       </span>
                     </SpeciesLink>

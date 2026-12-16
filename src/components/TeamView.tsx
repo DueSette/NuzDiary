@@ -415,7 +415,7 @@ function TeamMatchups({ party, dex, generation }: { party: Encounter[]; dex: Dex
               <th scope="col">Attack</th>
               {party.map((e) => (
                 <th key={e.id} scope="col" title={e.nickname ?? e.species}>
-                  <Sprite species={e.species} size={32} />
+                  <Sprite species={e.species} size={54} />
                 </th>
               ))}
               <th scope="col">Weak</th>

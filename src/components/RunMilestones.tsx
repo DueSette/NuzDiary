@@ -152,7 +152,7 @@ function TrainerTeam({ team }: { team: TeamMember[] }) {
         return (
           <div key={index} className="team-member">
             <div className="team-member-head">
-              <Sprite species={member.species} size={40} />
+              <Sprite species={member.species} size={68} />
               <SpeciesLink species={member.species} member={member}>
                 <strong title={member.form ? FORM_HINT : undefined}>{memberName(member)}</strong>
               </SpeciesLink>

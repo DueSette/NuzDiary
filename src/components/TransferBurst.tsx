@@ -39,7 +39,8 @@ export function TransferBurst({ mons, onDone }: TransferBurstProps) {
   const ring = useRef<HTMLSpanElement | null>(null);
   const shown = mons.slice(0, MAX_FLYERS);
   const stagger = Math.min(STAGGER_MS, MAX_LAUNCH_SPREAD_MS / shown.length);
-  const source = document.querySelector<HTMLElement>(".run-sync-button");
+  // The floating sync button when the sync bar is scrolled away (RunSyncBar.tsx)
+  const source = document.querySelector<HTMLElement>(".run-sync-float") ?? document.querySelector<HTMLElement>(".run-sync-button");
   const origin = source?.getBoundingClientRect();
 
   useEffect(() => {
@@ -50,7 +51,7 @@ export function TransferBurst({ mons, onDone }: TransferBurstProps) {
     const { left: cx, top: cy } = originPoint(origin);
     const hidden: HTMLElement[] = [];
     const timers: number[] = [];
-    const bar = source?.closest(".run-sync");
+    const bar = source?.closest(".run-sync") ?? source;
     bar?.classList.add("transfer-source");
 
     const animations = shown.map((mon, i) => {

@@ -3810,7 +3810,8 @@ body.modal-open {
 }
 
 /* A sync's new Pokémon bursting out of the sync bar (TransferBurst.tsx) */
-.run-sync.transfer-source {
+.run-sync.transfer-source,
+.run-sync-float.transfer-source {
   animation: transfer-source 0.9s ease-out;
 }
 
@@ -4080,9 +4081,45 @@ button.run-sync-button {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .run-sync-changed .run-sync-button {
+  .run-sync-changed .run-sync-button,
+  .run-sync-float-changed {
     animation: none;
   }
+}
+
+/* RunSyncBar.tsx: the sync button kept on the right edge while the sync bar is scrolled away */
+.run-sync-float {
+  position: fixed;
+  right: 14px;
+  top: 50%;
+  z-index: 40; /* under popups (.modal-overlay is 50) */
+  transform: translateY(-50%);
+  width: 52px;
+  height: 52px;
+  display: grid;
+  place-items: center;
+  border: none;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--accent-text);
+  font: inherit;
+  font-size: 1.6rem;
+  line-height: 1;
+  cursor: pointer;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3);
+  animation: run-sync-float-in 0.2s ease-out;
+}
+
+.run-sync-float:hover {
+  filter: brightness(1.08);
+}
+
+.run-sync-float-changed {
+  animation: run-sync-pulse 1.8s ease-in-out infinite;
+}
+
+@keyframes run-sync-float-in {
+  from { opacity: 0; transform: translate(12px, -50%); }
 }
 
 .run-sync-new {

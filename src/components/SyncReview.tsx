@@ -1,9 +1,11 @@
 import { useMemo, useState, type ReactNode } from "react";
 import type { Area } from "../data/encounterData";
+import { KIND_LABELS, milestoneName, type Milestone } from "../data/milestones";
 import type { PickedSave } from "../saveFiles";
 import type { SavePokemon } from "../saves/types";
 import {
   applySync,
+  battlesWon,
   gameMismatch,
   graveyardBoxesOf,
   linkSave,
@@ -30,6 +32,8 @@ interface SyncReviewProps {
   hack?: { id: string; name: string };
   /** The game's areas, to say where new Pokémon were caught. Empty when there's no data. */
   areas: Area[];
+  /** The run's major battles in story order (for the player's character), or null without data */
+  milestones?: Milestone[] | null;
   onApply: (run: Run) => void;
   onClose: () => void;
 }
@@ -56,7 +60,7 @@ function changeLabel(change: SyncChange): string {
  * What a save would change in the run, to tick or untick before anything is written. Nothing
  * happens until "Apply"; afterwards "Undo last sync" on the run's page puts it all back.
  */
-export function SyncReview({ run, picked, generation, hack, areas, onApply, onClose }: SyncReviewProps) {
+export function SyncReview({ run, picked, generation, hack, areas, milestones, onApply, onClose }: SyncReviewProps) {
   const { save, fileName } = picked;
   const [graveyard, setGraveyard] = useState<number[]>(() => graveyardBoxesOf(run.save));
   const plan = useMemo(() => planSync(run, save, graveyard), [run, save, graveyard]);
@@ -67,6 +71,11 @@ export function SyncReview({ run, picked, generation, hack, areas, onApply, onCl
   const suggested = useMemo(() => suggestCaughtAt(plan.items, save, areas, run), [plan, save, areas, run]);
   const [chosen, setChosen] = useState<Record<string, CaughtAt>>({});
   const caughtAt: Record<string, CaughtAt | undefined> = { ...suggested, ...chosen };
+
+  // Battles the save's badges say are won: ticked unless the player unticks them
+  const battles = useMemo(() => (milestones ? battlesWon(save, milestones, run.defeated ?? []) : []), [save, milestones, run.defeated]);
+  const [skippedBattles, setSkippedBattles] = useState<Set<string>>(new Set());
+  const wonBattles = battles.filter((b) => !skippedBattles.has(b.id));
 
   const ticked = new Set(plan.items.map((i) => i.key).filter((k) => !unticked.has(k)));
   const newItems = plan.items.filter((i) => i.kind === "new");
@@ -94,7 +103,8 @@ export function SyncReview({ run, picked, generation, hack, areas, onApply, onCl
 
   function apply() {
     const linked = { ...linkSave(picked, run.save), graveyardBoxes: graveyard, graveyardBox: undefined };
-    onApply(applySync(run, plan, ticked, caughtAt, linked));
+    const won = { won: wonBattles.map((b) => b.id), milestones: milestones ?? [] };
+    onApply(applySync(run, plan, ticked, caughtAt, linked, new Date(), won));
   }
 
   function toggleGraveyard(box: number) {
@@ -164,7 +174,7 @@ export function SyncReview({ run, picked, generation, hack, areas, onApply, onCl
                     row(
                       item,
                       <>
-                        <Sprite species={item.species} size={40} />
+                        <Sprite species={item.species} size={68} />
                         <span className="sync-item-text">
                           <strong>
                             {item.pokemon.isNicknamed ? `${item.pokemon.nickname} (${speciesLabel(item)})` : speciesLabel(item)}
@@ -220,7 +230,7 @@ export function SyncReview({ run, picked, generation, hack, areas, onApply, onCl
                     row(
                       item,
                       <>
-                        <Sprite species={speciesAfter(item)} size={40} />
+                        <Sprite species={speciesAfter(item)} size={68} />
                         <span className="sync-item-text">
                           <strong>{item.encounter.nickname || item.encounter.species}</strong>
                           <small>{item.changes.map(changeLabel).join(" · ")}</small>
@@ -232,7 +242,46 @@ export function SyncReview({ run, picked, generation, hack, areas, onApply, onCl
             </section>
           )}
 
-          {plan.items.length === 0 && <p className="sync-empty">The run is already up to date with this save.</p>}
+          {battles.length > 0 && (
+            <section className="sync-section">
+              <h3 className="section-title">Battles won · {battles.length}</h3>
+              <p className="sync-graveyard-hint">
+                From the save's {save.badges.filter(Boolean).length} badges: their gym leaders, and the battles listed before
+                the latest one. Untick any you skipped.
+              </p>
+              <ul className="sync-list">
+                {battles.map((battle) => {
+                  const on = !skippedBattles.has(battle.id);
+                  return (
+                    <li key={battle.id} className={`sync-item ${on ? "" : "sync-item-off"}`}>
+                      <input
+                        type="checkbox"
+                        checked={on}
+                        onChange={() =>
+                          setSkippedBattles((current) => {
+                            const next = new Set(current);
+                            if (next.has(battle.id)) next.delete(battle.id);
+                            else next.add(battle.id);
+                            return next;
+                          })
+                        }
+                        aria-label="Mark this battle as won"
+                      />
+                      <span className="sync-item-text">
+                        <strong>{milestoneName(battle, run.playingAs)}</strong>
+                        <small>
+                          {KIND_LABELS[battle.kind]}
+                          {battle.location && ` · ${battle.location}`}
+                        </small>
+                      </span>
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+          )}
+
+          {plan.items.length === 0 && battles.length === 0 && <p className="sync-empty">The run is already up to date with this save.</p>}
         </>
       )}
 
@@ -250,7 +299,9 @@ export function SyncReview({ run, picked, generation, hack, areas, onApply, onCl
           </button>
         ) : (
           <button className="button-primary" onClick={apply}>
-            {ticked.size ? `Apply ${ticked.size} change${ticked.size === 1 ? "" : "s"}` : "Mark as synced"}
+            {ticked.size + wonBattles.length
+              ? `Apply ${ticked.size + wonBattles.length} change${ticked.size + wonBattles.length === 1 ? "" : "s"}`
+              : "Mark as synced"}
           </button>
         )}
       </footer>

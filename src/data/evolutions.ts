@@ -13,3 +13,28 @@ export function evolutionsOf(species: string, generation?: number): string[] {
   const available = new Set(speciesUpTo(generation));
   return (EVOLUTIONS[species] ?? []).filter((s) => available.has(s));
 }
+
+/** What each species evolves from */
+const PREVOLUTIONS = new Map(Object.entries(EVOLUTIONS).flatMap(([from, tos]) => tos.map((to) => [to, from] as const)));
+
+/**
+ * Every species in a Pokémon's evolution line, branches included (owning a Nidoking covers
+ * Nidoran♂ and Nidorino; a Vaporeon covers Eevee and all its evolutions), for the dupes clause.
+ */
+export function evolutionFamily(species: string): string[] {
+  let root = species;
+  for (let from = PREVOLUTIONS.get(root); from && from !== species; from = PREVOLUTIONS.get(root)) root = from;
+  const family: string[] = [];
+  const visit = (s: string) => {
+    if (family.includes(s)) return;
+    family.push(s);
+    (EVOLUTIONS[s] ?? []).forEach(visit);
+  };
+  visit(root);
+  return family;
+}
+
+/** The species (lower case) the dupes clause rules out: every caught Pokémon's whole evolution line */
+export function dupeSpecies(caught: string[]): Set<string> {
+  return new Set(caught.flatMap((s) => [s, ...evolutionFamily(s)]).map((s) => s.toLowerCase()));
+}

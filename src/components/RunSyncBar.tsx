@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { canWatchSaves, readSaveAt, saveModifiedAt, type PickedSave } from "../saveFiles";
 import { inclementCalcLink, openExternal, opensInInclementCalc, rememberSave, type CalcLink } from "../inclementCalc";
 import { formatSyncTime, undoLastSync } from "../sync";
@@ -18,7 +19,8 @@ interface RunSyncBarProps {
 /**
  * The slim strip under the run's header: sync from the save, when it was last synced, and undo.
  * In the desktop app it re-reads the linked save in one click and watches it, lighting up when
- * the player saves in-game.
+ * the player saves in-game. Once the strip is scrolled out of view, a round copy of its sync
+ * button stays on the window's right edge, so syncing while playing doesn't mean scrolling up.
  */
 export function RunSyncBar({ run, onChange, onReview }: RunSyncBarProps) {
   const [error, setError] = useState<string | null>(null);
@@ -31,6 +33,16 @@ export function RunSyncBar({ run, onChange, onReview }: RunSyncBarProps) {
   const path = canWatchSaves ? linked?.path : undefined;
   const lastSync = run.syncHistory?.[run.syncHistory.length - 1];
   const hint = { game: run.gameId, hack: run.hackId };
+  // Whether the strip is off screen, for the floating button
+  const barRef = useRef<HTMLDivElement>(null);
+  const [barHidden, setBarHidden] = useState(false);
+  useEffect(() => {
+    const bar = barRef.current;
+    if (!bar || typeof IntersectionObserver === "undefined") return;
+    const observer = new IntersectionObserver(([entry]) => setBarHidden(!entry.isIntersecting));
+    observer.observe(bar);
+    return () => observer.disconnect();
+  }, []);
 
   useEffect(() => {
     setModifiedAt(undefined);
@@ -99,9 +111,37 @@ export function RunSyncBar({ run, onChange, onReview }: RunSyncBarProps) {
       </>
     );
 
+  const floatLabel = changed ? "Review changes" : linked ? "Sync now" : "Sync from save";
+  const floating =
+    barHidden &&
+    createPortal(
+      path && !missing ? (
+        <button
+          className={`run-sync-float ${changed ? "run-sync-float-changed" : ""}`}
+          onClick={syncLinked}
+          title={`${floatLabel}: read ${linked!.fileName} again`}
+          aria-label={floatLabel}
+        >
+          <span aria-hidden>⟳</span>
+        </button>
+      ) : (
+        <SaveChooser
+          className="run-sync-float"
+          hint={hint}
+          onPicked={review}
+          onError={setError}
+          title={linked ? `${floatLabel}: pick ${linked.fileName} again` : "Sync from your in-game save"}
+        >
+          <span aria-hidden>⟳</span>
+        </SaveChooser>
+      ),
+      document.body,
+    );
+
   return (
     <>
-      <div className={`run-sync ${changed ? "run-sync-changed" : ""}`}>
+      {floating}
+      <div ref={barRef} className={`run-sync ${changed ? "run-sync-changed" : ""}`}>
         {path && !missing ? (
           <button className="run-sync-button" onClick={syncLinked} title={`Read ${linked!.fileName} again`}>
             {label}

@@ -314,6 +314,7 @@ export function RunDetail({ run, onChange, onBack, onDelete }: RunDetailProps) {
             generation={game?.generation}
             hack={hack}
             areas={encounterData && encounterData !== "loading" ? encounterData.areas : []}
+            milestones={milestones}
             onApply={(synced) => {
               const before = new Set(run.encounters.map((e) => e.id));
               const added = synced.encounters.filter((e) => e.outcome === "caught" && !before.has(e.id));

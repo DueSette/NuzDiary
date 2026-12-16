@@ -11,6 +11,7 @@ import evolutions from "./data/evolutions.json" with { type: "json" };
 import speciesNames from "./data/species.json" with { type: "json" };
 import moveNames from "./data/moveNames.json" with { type: "json" };
 import type { Area } from "./data/encounterData.ts";
+import type { Milestone } from "./data/milestones.ts";
 import { EXPANSION_HACKS } from "./saves/expansionSpecies.ts";
 import { locationName } from "./saves/locations.ts";
 import type { SaveData, SavePokemon } from "./saves/types.ts";
@@ -278,6 +279,29 @@ export function summarize(items: SyncItem[]): string {
   return text.length ? text.join(", ") : "Nothing new";
 }
 
+/**
+ * The battles the save's badges say are won and the run doesn't have yet, in story order:
+ * - each gym leader whose badge the save has (the run's gyms in order, one per badge; when the
+ *   counts differ, the first gyms, one per badge earned);
+ * - every other battle listed before the latest of those gyms, since the story passes them on
+ *   the way.
+ * Saves don't name the trainers beaten, so the review lets the player untick any of these (an
+ * optional boss they skipped, say).
+ */
+export function battlesWon(save: Pick<SaveData, "badges">, milestones: Milestone[], defeated: string[]): Milestone[] {
+  const gyms = milestones.filter((m) => m.kind === "gym-leader");
+  const earned = save.badges.filter(Boolean).length;
+  if (!earned) return [];
+  const won = new Set(
+    gyms.length === save.badges.length ? gyms.filter((_, i) => save.badges[i]) : gyms.slice(0, earned),
+  );
+  let last = -1;
+  milestones.forEach((m, i) => won.has(m) && (last = i));
+  return milestones.filter(
+    (m, i) => !defeated.includes(m.id) && (won.has(m) || i < last),
+  );
+}
+
 const DEATH_CAUSE = "Found in a graveyard box";
 
 /**
@@ -291,6 +315,7 @@ export function applySync(
   caughtAt: Record<string, CaughtAt | undefined>,
   linked: LinkedSave,
   now = new Date(),
+  battles?: { won: string[]; milestones: Milestone[] },
 ): Run {
   const chosen = plan.items.filter((i) => ticked.has(i.key));
   const updates = new Map(chosen.flatMap((i) => (i.kind === "update" ? [[i.encounter.id, i] as const] : [])));
@@ -333,8 +358,21 @@ export function applySync(
   }
 
   const record: SyncRecord = { at: now.toISOString(), fileName: linked.fileName, summary: summarize(chosen), before: run.encounters };
+  const before = run.defeated ?? [];
+  const newlyWon = battles?.won.filter((id) => !before.includes(id)) ?? [];
+  let progress: Partial<Run> = {};
+  if (battles && newlyWon.length) {
+    const defeated = [...before, ...newlyWon];
+    record.summary = [chosen.length ? record.summary : "", `${newlyWon.length} battle${newlyWon.length === 1 ? "" : "s"} won`].filter(Boolean).join(", ");
+    record.defeatedBefore = before;
+    record.badgesBefore = run.badges ?? 0;
+    // Badges follow beaten gyms, as when they're ticked by hand
+    const badges = battles.milestones.filter((m) => m.kind === "gym-leader" && defeated.includes(m.id)).length;
+    progress = { defeated, badges };
+  }
   return {
     ...run,
+    ...progress,
     encounters,
     save: { ...linked, leftOut: leftOut.size ? [...leftOut] : undefined, syncedAt: record.at },
     syncHistory: [...(run.syncHistory ?? []), record].slice(-HISTORY_LIMIT),
@@ -350,6 +388,7 @@ export function undoLastSync(run: Run): Run {
   return {
     ...run,
     encounters: last.before,
+    ...(last.defeatedBefore && { defeated: last.defeatedBefore, badges: last.badgesBefore }),
     syncHistory: rest,
     save: run.save && { ...run.save, syncedAt: rest[rest.length - 1]?.at },
   };
