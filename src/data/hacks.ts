@@ -46,6 +46,14 @@ export interface RomHack {
    * teams, items and EV/IV spreads, so a run of this hack has to say which one it's on.
    */
   difficulties?: Difficulty[];
+  /**
+   * For a version of a hack that comes as a pair (Storm Silver to Sacred Gold): the id of the
+   * hack it's listed under. The New Run picker shows the pair as one, then asks which version.
+   * Each version keeps its own id, data and runs.
+   */
+  versionOf?: string;
+  /** The pair's name in the New Run picker, on the first version: "Sacred Gold / Storm Silver" */
+  pairName?: string;
 }
 
 export interface Difficulty {
@@ -111,10 +119,10 @@ const UNBOUND_MODES: Difficulty[] = [
 
 export const ROM_HACKS: RomHack[] = [
   { id: "renegade-platinum", name: "Renegade Platinum", baseGameId: "platinum", generation: 4, docsUrl: RP_DOCS, author: "Drayano", mascot: 10007, color: "#4b3a63", summary: RP_SUMMARY },
-  { id: "sacred-gold", name: "Sacred Gold", baseGameId: "heartgold", generation: 4, docsUrl: SGSS_DOCS, author: "Drayano", mascot: 250, color: "#b8862a", summary: SGSS_SUMMARY },
-  { id: "storm-silver", name: "Storm Silver", baseGameId: "soulsilver", generation: 4, docsUrl: SGSS_DOCS, author: "Drayano", mascot: 249, color: "#56789c", summary: SGSS_SUMMARY },
-  { id: "blaze-black-2-redux", name: "Blaze Black 2 Redux", baseGameId: "black2", generation: 5, docsUrl: REDUX_DOCS, author: "Drayano", mascot: 10022, color: "#2b2d42", difficulties: REDUX_MODES, summary: REDUX_SUMMARY },
-  { id: "volt-white-2-redux", name: "Volt White 2 Redux", baseGameId: "white2", generation: 5, docsUrl: REDUX_DOCS, author: "Drayano", mascot: 10023, color: "#6f8fb0", difficulties: REDUX_MODES, summary: REDUX_SUMMARY },
+  { id: "sacred-gold", name: "Sacred Gold", pairName: "Sacred Gold / Storm Silver", baseGameId: "heartgold", generation: 4, docsUrl: SGSS_DOCS, author: "Drayano", mascot: 250, color: "#b8862a", summary: SGSS_SUMMARY },
+  { id: "storm-silver", name: "Storm Silver", versionOf: "sacred-gold", baseGameId: "soulsilver", generation: 4, docsUrl: SGSS_DOCS, author: "Drayano", mascot: 249, color: "#56789c", summary: SGSS_SUMMARY },
+  { id: "blaze-black-2-redux", name: "Blaze Black 2 Redux", pairName: "Blaze Black 2 / Volt White 2 Redux", baseGameId: "black2", generation: 5, docsUrl: REDUX_DOCS, author: "Drayano", mascot: 10022, color: "#2b2d42", difficulties: REDUX_MODES, summary: REDUX_SUMMARY },
+  { id: "volt-white-2-redux", name: "Volt White 2 Redux", versionOf: "blaze-black-2-redux", baseGameId: "white2", generation: 5, docsUrl: REDUX_DOCS, author: "Drayano", mascot: 10023, color: "#6f8fb0", difficulties: REDUX_MODES, summary: REDUX_SUMMARY },
   {
     id: "emerald-seaglass", name: "Emerald Seaglass", baseGameId: "emerald", generation: 9, docsUrl: "https://ko-fi.com/nemo622", author: "Nemo622",
     mascot: 384, color: "#21867a", difficulties: SEAGLASS_MODES, summary: "A GBC-style makeover of Emerald: every Gen 1–3 Pokémon, new types, Following Pokémon and minigames.",
@@ -127,7 +135,7 @@ export const ROM_HACKS: RomHack[] = [
   },
   {
     id: "run-and-bun", name: "Run & Bun", baseGameId: "emerald", generation: 8, docsUrl: "https://github.com/dekzeh/calc", author: "dekzeh",
-    mascot: 428, color: "#8a4b2a", summary: "Emerald with Pokémon up to Gen 8, modern mechanics and very hard trainers with competitive sets.",
+    mascot: 384, color: "#2f5d8c", summary: "Emerald with Pokémon up to Gen 8, modern mechanics and very hard trainers with competitive sets.",
     dataNote: "Bosses' Megas and regional forms are named, but their types and stats aren't shown.",
   },
   {
@@ -172,4 +180,15 @@ export function findDifficulty(hackId: string | undefined, difficultyId: string 
 
 export function hacksForGame(gameId: string): RomHack[] {
   return ROM_HACKS.filter((hack) => hack.baseGameId === gameId);
+}
+
+/** The hacks as the New Run picker lists them: a pair's second version folds into its first. */
+export const LISTED_HACKS = ROM_HACKS.filter((h) => !h.versionOf);
+
+/** A hack's versions, first one first: [Sacred Gold, Storm Silver], or just [the hack]. */
+export function hackVersions(id: string): RomHack[] {
+  const hack = findHack(id);
+  if (!hack) return [];
+  const first = hack.versionOf ? findHack(hack.versionOf) ?? hack : hack;
+  return [first, ...ROM_HACKS.filter((h) => h.versionOf === first.id)];
 }

@@ -18,7 +18,7 @@ const COVERS: Record<string, [string, string]> = {
   yellow: [GB, "Pokemon - Yellow Version - Special Pikachu Edition (USA, Europe) (CGB+SGB Enhanced)"],
   gold: [GBC, "Pokemon - Gold Version (USA, Europe) (SGB Enhanced) (GB Compatible)"],
   silver: [GBC, "Pokemon - Silver Version (USA, Europe) (SGB Enhanced) (GB Compatible)"],
-  crystal: [GBC, "Pokemon - Crystal Version (USA, Europe) (Rev 1)"],
+  crystal: [GBC, "Pokemon - Crystal Version (USA)"],
   ruby: [GBA, "Pokemon - Ruby Version (USA, Europe)"],
   sapphire: [GBA, "Pokemon - Sapphire Version (USA, Europe)"],
   emerald: [GBA, "Pokemon - Emerald Version (USA, Europe)"],
