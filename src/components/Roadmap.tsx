@@ -253,7 +253,7 @@ function AreaStop({ area, encounter, owned, details, levelCap, skipped, onLog }:
         </span>
         {encounter ? (
           <span className={`outcome-pill outcome-${encounter.outcome}`}>
-            <span className={justHappened(caughtKey(encounter.id)) ? "just-caught" : undefined}>
+            <span className={justHappened(caughtKey(encounter.id)) ? "just-caught" : undefined} data-transfer-target={encounter.id}>
               <Sprite species={encounter.species} size={20} />
             </span>
             {encounter.outcome === "caught" ? `Caught ${encounter.nickname || encounter.species}` : `Failed · ${encounter.species}`}

@@ -11,6 +11,7 @@ import evolutions from "./data/evolutions.json" with { type: "json" };
 import speciesNames from "./data/species.json" with { type: "json" };
 import moveNames from "./data/moveNames.json" with { type: "json" };
 import type { Area } from "./data/encounterData.ts";
+import { EXPANSION_HACKS } from "./saves/expansionSpecies.ts";
 import { locationName } from "./saves/locations.ts";
 import type { SaveData, SavePokemon } from "./saves/types.ts";
 import type { Encounter, LinkedSave, Run, SyncRecord } from "./types.ts";
@@ -49,23 +50,43 @@ const SAVE_VERSION_NAMES: Record<string, string> = {
   "ultrasun-ultramoon": "Ultra Sun/Ultra Moon",
 };
 
-/** "Ultra Sun/Ultra Moon", or "Red/Blue/Yellow" for Gen 1, which can't tell them apart */
-export function saveGameLabel(save: Pick<SaveData, "generation" | "version">): string {
+/** Names of the ROM hacks a save can be recognised as (see SaveData.detectedHack) */
+const DETECTED_HACK_NAMES: Record<string, string> = { "inclement-emerald": "Inclement Emerald" };
+
+/** "Ultra Sun/Ultra Moon", "Inclement Emerald", or "Red/Blue/Yellow" for Gen 1, which can't tell them apart */
+export function saveGameLabel(save: Pick<SaveData, "generation" | "version" | "detectedHack">): string {
+  if (save.detectedHack) return DETECTED_HACK_NAMES[save.detectedHack] ?? save.detectedHack;
   if (save.version) return SAVE_VERSION_NAMES[save.version] ?? save.version;
   return save.generation === 1 ? "Red/Blue/Yellow" : `Generation ${save.generation}`;
 }
 
 /**
  * Why this save doesn't look like it's from the run's game, or null when it does. A ROM hack's
- * run has its base game's id, and hacks keep their base game's save format.
+ * run has its base game's id, and hacks keep their base game's save format, except the ones that
+ * number their Pokémon their own way, which the save gives away (SaveData.detectedHack).
  */
-export function gameMismatch(save: SaveData, gameId: string, generation: number | undefined): string | null {
+export function gameMismatch(
+  save: SaveData,
+  gameId: string,
+  generation: number | undefined,
+  hack?: { id: string; name: string },
+): string | null {
   const label = saveGameLabel(save);
   if (generation !== undefined && save.generation !== generation) {
     return `This save is from ${label} (Generation ${save.generation}), but the run is a Generation ${generation} game.`;
   }
   if (save.version && !save.version.split("-").includes(gameId)) {
     return `This save is from ${label}, a different game from the run's.`;
+  }
+  if (save.detectedHack !== undefined) {
+    // Hacks that keep the original numbering can't be told from their base game, so they expect null
+    const expected = hack && EXPANSION_HACKS.has(hack.id) ? hack.id : null;
+    if (save.detectedHack && save.detectedHack !== expected) {
+      return `This looks like ${/^[AEIOU]/.test(label) ? "an" : "a"} ${label} save. It numbers its Pokémon differently from ${hack ? hack.name : `the original ${SAVE_VERSION_NAMES[save.version ?? ""] ?? "game"}`}, so syncing it into this run would log the wrong species.`;
+    }
+    if (!save.detectedHack && expected) {
+      return `This looks like a save from the original ${label}, not from ${hack!.name}. They number their Pokémon differently, so syncing it into this run would log the wrong species.`;
+    }
   }
   return null;
 }

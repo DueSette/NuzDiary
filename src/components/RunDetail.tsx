@@ -35,6 +35,7 @@ import { CalcProvider } from "./CalcButton";
 import { rememberSave } from "../inclementCalc";
 import { SyncReview } from "./SyncReview";
 import { StatusBadge } from "./StatusBadge";
+import { TransferBurst, type Transfer } from "./TransferBurst";
 
 interface RunDetailProps {
   run: Run;
@@ -55,6 +56,8 @@ export function RunDetail({ run, onChange, onBack, onDelete }: RunDetailProps) {
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   // A save being reviewed: one picked on the New Run page opens straight away
   const [syncing, setSyncing] = useState<PickedSave | null>(() => pendingSync(run.id) ?? null);
+  // Pokémon a sync just added, flying from the sync bar to where they now show
+  const [transfer, setTransfer] = useState<Transfer[] | null>(null);
   const game = findGame(run.gameId);
   const [view, setView] = useState<View>("overview");
   // The area to start the New Encounter page on, when opened from the roadmap.
@@ -309,14 +312,19 @@ export function RunDetail({ run, onChange, onBack, onDelete }: RunDetailProps) {
             run={run}
             picked={syncing}
             generation={game?.generation}
+            hack={hack}
             areas={encounterData && encounterData !== "loading" ? encounterData.areas : []}
             onApply={(synced) => {
+              const before = new Set(run.encounters.map((e) => e.id));
+              const added = synced.encounters.filter((e) => e.outcome === "caught" && !before.has(e.id));
               onChange(synced);
               closeSync();
+              if (added.length) setTransfer(added.map((e) => ({ id: e.id, species: e.species })));
             }}
             onClose={closeSync}
           />
         )}
+        {transfer && <TransferBurst key={transfer[0].id} mons={transfer} onDone={() => setTransfer(null)} />}
       </div>
     </CalcProvider>
     </PokemonInfoProvider>

@@ -26,6 +26,8 @@ interface SyncReviewProps {
   picked: PickedSave;
   /** The run's game's generation (a ROM hack's base game), to flag a save from another game */
   generation?: number;
+  /** The run's ROM hack, to flag a save from the base game or another hack */
+  hack?: { id: string; name: string };
   /** The game's areas, to say where new Pokémon were caught. Empty when there's no data. */
   areas: Area[];
   onApply: (run: Run) => void;
@@ -54,7 +56,7 @@ function changeLabel(change: SyncChange): string {
  * What a save would change in the run, to tick or untick before anything is written. Nothing
  * happens until "Apply"; afterwards "Undo last sync" on the run's page puts it all back.
  */
-export function SyncReview({ run, picked, generation, areas, onApply, onClose }: SyncReviewProps) {
+export function SyncReview({ run, picked, generation, hack, areas, onApply, onClose }: SyncReviewProps) {
   const { save, fileName } = picked;
   const [graveyard, setGraveyard] = useState<number[]>(() => graveyardBoxesOf(run.save));
   const plan = useMemo(() => planSync(run, save, graveyard), [run, save, graveyard]);
@@ -72,7 +74,12 @@ export function SyncReview({ run, picked, generation, areas, onApply, onClose }:
   const unidentified = save.unidentified
     ? `${save.unidentified} Pokémon in this save couldn't be identified, so they aren't listed. NuzDiary may not know how this game numbers its Pokémon yet.`
     : null;
-  const warnings = [gameMismatch(save, run.gameId, generation), trainerMismatch(save, run.save), unidentified].filter(Boolean);
+  const mismatch = gameMismatch(save, run.gameId, generation, hack);
+  // A save from another game would log wrong or unreadable Pokémon: nothing is listed until the player insists
+  const [syncAnyway, setSyncAnyway] = useState(false);
+  const blocked = !!mismatch && !syncAnyway;
+  // The wrong game explains Pokémon it can't identify, so that note would only repeat it
+  const warnings = [mismatch, trainerMismatch(save, run.save), mismatch ? null : unidentified].filter(Boolean);
   // Pokémon already logged on an area, so the picker can show it's taken
   const usedAreas = new Set(run.encounters.map((e) => e.areaId).filter(Boolean));
 
@@ -138,99 +145,114 @@ export function SyncReview({ run, picked, generation, areas, onApply, onClose }:
           {w}
         </p>
       ))}
-      {graveyardField}
+      {blocked ? (
+        <p className="sync-blocked">
+          Nothing from this save is listed, so the run can't be filled in with the wrong Pokémon. Pick the run's own save
+          instead, or sync this one anyway if you're sure it's the right file.
+        </p>
+      ) : (
+        <>
+          {graveyardField}
 
-      {newItems.length > 0 && (
-        <section className="sync-section">
-          <h3 className="section-title">New Pokémon · {newItems.length}</h3>
-          <ul className="sync-list">
-            {newItems.map(
-              (item) =>
-                item.kind === "new" &&
-                row(
-                  item,
-                  <>
-                    <Sprite species={item.species} size={40} />
-                    <span className="sync-item-text">
-                      <strong>
-                        {item.pokemon.isNicknamed ? `${item.pokemon.nickname} (${speciesLabel(item)})` : speciesLabel(item)}
-                      </strong>
-                      <small>
-                        Lv. {item.pokemon.level} · {placeLabel(item.pokemon)}
-                        {item.dead && " · dead"}
-                        {item.traded && ` · caught by ${item.pokemon.otName || "someone else"}`}
-                        {!item.traded && run.save?.leftOut?.includes(item.pokemon.pid) && " · left out last time"}
-                      </small>
-                    </span>
-                    {areas.length === 0 ? (
-                      caughtAt[item.key] && <span className="sync-met">{caughtAt[item.key]!.location}</span>
-                    ) : (
-                      <select
-                        className="sync-area"
-                        value={caughtAt[item.key]?.areaId ?? ""}
-                        onChange={(e) => {
-                          const area = areas.find((a) => a.id === e.target.value);
-                          // "" keeps the save's place name, when it isn't one of the run's areas
-                          const place = suggested[item.key]?.areaId ? UNKNOWN_LOCATION : (suggested[item.key]?.location ?? UNKNOWN_LOCATION);
-                          setChosen((c) => ({ ...c, [item.key]: area ? { location: area.name, areaId: area.id } : { location: place } }));
-                        }}
-                        aria-label="Where it was caught"
-                      >
-                        <option value="">
-                          {suggested[item.key] && !suggested[item.key]!.areaId
-                            ? `${suggested[item.key]!.location} (not on the roadmap)`
-                            : UNKNOWN_LOCATION}
-                        </option>
-                        {areas.map((a) => (
-                          <option key={a.id} value={a.id}>
-                            {a.name}
-                            {usedAreas.has(a.id) ? " (already has an encounter)" : ""}
-                          </option>
-                        ))}
-                      </select>
-                    )}
-                  </>,
-                ),
-            )}
-          </ul>
-        </section>
+          {newItems.length > 0 && (
+            <section className="sync-section">
+              <h3 className="section-title">New Pokémon · {newItems.length}</h3>
+              <ul className="sync-list">
+                {newItems.map(
+                  (item) =>
+                    item.kind === "new" &&
+                    row(
+                      item,
+                      <>
+                        <Sprite species={item.species} size={40} />
+                        <span className="sync-item-text">
+                          <strong>
+                            {item.pokemon.isNicknamed ? `${item.pokemon.nickname} (${speciesLabel(item)})` : speciesLabel(item)}
+                          </strong>
+                          <small>
+                            Lv. {item.pokemon.level} · {placeLabel(item.pokemon)}
+                            {item.dead && " · dead"}
+                            {item.traded && ` · caught by ${item.pokemon.otName || "someone else"}`}
+                            {!item.traded && run.save?.leftOut?.includes(item.pokemon.pid) && " · left out last time"}
+                          </small>
+                        </span>
+                        {areas.length === 0 ? (
+                          caughtAt[item.key] && <span className="sync-met">{caughtAt[item.key]!.location}</span>
+                        ) : (
+                          <select
+                            className="sync-area"
+                            value={caughtAt[item.key]?.areaId ?? ""}
+                            onChange={(e) => {
+                              const area = areas.find((a) => a.id === e.target.value);
+                              // "" keeps the save's place name, when it isn't one of the run's areas
+                              const place = suggested[item.key]?.areaId ? UNKNOWN_LOCATION : (suggested[item.key]?.location ?? UNKNOWN_LOCATION);
+                              setChosen((c) => ({ ...c, [item.key]: area ? { location: area.name, areaId: area.id } : { location: place } }));
+                            }}
+                            aria-label="Where it was caught"
+                          >
+                            <option value="">
+                              {suggested[item.key] && !suggested[item.key]!.areaId
+                                ? `${suggested[item.key]!.location} (not on the roadmap)`
+                                : UNKNOWN_LOCATION}
+                            </option>
+                            {areas.map((a) => (
+                              <option key={a.id} value={a.id}>
+                                {a.name}
+                                {usedAreas.has(a.id) ? " (already has an encounter)" : ""}
+                              </option>
+                            ))}
+                          </select>
+                        )}
+                      </>,
+                    ),
+                )}
+              </ul>
+            </section>
+          )}
+
+          {updates.length > 0 && (
+            <section className="sync-section">
+              <h3 className="section-title">Changes to your Pokémon · {updates.length}</h3>
+              <ul className="sync-list">
+                {updates.map(
+                  (item) =>
+                    item.kind === "update" &&
+                    row(
+                      item,
+                      <>
+                        <Sprite species={speciesAfter(item)} size={40} />
+                        <span className="sync-item-text">
+                          <strong>{item.encounter.nickname || item.encounter.species}</strong>
+                          <small>{item.changes.map(changeLabel).join(" · ")}</small>
+                        </span>
+                      </>,
+                    ),
+                )}
+              </ul>
+            </section>
+          )}
+
+          {plan.items.length === 0 && <p className="sync-empty">The run is already up to date with this save.</p>}
+        </>
       )}
-
-      {updates.length > 0 && (
-        <section className="sync-section">
-          <h3 className="section-title">Changes to your Pokémon · {updates.length}</h3>
-          <ul className="sync-list">
-            {updates.map(
-              (item) =>
-                item.kind === "update" &&
-                row(
-                  item,
-                  <>
-                    <Sprite species={speciesAfter(item)} size={40} />
-                    <span className="sync-item-text">
-                      <strong>{item.encounter.nickname || item.encounter.species}</strong>
-                      <small>{item.changes.map(changeLabel).join(" · ")}</small>
-                    </span>
-                  </>,
-                ),
-            )}
-          </ul>
-        </section>
-      )}
-
-      {plan.items.length === 0 && <p className="sync-empty">The run is already up to date with this save.</p>}
 
       <footer className="sync-footer">
         <span className="sync-footer-note">
-          {plan.unchanged > 0 && `${plan.unchanged} Pokémon already up to date. `}
-          You can undo this from the run's page.
+          {!blocked && plan.unchanged > 0 && `${plan.unchanged} Pokémon already up to date. `}
+          {!blocked && "You can undo this from the run's page."}
         </span>
         <button className="button-secondary" onClick={onClose}>
           Cancel
         </button>
-        <button className="button-primary" onClick={apply}>
-          {ticked.size ? `Apply ${ticked.size} change${ticked.size === 1 ? "" : "s"}` : "Mark as synced"}
-        </button>
+        {blocked ? (
+          <button className="button-secondary" onClick={() => setSyncAnyway(true)}>
+            Sync it anyway
+          </button>
+        ) : (
+          <button className="button-primary" onClick={apply}>
+            {ticked.size ? `Apply ${ticked.size} change${ticked.size === 1 ? "" : "s"}` : "Mark as synced"}
+          </button>
+        )}
       </footer>
     </Modal>
   );

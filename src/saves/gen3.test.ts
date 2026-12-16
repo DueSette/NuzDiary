@@ -274,3 +274,29 @@ test("extra bytes from an emulator's clock are ignored; damaged files are refuse
   save[GEN3.slotSize + 100] ^= 0xff;
   assert.throws(() => parseSave(save), SaveError);
 });
+
+test("tells an Inclement Emerald save from an original Emerald one by its Pokémon", () => {
+  // Inclement numbers Hoenn's Pokémon from 252 and has newer moves (Moonblast is 585)
+  const inclement = buildSave({
+    key: 0,
+    party: [
+      { dex: 252, raw: 252, pid: 2, nickname: "TREECKO", level: 12 },
+      { dex: 280, raw: 280, pid: 3, nickname: "RALTS", level: 11, moves: [585] },
+    ],
+  });
+  assert.equal(parseSave(inclement, { game: "emerald" }).detectedHack, "inclement-emerald");
+  assert.equal(parseSave(inclement, { game: "emerald", hack: "inclement-emerald" }).detectedHack, "inclement-emerald");
+  // The original numbering: read as Inclement's, the levels don't fit the experience
+  const original = buildSave({
+    party: [
+      { dex: 263, pid: 2, nickname: "ZIGZAGOON", level: 30 },
+      { dex: 265, pid: 3, nickname: "WURMPLE", level: 30 },
+      { dex: 258, pid: 4, nickname: "MUDKIP", level: 30 },
+    ],
+    boxes: { 1: [{ dex: 290, pid: 5, nickname: "NINCADA", level: 30, met: { location: 16, level: 30 } }] },
+  });
+  assert.equal(parseSave(original, { game: "emerald", hack: "inclement-emerald" }).detectedHack, null);
+  // Kanto and Johto Pokémon with old moves read the same either way
+  const either = buildSave({ party: [{ dex: 25, pid: 2, nickname: "PIKACHU", level: 9 }] });
+  assert.equal(parseSave(either, { game: "emerald" }).detectedHack, undefined);
+});

@@ -3795,6 +3795,63 @@ body.modal-open {
   font-size: 0.88rem;
 }
 
+/* A sync's new Pokémon bursting out of the sync bar (TransferBurst.tsx) */
+.run-sync.transfer-source {
+  animation: transfer-source 0.9s ease-out;
+}
+
+@keyframes transfer-source {
+  0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 70%, transparent); border-color: var(--accent); }
+  100% { box-shadow: 0 0 0 14px transparent; }
+}
+
+.transfer-burst {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.transfer-flyer,
+.transfer-ring {
+  position: fixed;
+  transform: translate(-50%, -50%);
+  will-change: transform, opacity;
+}
+
+.transfer-flyer {
+  display: inline-flex;
+  opacity: 0;
+  filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.35));
+}
+
+.transfer-ring {
+  width: 40px;
+  height: 40px;
+  border: 3px solid var(--accent);
+  border-radius: 50%;
+  opacity: 0;
+}
+
+.transfer-landed {
+  display: inline-flex;
+  animation: transfer-landed 0.9s cubic-bezier(0.3, 1.5, 0.5, 1);
+}
+
+@keyframes transfer-landed {
+  0% { transform: scale(1.6); filter: brightness(2.5); }
+  45% { transform: scale(0.9); filter: brightness(1.3); }
+  100% { transform: none; filter: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .run-sync.transfer-source,
+  .transfer-landed {
+    animation: none;
+  }
+}
+
 .run-sync-button {
   display: inline-flex;
   align-items: center;

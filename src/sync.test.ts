@@ -121,6 +121,14 @@ test("warns about another game or another trainer", () => {
   assert.match(gameMismatch(s, "platinum", 4)!, /Generation 3/);
   assert.equal(gameMismatch({ ...s, generation: 1, version: undefined }, "yellow", 1), null);
   assert.equal(gameMismatch({ ...s, version: "black2-white2", generation: 5 }, "white2", 5), null);
+  // Saves that give away their ROM hack by how they number Pokémon
+  const inclement = { id: "inclement-emerald", name: "Inclement Emerald" };
+  assert.match(gameMismatch({ ...s, detectedHack: "inclement-emerald" }, "emerald", 3)!, /Inclement Emerald save/);
+  assert.equal(gameMismatch({ ...s, detectedHack: "inclement-emerald" }, "emerald", 3, inclement), null);
+  assert.match(gameMismatch({ ...s, detectedHack: null }, "emerald", 3, inclement)!, /original Emerald/);
+  // Hacks that keep the original numbering can't be told from Emerald
+  assert.equal(gameMismatch({ ...s, detectedHack: null }, "emerald", 3, { id: "emerald-seaglass", name: "Seaglass" }), null);
+  assert.equal(gameMismatch({ ...s, detectedHack: undefined }, "emerald", 3, inclement), null);
   assert.equal(trainerMismatch(s, linkSave({ save: s, fileName: "a.sav" })), null);
   assert.match(trainerMismatch({ ...s, trainer: { name: "Brendan", id: 5 } }, linkSave({ save: s, fileName: "a.sav" }))!, /different playthrough/);
 });

@@ -58,7 +58,17 @@ export function NewRunForm({ onCreate, onCancel }: NewRunFormProps) {
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [gameId, hack?.id]);
-  const saveWarning = picked && gameMismatch(picked.save, gameId, game?.generation);
+  const saveWarning = picked && gameMismatch(picked.save, gameId, game?.generation, hack);
+  // A save that gives away its game (an Inclement Emerald save picked for Emerald): offer to switch to it
+  const detected = picked?.save.detectedHack;
+  const detectedHack = detected ? findHack(detected) : undefined;
+  const saveFix = !saveWarning
+    ? undefined
+    : detectedHack && detectedHack.id !== hack?.id
+      ? { label: `Switch to ${detectedHack.name}`, onClick: () => { setSource("hack"); pickHack(detectedHack.id); } }
+      : detected === null && hack
+        ? { label: `Switch to Pokémon ${findGame(hack.baseGameId)?.name ?? hack.baseGameId}`, onClick: () => { showOfficial(); pickGame(hack.baseGameId); } }
+        : undefined;
   const suggestedName = `${runGameLabel({ gameId, hackId: hack?.id })} Nuzlocke`;
 
   // Why the run can't start yet, shown next to the disabled Start button
@@ -265,7 +275,7 @@ export function NewRunForm({ onCreate, onCancel }: NewRunFormProps) {
           Link your in-game save to fill in catches, evolutions and deaths from it. You can also add it later from the
           run's page.
         </p>
-        <SavePicker hint={{ game: gameId, hack: hack?.id }} picked={picked} onPick={setPicked} warning={saveWarning} />
+        <SavePicker hint={{ game: gameId, hack: hack?.id }} picked={picked} onPick={setPicked} warning={saveWarning} fix={saveFix} />
       </section>
 
       <section className="form-card">

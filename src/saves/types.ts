@@ -77,6 +77,12 @@ export interface SaveData {
   boxes: SavePokemon[][];
   /** Pokémon left out because their species couldn't be identified (e.g. a ROM hack's new ones) */
   unidentified?: number;
+  /**
+   * Gen 3: the ROM hack the save turned out to be from, judged by how it numbers its Pokémon (a
+   * hack id from src/data/hacks.ts), null when it numbers them like the original games, undefined
+   * when it can't tell. Only hacks with their own numbering can be told apart.
+   */
+  detectedHack?: string | null;
 }
 
 /**

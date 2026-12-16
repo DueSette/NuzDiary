@@ -53,7 +53,7 @@ export function EncounterTable({ encounters, onRemove, onAdd, generation, onEvol
             <div className={`encounter-row outcome-row-${encounter.outcome}`} style={style}>
               <span className="encounter-location">{encounter.location}</span>
               <span className="encounter-species">
-                <span className={encounter.outcome === "caught" && justHappened(caughtKey(encounter.id)) ? "just-caught" : undefined}>
+                <span className={encounter.outcome === "caught" && justHappened(caughtKey(encounter.id)) ? "just-caught" : undefined} data-transfer-target={encounter.id}>
                   <Sprite species={encounter.species} size={32} />
                 </span>
                 <SpeciesLink species={encounter.species} />

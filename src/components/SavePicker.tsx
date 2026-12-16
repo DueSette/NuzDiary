@@ -111,13 +111,15 @@ interface SavePickerProps {
   onPick: (picked: PickedSave | null) => void;
   /** Shown under a picked save, e.g. that it's from another game */
   warning?: string | null;
+  /** A button under the warning that fixes it, e.g. switching to the game the save is from */
+  fix?: { label: string; onClick: () => void };
 }
 
 /**
  * The New Run page's save field: a big target that opens the file picker (or takes a dropped
  * file), then shows what it read so the player knows the file works.
  */
-export function SavePicker({ hint, picked, onPick, warning }: SavePickerProps) {
+export function SavePicker({ hint, picked, onPick, warning, fix }: SavePickerProps) {
   const [error, setError] = useState<string | null>(null);
   const [dragging, setDragging] = useState(false);
   // The drop listener is set up once, so it reads the game from here
@@ -162,7 +164,14 @@ export function SavePicker({ hint, picked, onPick, warning }: SavePickerProps) {
             {picked.fileName}
           </small>
           {warning ? (
-            <span className="warning">{warning}</span>
+            <span className="warning">
+              {warning}
+              {fix && (
+                <button type="button" className="button-small save-fix" onClick={fix.onClick}>
+                  {fix.label}
+                </button>
+              )}
+            </span>
           ) : (
             <span className="save-picked-note">
               {count > 0

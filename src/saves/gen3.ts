@@ -160,18 +160,8 @@ type SpeciesTable = (id: number) => { dex: number; form?: string } | undefined;
 /** The original games' internal order (see gen3Species.ts) */
 const originalSpecies: SpeciesTable = (id) => (GEN3_SPECIES[id] ? { dex: GEN3_SPECIES[id] } : undefined);
 
-/**
- * null for an empty slot, an Egg or a corrupted Pokémon; "unidentified" for a real Pokémon whose
- * species number we don't know (a ROM hack's), so the player can be told it's missing.
- */
-function readGen3Pokemon(
-  bytes: Uint8Array,
-  at: number,
-  inParty: boolean,
-  place: SavePlace,
-  speciesOf: SpeciesTable,
-  inclement: boolean,
-): SavePokemon | null | "unidentified" {
+/** A Pokémon's 48 bytes of blocks, decrypted, and where each block starts; null for an empty slot, a Bad Egg or a corrupted one */
+function decryptGen3(bytes: Uint8Array, at: number) {
   const pid = u32(bytes, at);
   const otId = u32(bytes, at + 0x04);
   const flags = bytes[at + 0x13];
@@ -195,10 +185,24 @@ function readGen3Pokemon(
 
   const order = BLOCK_ORDERS[pid % 24];
   const block = (letter: string) => order.indexOf(letter) * 12;
-  const growth = block("G");
-  const attacks = block("A");
-  const effort = block("E");
-  const misc = block("M");
+  return { pid, otId, data, growth: block("G"), attacks: block("A"), effort: block("E"), misc: block("M") };
+}
+
+/**
+ * null for an empty slot, an Egg or a corrupted Pokémon; "unidentified" for a real Pokémon whose
+ * species number we don't know (a ROM hack's), so the player can be told it's missing.
+ */
+function readGen3Pokemon(
+  bytes: Uint8Array,
+  at: number,
+  inParty: boolean,
+  place: SavePlace,
+  speciesOf: SpeciesTable,
+  inclement: boolean,
+): SavePokemon | null | "unidentified" {
+  const decrypted = decryptGen3(bytes, at);
+  if (!decrypted) return null;
+  const { pid, otId, data, growth, attacks, effort, misc } = decrypted;
 
   const ivWord = u32(data, misc + 0x04);
   if (ivWord & (1 << 30)) return null; // an Egg: not an encounter until it hatches
@@ -246,6 +250,55 @@ function readGen3Pokemon(
   };
 }
 
+/** The last move of the original games (Psycho Boost) */
+const LAST_ORIGINAL_MOVE = 354;
+/** The pokeemerald expansion adds moves up to Gen 8's, well under this */
+const LAST_EXPANSION_MOVE = 900;
+
+type Numbering = "original" | "expansion";
+
+/**
+ * How the save numbers its Pokémon, judged from the Pokémon themselves, so a save from another game
+ * (an Inclement Emerald save picked for an Emerald run, or the other way round) is flagged before
+ * it's synced. Each reading collects points for what it can't explain: a species number it doesn't
+ * know, a move past its last one, a level that doesn't fit the experience (wrong species, wrong
+ * growth curve). undefined when both read the Pokémon alike: Kanto and Johto species with old moves
+ * have the same numbers in both.
+ */
+function gen3Numbering(player: Uint8Array, pc: Uint8Array, layout: (typeof GEN3_VERSIONS)[Gen3Version]): Numbering | undefined {
+  const odd: Record<Numbering, number> = { original: 0, expansion: 0 };
+  const tables: Record<Numbering, SpeciesTable> = { original: originalSpecies, expansion: expansionSpecies };
+  const lastMove: Record<Numbering, number> = { original: LAST_ORIGINAL_MOVE, expansion: LAST_EXPANSION_MOVE };
+  const check = (bytes: Uint8Array, at: number, inParty: boolean) => {
+    const d = decryptGen3(bytes, at);
+    if (!d || u32(d.data, d.misc + 0x04) & (1 << 30)) return; // empty, damaged or an Egg
+    const raw = u16(d.data, d.growth);
+    if (!raw) return;
+    const moves = [0, 2, 4, 6].map((m) => u16(d.data, d.attacks + m));
+    const experience = u32(d.data, d.growth + 0x04);
+    const metLevel = u16(d.data, d.misc + 0x02) & 0x7f;
+    for (const numbering of ["original", "expansion"] as const) {
+      const species = tables[numbering](raw);
+      if (!species) {
+        odd[numbering] += 3;
+        continue;
+      }
+      if (moves.some((m) => m > lastMove[numbering])) odd[numbering] += 3;
+      const level = levelFromExperience(species.dex, experience);
+      if ((inParty && bytes[at + 0x54] !== level) || level < metLevel) odd[numbering] += 1;
+    }
+  };
+  const partyCount = Math.min(player[layout.partyCount], 6);
+  for (let i = 0; i < partyCount; i++) check(player, layout.party + i * GEN3.partyMonSize, true);
+  for (let i = 0; i < GEN3.boxCount * GEN3.boxCapacity; i++) check(pc, GEN3.boxes + i * GEN3.boxMonSize, false);
+
+  const worse: Numbering = odd.original > odd.expansion ? "original" : "expansion";
+  const better: Numbering = worse === "original" ? "expansion" : "original";
+  // Only a clear difference counts: a stray odd level shouldn't flag a save
+  if (odd[worse] < 2 || odd[worse] <= 2 * odd[better]) return undefined;
+  return better;
+}
+
 /** Which game a save is from: see GEN3.gameCode. `expected` is the run's game, for saves that can't tell. */
 export function gen3Version(bytes: Uint8Array, trainer: number, expected?: string): Gen3Version {
   const gameCode = u32(bytes, trainer + GEN3.gameCode);
@@ -271,6 +324,9 @@ export function parseGen3(bytes: Uint8Array, hint?: SaveHint): SaveData {
   // Hacks built on the pokeemerald expansion number species in National Pokédex order
   const speciesOf = hint?.hack && EXPANSION_HACKS.has(hint.hack) ? expansionSpecies : originalSpecies;
   const inclement = hint?.hack === "inclement-emerald";
+  const numbering = gen3Numbering(player, pc, layout);
+  // Only Emerald has a hack with its own numbering that NuzDiary knows (Inclement Emerald's)
+  const detectedHack = numbering === "original" ? null : numbering === "expansion" && version === "emerald" ? "inclement-emerald" : undefined;
   let unidentified = 0;
   const keep = (mon: SavePokemon | null | "unidentified", list: SavePokemon[]) => {
     if (mon === "unidentified") unidentified++;
@@ -319,5 +375,6 @@ export function parseGen3(bytes: Uint8Array, hint?: SaveHint): SaveData {
     party,
     boxes,
     unidentified,
+    detectedHack,
   };
 }
