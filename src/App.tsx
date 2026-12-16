@@ -51,14 +51,15 @@ function App() {
 
   function handleCreate(run: Run) {
     // State is never changed in place: build a new array with the new run first.
-    setRuns((previous) => [run, ...previous]);
+    setRuns((previous) => [{ ...run, updatedAt: new Date().toISOString() }, ...previous]);
     setIsCreating(false);
     setSelectedRunId(run.id); // open the new run straight away
   }
 
   function handleRunChange(updated: Run) {
     // Replace the run with the same id, keep every other run as it is.
-    const played = { ...updated, lastPlayedAt: new Date().toISOString() };
+    const now = new Date().toISOString();
+    const played = { ...updated, lastPlayedAt: now, updatedAt: now };
     setRuns((previous) => previous.map((run) => (run.id === updated.id ? played : run)));
   }
 

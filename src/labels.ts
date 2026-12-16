@@ -33,6 +33,17 @@ export function formatDate(isoDate: string): string {
   });
 }
 
+/** "today", "yesterday", or a date like "3 Dec 2026", for an ISO date or date-time */
+export function formatUpdated(iso: string): string {
+  const day = new Date(iso.length === 10 ? `${iso}T00:00:00` : iso);
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const days = Math.round((today.getTime() - new Date(day).setHours(0, 0, 0, 0)) / 86_400_000);
+  if (days <= 0) return "today";
+  if (days === 1) return "yesterday";
+  return day.toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
+}
+
 /** The game a run is played on, including its variant, e.g. "Emerald Kaizo" or "Renegade Platinum". */
 export function runGameLabel(run: Pick<Run, "gameId" | "variant" | "hackId">): string {
   const name = findHack(run.hackId)?.name ?? findGame(run.gameId)?.name ?? "Unknown game";

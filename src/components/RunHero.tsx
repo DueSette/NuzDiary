@@ -3,7 +3,8 @@ import { useMascotArt } from "../artwork";
 import { findGame } from "../data/games";
 import { findHack } from "../data/hacks";
 import { aceLabel, loadMilestones, milestoneName, milestonesFor, milestoneSprites, starterType, teamFor, type Milestone } from "../data/milestones";
-import { difficultySuffix, runGameLabel } from "../labels";
+import { difficultySuffix, formatUpdated, runGameLabel } from "../labels";
+import { lastUpdated } from "../runOrder";
 import { alivePokemon, caughtPokemon, companionOf, deadPokemon } from "../party";
 import type { Run } from "../types";
 import { GameBadge } from "./GameBadge";
@@ -68,7 +69,7 @@ export function RunHero({ run, onOpen }: RunHeroProps) {
             <StatusBadge status={run.status} size="large" />
             <strong className="run-hero-name">{run.name}</strong>
             <span className="run-hero-meta">
-              Pokémon {runGameLabel(run)}{difficultySuffix(run)} · {hack?.region ?? game?.region} · day {daysSince(run.startedOn) + 1}
+              Pokémon {runGameLabel(run)}{difficultySuffix(run)} · {hack?.region ?? game?.region} · day {daysSince(run.startedOn) + 1} · updated {formatUpdated(lastUpdated(run))}
             </span>
           </span>
         </span>

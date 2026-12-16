@@ -21,6 +21,8 @@ export interface Run {
   startedOn: string;
   /** When the run was last opened or changed, as an ISO date-time; missing on older runs */
   lastPlayedAt?: string;
+  /** When anything in the run last changed (opening it doesn't count), as an ISO date-time; missing on older runs */
+  updatedAt?: string;
   status: RunStatus;
   /** Label like "Kaizo" from older runs. No longer asked for, but still shown and grouped by. */
   variant?: string;

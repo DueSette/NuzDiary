@@ -1,9 +1,9 @@
 import { SpriteMosaic } from "./SpriteMosaic";
-import { byLastPlayed } from "../runOrder";
+import { groupRuns, lastUpdated } from "../runOrder";
 import type { CSSProperties } from "react";
 import { findGame, GAMES } from "../data/games";
 import { findHack } from "../data/hacks";
-import { difficultySuffix, formatDate, runGameLabel } from "../labels";
+import { difficultySuffix, formatDate, formatUpdated, runGameLabel } from "../labels";
 import { alivePokemon, caughtPokemon, companionOf, deadPokemon } from "../party";
 import { pokemonStatus, type Run } from "../types";
 import { GameBadge } from "./GameBadge";
@@ -55,9 +55,8 @@ export function RunList({ runs, filter, onFilterChange, onSelect }: RunListProps
 
   // A filter for a game that no longer has runs shows everything instead of nothing.
   const activeFilter = filter !== null && groups.has(filter) ? filter : null;
-  const shown = runs
-    .filter((run) => activeFilter === null || gameKey(run) === activeFilter)
-    .sort(byLastPlayed);
+  // Live runs first, then won, then lost (abandoned too), each most recently changed first
+  const sections = groupRuns(runs.filter((run) => activeFilter === null || gameKey(run) === activeFilter));
 
   return (
     <>
@@ -77,13 +76,20 @@ export function RunList({ runs, filter, onFilterChange, onSelect }: RunListProps
         ))}
       </div>
 
-      <ul className="run-list">
-        {shown.map((run) => (
-          <li key={run.id}>
-            <RunCard run={run} onSelect={() => onSelect(run.id)} />
-          </li>
-        ))}
-      </ul>
+      {sections.map((section) => (
+        <section key={section.id} className={`run-section run-section-${section.id}`}>
+          <h4 className="run-section-title">
+            {section.label} · {section.runs.length}
+          </h4>
+          <ul className="run-list">
+            {section.runs.map((run) => (
+              <li key={run.id}>
+                <RunCard run={run} onSelect={() => onSelect(run.id)} />
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
     </>
   );
 }
@@ -107,7 +113,8 @@ function RunCard({ run, onSelect }: { run: Run; onSelect: () => void }) {
       <div className="run-info">
         <h3>{run.name}</h3>
         <p className="run-meta">
-          Pokémon {runGameLabel(run)}{difficultySuffix(run)} · started {formatDate(run.startedOn)}
+          Pokémon {runGameLabel(run)}{difficultySuffix(run)} · started {formatDate(run.startedOn)} · updated{" "}
+          {formatUpdated(lastUpdated(run))}
         </p>
         <p className="run-flavor">{runFlavor(run)}</p>
         <div className="run-card-stats">
@@ -159,7 +166,9 @@ export function runFlavor(run: Run): string {
   const alive = alivePokemon(run.encounters).length;
   const dead = deadPokemon(run.encounters).length;
   const badges = run.badges ?? 0;
-  const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : word.endsWith("ch") ? "es" : "s"}`;
+  // "Pokémon" is the same in the plural
+  const plural = (n: number, word: string) =>
+    `${n} ${word}${n === 1 || word === "Pokémon" ? "" : word.endsWith("ch") ? "es" : "s"}`;
   switch (run.status) {
     case "won":
       return dead > 0
