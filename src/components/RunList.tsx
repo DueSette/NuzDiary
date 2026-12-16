@@ -101,7 +101,7 @@ function RunCard({ run, onSelect }: { run: Run; onSelect: () => void }) {
   } as CSSProperties;
 
   return (
-    <button className={`run-card run-card-${run.status}`} style={style} onClick={onSelect}>
+    <button className={`run-card run-card-${run.status}${companion ? " run-card-with-companion" : ""}`} style={style} onClick={onSelect}>
       <SpriteMosaic gameId={run.gameId} hackId={run.hackId} seed={run.id} className="run-card-map" />
       {game && <GameBadge game={game} hack={hack} />}
       <div className="run-info">
