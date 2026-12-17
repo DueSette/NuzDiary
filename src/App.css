@@ -3875,7 +3875,7 @@ button.info-evolution-mon:hover {
 
 /* A sync's new Pokémon bursting out of the sync bar (TransferBurst.tsx) */
 .run-sync.transfer-source,
-.run-sync-float.transfer-source {
+.run-dock-sync.transfer-source {
   animation: transfer-source 0.9s ease-out;
 }
 
@@ -4145,45 +4145,81 @@ button.run-sync-button {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .run-sync-changed .run-sync-button,
-  .run-sync-float-changed {
+  .run-sync-changed .run-sync-button {
     animation: none;
   }
 }
 
-/* RunSyncBar.tsx: the sync button kept on the right edge while the sync bar is scrolled away */
-.run-sync-float {
+/* RunDock.tsx: the run's bottom bar, centred, with sync, team and hatching spots */
+.run-dock {
   position: fixed;
-  right: 14px;
-  top: 50%;
+  left: 50%;
+  bottom: 14px;
   z-index: 40; /* under popups (.modal-overlay is 50) */
-  transform: translateY(-50%);
-  width: 52px;
-  height: 52px;
-  display: grid;
-  place-items: center;
-  border: none;
-  border-radius: 50%;
-  background: var(--accent);
-  color: var(--accent-text);
-  font: inherit;
-  font-size: 1.6rem;
-  line-height: 1;
-  cursor: pointer;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3);
-  animation: run-sync-float-in 0.2s ease-out;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--surface, #1e1e24) 88%, transparent);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(127, 127, 127, 0.25);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+  animation: run-dock-in 0.25s ease-out;
 }
 
-.run-sync-float:hover {
+.run-dock-slot {
+  display: contents;
+}
+
+.run-dock-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 9px 16px;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.run-dock-button:hover {
+  background: rgba(127, 127, 127, 0.18);
+}
+
+.run-dock-sync {
+  background: var(--accent);
+  color: var(--accent-text);
+}
+
+.run-dock-sync:hover {
+  background: var(--accent);
   filter: brightness(1.08);
 }
 
-.run-sync-float-changed {
+.run-dock-sync-changed {
   animation: run-sync-pulse 1.8s ease-in-out infinite;
 }
 
-@keyframes run-sync-float-in {
-  from { opacity: 0; transform: translate(12px, -50%); }
+@keyframes run-dock-in {
+  from { opacity: 0; transform: translate(-50%, 12px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .run-dock,
+  .run-dock-sync-changed {
+    animation: none;
+  }
+}
+
+/* Room at the bottom of the run page, so the bar doesn't cover its end */
+.run-detail {
+  padding-bottom: 80px;
 }
 
 .run-sync-new {
@@ -4409,11 +4445,6 @@ button.save-drop {
 }
 
 /* ----- The Team page (TeamView.tsx) ----- */
-.stat-team {
-  grid-column: 1 / -1;
-  margin-top: 6px;
-}
-
 .team-view {
   display: flex;
   flex-direction: column;
@@ -4679,4 +4710,87 @@ button.save-drop {
   font-size: 0.7rem;
   text-transform: uppercase;
   letter-spacing: 0.04em;
+}
+
+/* Hatching spots popup: places with no encounters */
+.hatch-spots-intro {
+  color: var(--text-muted, inherit);
+  opacity: 0.85;
+  margin-bottom: 14px;
+}
+
+.hatch-spots-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 6px;
+}
+
+.hatch-spots-list {
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+}
+
+.hatch-spot {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: rgba(127, 127, 127, 0.12);
+}
+
+.hatch-spot-used {
+  background: rgba(127, 127, 127, 0.22);
+}
+
+.hatch-spot-name {
+  font-weight: 600;
+}
+
+.hatch-spot-mon {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.hatch-spot-remove {
+  margin-left: auto;
+  background: none;
+  border: none;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.hatch-spot-form {
+  display: flex;
+  gap: 6px;
+}
+
+.hatch-spot-form {
+  flex-wrap: wrap;
+}
+
+.hatch-spot-form input {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Species on its own line; nickname and Add under it */
+.hatch-spot-form input[list] {
+  flex-basis: 100%;
+}
+
+.hatch-spot-mon .hatch-spot-nickname {
+  flex: 1;
+  min-width: 0;
+  padding: 4px 8px;
+}
+
+/* Inputs with suggestions: hide the browser's dropdown arrow, which does nothing in some
+   browsers (WebKit); suggestions still appear as you type */
+input[list]::-webkit-calendar-picker-indicator,
+input[list]::-webkit-list-button {
+  display: none !important;
 }

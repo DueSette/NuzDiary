@@ -27,6 +27,8 @@ import { evolve, recordDeath, revive } from "../party";
 import { PokemonInfoProvider, type Catching } from "./PokemonInfo";
 import { RunRules } from "./RunRules";
 import { Roadmap } from "./Roadmap";
+import { RunDock } from "./RunDock";
+import { HatchSpotsButton } from "./HatchSpots";
 import { RunMilestones } from "./RunMilestones";
 import { RunStats } from "./RunStats";
 import { TeamView } from "./TeamView";
@@ -58,6 +60,8 @@ export function RunDetail({ run, onChange, onBack, onDelete }: RunDetailProps) {
   const [syncing, setSyncing] = useState<PickedSave | null>(() => pendingSync(run.id) ?? null);
   // Pokémon a sync just added, flying from the sync bar to where they now show
   const [transfer, setTransfer] = useState<Transfer[] | null>(null);
+  // The bottom bar's slot for the sync button (RunDock), once it's on the page
+  const [dock, setDock] = useState<HTMLElement | null>(null);
   const game = findGame(run.gameId);
   const [view, setView] = useState<View>("overview");
   // The area to start the New Encounter page on, when opened from the roadmap.
@@ -264,6 +268,7 @@ export function RunDetail({ run, onChange, onBack, onDelete }: RunDetailProps) {
         </header>
         <RunSyncBar
           run={run}
+          dock={dock}
           onChange={onChange}
           onReview={(picked) => {
             rememberSave(run.id, picked.save);
@@ -302,8 +307,31 @@ export function RunDetail({ run, onChange, onBack, onDelete }: RunDetailProps) {
           onEvolve={(id, species) => setEncounters(evolve(run.encounters, id, species))}
           onDie={(id, death) => setEncounters(recordDeath(run.encounters, id, death))}
           onRevive={(id) => setEncounters(revive(run.encounters, id))}
-          onOpenTeam={() => setView("team")}
         />
+        <RunDock ref={setDock}>
+          <button className="run-dock-button" onClick={() => setView("team")} title="Your party and box, and their type matchups">
+            <span aria-hidden>◓</span> Team
+          </button>
+          {encounterData && encounterData !== "loading" && (
+            <HatchSpotsButton
+              baseGameId={hack?.baseGameId ?? run.gameId}
+              hackId={hack?.id}
+              areas={encounterData.areas}
+              encounters={run.encounters}
+              speciesOptions={speciesUpTo(generation)}
+              onHatch={(spot, species, nickname) =>
+                setEncounters([
+                  ...run.encounters,
+                  { id: crypto.randomUUID(), location: spot, species, ...(nickname && { nickname }), outcome: "caught", status: "box" },
+                ])
+              }
+              onRename={(id, nickname) =>
+                setEncounters(run.encounters.map((e) => (e.id === id ? { ...e, nickname: nickname || undefined } : e)))
+              }
+              onRemoveHatch={(id) => setEncounters(run.encounters.filter((e) => e.id !== id))}
+            />
+          )}
+        </RunDock>
 
         {content}
         {popup}

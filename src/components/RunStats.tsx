@@ -13,12 +13,10 @@ interface RunStatsProps {
   onEvolve: (pokemonId: string, species: string) => void;
   onDie: (pokemonId: string, death: Death) => void;
   onRevive: (pokemonId: string) => void;
-  /** Opens the Team page: party, box and type matchups */
-  onOpenTeam: () => void;
 }
 
 /** The player's current progress: their companion, the next battle and catch/death counts. */
-export function RunStats({ run, next, generation, onChooseCompanion, onEvolve, onDie, onRevive, onOpenTeam }: RunStatsProps) {
+export function RunStats({ run, next, generation, onChooseCompanion, onEvolve, onDie, onRevive }: RunStatsProps) {
   const caught = caughtPokemon(run.encounters);
   const dead = deadPokemon(run.encounters).length;
 
@@ -40,7 +38,7 @@ export function RunStats({ run, next, generation, onChooseCompanion, onEvolve, o
         <div className="stat-block stat-next" title="The highest level on their team">
           <span className="stat-label">Next battle</span>
           <span className="stat-next-trainer">
-            <TrainerSprite sprites={next.sprites} name={next.name} size={46} />
+            <TrainerSprite sprites={next.sprites} name={next.name} size={78} />
             <strong>{next.name}</strong>
           </span>
           {/* "Ace Lv. 19", or just "Your Lv. +2" for a team that scales with the player */}
@@ -55,9 +53,6 @@ export function RunStats({ run, next, generation, onChooseCompanion, onEvolve, o
         <strong>{caught.length}</strong>
         <span className="stat-label">Dead</span>
         <strong>{dead}</strong>
-        <button className="button-small stat-team" onClick={onOpenTeam} title="Your party and box, and their type matchups">
-          Team &amp; matchups →
-        </button>
       </div>
     </div>
   );

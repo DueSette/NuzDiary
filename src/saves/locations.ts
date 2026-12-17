@@ -3,7 +3,7 @@
 // games' own, with capitals as the later games write them (Slowpoke Well, not SLOWPOKE Well).
 // Gen 1 saves don't record where a Pokémon was met; Gen 3's names are in gen3Locations.ts.
 
-import { gen3LocationName } from "./gen3Locations.ts";
+import { GEN3_MAP_SECTIONS, gen3LocationName } from "./gen3Locations.ts";
 import type { SaveData } from "./types.ts";
 
 /** Crystal: 1–95, numbered as the game's map sections */
@@ -205,5 +205,34 @@ export function locationName(save: Pick<SaveData, "generation" | "version">, id:
       return GEN7_ISLANDS[id] ?? threeDsName(GEN7, id) ?? THREEDS_SPECIAL[id] ?? (isEvent(id, 40000) ? "Event" : undefined);
     default:
       return undefined;
+  }
+}
+
+/**
+ * Every named place a generation's saves can record, as [number, name], for listing the places a
+ * game has (see data/hatchSpots.ts). Gen 6 and 7 give only whole places, not their parts.
+ */
+export function generationPlaces(generation: number): [number, string][] {
+  const fromList = (list: (string | null)[]) =>
+    list.flatMap((name, id): [number, string][] => (name ? [[id, name]] : []));
+  const fromRecord = (places: Record<number, string>) =>
+    Object.entries(places)
+      .map(([id, name]): [number, string] => [Number(id), name])
+      .filter(([id]) => id % 2 === 0);
+  switch (generation) {
+    case 2:
+      return fromList(GEN2);
+    case 3:
+      return fromList(GEN3_MAP_SECTIONS);
+    case 4:
+      return fromList(GEN4);
+    case 5:
+      return fromList(GEN5);
+    case 6:
+      return fromRecord(GEN6);
+    case 7:
+      return fromRecord(GEN7);
+    default:
+      return [];
   }
 }

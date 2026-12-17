@@ -54,6 +54,16 @@ const STAGE = { width: 140, height: 104 };
 /** How much of the stage sinks behind a popup's top edge when peeking over it */
 const PEEK_HIDDEN = 46;
 
+/**
+ * Where it waits once its slot has scrolled away: beside the run's bottom bar (RunDock), or
+ * the bottom-right corner when there's no bar or no room next to it.
+ */
+function cornerSpot(width: number, height: number) {
+  const dock = document.querySelector(".run-dock")?.getBoundingClientRect();
+  if (dock && dock.right + 8 + STAGE.width <= width) return { x: dock.right + 8, y: dock.bottom - STAGE.height + 6 };
+  return { x: width - STAGE.width - 12, y: height - STAGE.height - 8 };
+}
+
 const prefersReducedMotion = () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
 const typeColors = (species: string) => typesOf(species).map((t) => TYPE_COLORS[t] ?? "#fff");
 
@@ -125,7 +135,7 @@ export function Companion(props: CompanionProps) {
           place === "slot"
             ? { x: slot.left, y: slot.top }
             : place === "corner" || !sheet
-              ? { x: width - STAGE.width - 12, y: height - STAGE.height - 8 }
+              ? cornerSpot(width, height)
               : // Perched on the popup's top-right corner, its lower part behind the edge
                 { x: sheet.right - STAGE.width - 20, y: sheet.top - STAGE.height + PEEK_HIDDEN };
         if (Number.isNaN(pos.x) || settled || prefersReducedMotion()) Object.assign(pos, target);

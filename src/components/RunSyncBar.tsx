@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { canWatchSaves, readSaveAt, saveModifiedAt, type PickedSave } from "../saveFiles";
 import { inclementCalcLink, openExternal, opensInInclementCalc, rememberSave, type CalcLink } from "../inclementCalc";
@@ -14,15 +14,17 @@ interface RunSyncBarProps {
   onChange: (run: Run) => void;
   /** A save has been read and should be reviewed */
   onReview: (picked: PickedSave) => void;
+  /** The run's bottom bar (RunDock), where a copy of the sync button stays in reach */
+  dock?: HTMLElement | null;
 }
 
 /**
  * The slim strip under the run's header: sync from the save, when it was last synced, and undo.
  * In the desktop app it re-reads the linked save in one click and watches it, lighting up when
- * the player saves in-game. Once the strip is scrolled out of view, a round copy of its sync
- * button stays on the window's right edge, so syncing while playing doesn't mean scrolling up.
+ * the player saves in-game. A copy of its sync button sits in the run's bottom bar, so syncing
+ * while playing doesn't mean scrolling up.
  */
-export function RunSyncBar({ run, onChange, onReview }: RunSyncBarProps) {
+export function RunSyncBar({ run, onChange, onReview, dock }: RunSyncBarProps) {
   const [error, setError] = useState<string | null>(null);
   const [confirmingUndo, setConfirmingUndo] = useState(false);
   // The last calc link made, with whether the browser opened it (it may block tabs opened after a file pick)
@@ -33,17 +35,6 @@ export function RunSyncBar({ run, onChange, onReview }: RunSyncBarProps) {
   const path = canWatchSaves ? linked?.path : undefined;
   const lastSync = run.syncHistory?.[run.syncHistory.length - 1];
   const hint = { game: run.gameId, hack: run.hackId };
-  // Whether the strip is off screen, for the floating button
-  const barRef = useRef<HTMLDivElement>(null);
-  const [barHidden, setBarHidden] = useState(false);
-  useEffect(() => {
-    const bar = barRef.current;
-    if (!bar || typeof IntersectionObserver === "undefined") return;
-    const observer = new IntersectionObserver(([entry]) => setBarHidden(!entry.isIntersecting));
-    observer.observe(bar);
-    return () => observer.disconnect();
-  }, []);
-
   useEffect(() => {
     setModifiedAt(undefined);
     if (!path) return;
@@ -111,37 +102,36 @@ export function RunSyncBar({ run, onChange, onReview }: RunSyncBarProps) {
       </>
     );
 
-  const floatLabel = changed ? "Review changes" : linked ? "Sync now" : "Sync from save";
-  const floating =
-    barHidden &&
+  const dockLabel = changed ? "Review changes" : linked ? "Sync" : "Sync from save";
+  const docked =
+    dock &&
     createPortal(
       path && !missing ? (
         <button
-          className={`run-sync-float ${changed ? "run-sync-float-changed" : ""}`}
+          className={`run-dock-button run-dock-sync ${changed ? "run-dock-sync-changed" : ""}`}
           onClick={syncLinked}
-          title={`${floatLabel}: read ${linked!.fileName} again`}
-          aria-label={floatLabel}
+          title={`Read ${linked!.fileName} again`}
         >
-          <span aria-hidden>⟳</span>
+          <span aria-hidden>⟳</span> {dockLabel}
         </button>
       ) : (
         <SaveChooser
-          className="run-sync-float"
+          className="run-dock-button run-dock-sync"
           hint={hint}
           onPicked={review}
           onError={setError}
-          title={linked ? `${floatLabel}: pick ${linked.fileName} again` : "Sync from your in-game save"}
+          title={linked ? `Pick ${linked.fileName} again to sync` : "Sync from your in-game save"}
         >
-          <span aria-hidden>⟳</span>
+          <span aria-hidden>⟳</span> {dockLabel}
         </SaveChooser>
       ),
-      document.body,
+      dock,
     );
 
   return (
     <>
-      {floating}
-      <div ref={barRef} className={`run-sync ${changed ? "run-sync-changed" : ""}`}>
+      {docked}
+      <div className={`run-sync ${changed ? "run-sync-changed" : ""}`}>
         {path && !missing ? (
           <button className="run-sync-button" onClick={syncLinked} title={`Read ${linked!.fileName} again`}>
             {label}

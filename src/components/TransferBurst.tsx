@@ -39,8 +39,8 @@ export function TransferBurst({ mons, onDone }: TransferBurstProps) {
   const ring = useRef<HTMLSpanElement | null>(null);
   const shown = mons.slice(0, MAX_FLYERS);
   const stagger = Math.min(STAGGER_MS, MAX_LAUNCH_SPREAD_MS / shown.length);
-  // The floating sync button when the sync bar is scrolled away (RunSyncBar.tsx)
-  const source = document.querySelector<HTMLElement>(".run-sync-float") ?? document.querySelector<HTMLElement>(".run-sync-button");
+  // The sync button in the run's bottom bar (RunDock.tsx), else the one in the sync strip
+  const source = document.querySelector<HTMLElement>(".run-dock-sync") ?? document.querySelector<HTMLElement>(".run-sync-button");
   const origin = source?.getBoundingClientRect();
 
   useEffect(() => {
