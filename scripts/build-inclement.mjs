@@ -103,17 +103,30 @@ for (const list of byArea.values()) {
   }
 }
 
+// Every species the tables have anywhere, to flag nuzlocke.app entries worth checking
+const wildAnywhere = new Set([...byArea.values()].flat().map((e) => e.species));
+const suspectLog = [];
+// nuzlocke.app entries checked and found wrong, by area. Route 105: Route 106's Rock Smash
+// Pokémon, which the source never has on Route 105.
+const NOT_THERE = { "route-105": ["Binacle", "Wimpod", "Dwebble"] };
+
 let replaced = 0;
 for (const area of data.areas) {
   const list = byArea.get(area.id);
   if (!list?.length) continue;
   // Pokémon nuzlocke.app lists that the tables don't have (gifts, static encounters, raids)
-  // stay as they were
+  // stay as they were, except the ones known to be wrong. Those the tables have somewhere else
+  // may be wrong too (or a gift or static encounter there): they're listed to check by hand.
   const inTables = new Set(list.map((e) => e.species));
-  area.encounters = [...list, ...area.encounters.filter((e) => !inTables.has(e.species))];
+  const wrong = NOT_THERE[area.id] ?? [];
+  const kept = area.encounters.filter((e) => !inTables.has(e.species) && !wrong.includes(e.species));
+  const suspect = kept.filter((e) => wildAnywhere.has(e.species));
+  if (suspect.length) suspectLog.push(`${area.name}: ${suspect.map((e) => e.species).join(", ")}`);
+  area.encounters = [...list, ...kept];
   replaced++;
 }
 data.source = "BuffelSaft's pokeemerald (src/data/wild_encounters.json) and nuzlocke.app";
 writeFileSync(OUT, JSON.stringify(data) + "\n");
 console.log(`inclement-emerald.json: wild Pokémon from the source for ${replaced}/${data.areas.length} areas` + (unmatched.size ? `; maps with no area: ${[...unmatched].join(", ")}` : ""));
+if (suspectLog.length) console.log(`  kept from nuzlocke.app, though the tables only have them elsewhere: ${suspectLog.join("; ")}`);
 if (unknownSpecies.size) console.log(`  unknown species: ${[...unknownSpecies].join(", ")}`);
