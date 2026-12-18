@@ -33,9 +33,17 @@ export function TeamView({ encounters, generation, datasetId, onChange }: TeamVi
   const [hovered, setHovered] = useState<DropTarget>(null);
   const slots = partySlots(encounters);
   const party = slots.filter((p): p is Encounter => p !== null);
-  const box = boxedPokemon(encounters);
-  const graveyard = deadPokemon(encounters);
   const partyHasRoom = slots.includes(null);
+  // The search bar: species or nickname. The party keeps its slots, fading what doesn't match;
+  // the box and graveyard only show what matches.
+  const [query, setQuery] = useState("");
+  const needle = query.trim().toLowerCase();
+  const matches = (e: Encounter) =>
+    !needle || e.species.toLowerCase().includes(needle) || !!e.nickname?.toLowerCase().includes(needle);
+  const allBox = boxedPokemon(encounters);
+  const allGraveyard = deadPokemon(encounters);
+  const box = allBox.filter(matches);
+  const graveyard = allGraveyard.filter(matches);
 
   // `onDragOver` must call preventDefault(), or the browser refuses the drop
   function dropZone(target: Exclude<DropTarget, null>, onDropPokemon: (id: string) => void) {
@@ -62,13 +70,21 @@ export function TeamView({ encounters, generation, datasetId, onChange }: TeamVi
   return (
     <TeamContext.Provider value={{ datasetId }}>
     <div className="team-view">
+      <input
+        type="search"
+        className="team-search"
+        value={query}
+        onChange={(event) => setQuery(event.target.value)}
+        placeholder="Search your Pokémon by species or nickname"
+        aria-label="Search your Pokémon"
+      />
       <section>
         <h3 className="section-title">Party · {party.length}/6</h3>
         <div className="party-slots">
           {slots.map((pokemon, index) => (
             <div
               key={index}
-              className={`party-slot ${hovered === index ? "drop-hover" : ""}`}
+              className={`party-slot ${hovered === index ? "drop-hover" : ""} ${pokemon && !matches(pokemon) ? "party-slot-unmatched" : ""}`}
               {...dropZone(index, (id) => onChange(moveToSlot(encounters, id, index)))}
             >
               {pokemon ? (
@@ -79,6 +95,7 @@ export function TeamView({ encounters, generation, datasetId, onChange }: TeamVi
                   onMoves={(moves) => setMoves(pokemon.id, moves)}
                   onToBox={() => onChange(moveToBox(encounters, pokemon.id))}
                   onDie={die(pokemon.id)}
+                  onRemove={() => onChange(encounters.filter((e) => e.id !== pokemon.id))}
                 />
               ) : (
                 <span className="party-slot-empty">Empty slot</span>
@@ -91,9 +108,11 @@ export function TeamView({ encounters, generation, datasetId, onChange }: TeamVi
       {party.length > 0 && dex && <TeamMatchups party={party} dex={dex} generation={generation} />}
 
       <section className={`box-area ${hovered === "box" ? "drop-hover" : ""}`} {...dropZone("box", (id) => onChange(moveToBox(encounters, id)))}>
-        <h3 className="section-title">Box · {box.length}</h3>
+        <h3 className="section-title">Box · {needle ? `${box.length}/${allBox.length}` : box.length}</h3>
         {box.length === 0 ? (
-          <p className="empty-state empty-state-small">The box is empty. Drag party members here to bench them.</p>
+          <p className="empty-state empty-state-small">
+            {needle && allBox.length ? `Nothing in the box matches “${query.trim()}”.` : "The box is empty. Drag party members here to bench them."}
+          </p>
         ) : (
           <div className="pokemon-grid">
             {box.map((pokemon) => (
@@ -105,6 +124,7 @@ export function TeamView({ encounters, generation, datasetId, onChange }: TeamVi
                 partyHasRoom={partyHasRoom}
                 onToParty={() => onChange(moveToParty(encounters, pokemon.id))}
                 onDie={die(pokemon.id)}
+                onRemove={() => onChange(encounters.filter((e) => e.id !== pokemon.id))}
               />
             ))}
           </div>
@@ -113,10 +133,10 @@ export function TeamView({ encounters, generation, datasetId, onChange }: TeamVi
 
       {graveyard.length > 0 && (
         <section>
-          <h3 className="section-title">Graveyard · {graveyard.length}</h3>
+          <h3 className="section-title">Graveyard · {needle ? `${graveyard.length}/${allGraveyard.length}` : graveyard.length}</h3>
           <div className="pokemon-grid">
             {graveyard.map((pokemon) => (
-              <PokemonCard key={pokemon.id} pokemon={pokemon} place="graveyard" dex={dex} onToBox={() => onChange(moveToBox(encounters, pokemon.id))} />
+              <PokemonCard key={pokemon.id} pokemon={pokemon} place="graveyard" dex={dex} onToBox={() => onChange(moveToBox(encounters, pokemon.id))} onRemove={() => onChange(encounters.filter((e) => e.id !== pokemon.id))} />
             ))}
           </div>
         </section>
@@ -137,10 +157,13 @@ interface PokemonCardProps {
   onToParty?: () => void;
   onToBox?: () => void;
   onDie?: (death: Death) => void;
+  /** Take it out of the run altogether (logged by mistake), which frees its area */
+  onRemove: () => void;
 }
 
-function PokemonCard({ pokemon, place, dex, partyHasRoom, onMoves, onToParty, onToBox, onDie }: PokemonCardProps) {
+function PokemonCard({ pokemon, place, dex, partyHasRoom, onMoves, onToParty, onToBox, onDie, onRemove }: PokemonCardProps) {
   const [recordingDeath, setRecordingDeath] = useState(false);
+  const [confirmingRemove, setConfirmingRemove] = useState(false);
   const isDead = pokemonStatus(pokemon) === "dead";
   const types = (dex && findSpecies(dex, pokemon.species)?.types) ?? [];
   const level = pokemon.currentLevel ?? pokemon.level;
@@ -217,7 +240,28 @@ function PokemonCard({ pokemon, place, dex, partyHasRoom, onMoves, onToParty, on
               Undo
             </button>
           )}
+          <button
+            className="button-link team-card-remove"
+            onClick={() => setConfirmingRemove(true)}
+            title="Logged by mistake? Remove it from the run and free up its area"
+          >
+            Remove
+          </button>
         </div>
+      )}
+
+      {confirmingRemove && (
+        <p className="team-card-confirm" role="alert">
+          Remove {pokemon.nickname ?? pokemon.species} from the run? {pokemon.location} will be free again.
+          <span>
+            <button className="button-small button-small-danger" onClick={onRemove}>
+              Remove
+            </button>
+            <button className="button-small" onClick={() => setConfirmingRemove(false)}>
+              Keep it
+            </button>
+          </span>
+        </p>
       )}
     </div>
   );

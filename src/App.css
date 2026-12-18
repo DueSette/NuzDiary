@@ -4800,3 +4800,33 @@ input[list]::-webkit-list-button {
   font-size: 0.8rem;
   color: var(--text-muted);
 }
+
+.team-card-remove {
+  margin-left: auto;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.team-card-confirm {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 6px 0 0;
+  font-size: 0.85rem;
+}
+
+.team-card-confirm span {
+  display: flex;
+  gap: 6px;
+}
+
+/* TeamView.tsx: search bar, and party members it doesn't match */
+.team-search {
+  width: 100%;
+  padding: 10px 14px;
+  font-size: 1rem;
+}
+
+.party-slot-unmatched .team-card {
+  opacity: 0.3;
+}
