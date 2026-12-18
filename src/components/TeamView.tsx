@@ -164,6 +164,11 @@ function PokemonCard({ pokemon, place, dex, partyHasRoom, onMoves, onToParty, on
             {pokemon.nickname && `${pokemon.species} · `}
             {level !== undefined && `Lv. ${level}`}
           </span>
+          {pokemon.location && (
+            <span className="team-card-met" title="Where it was caught (or hatched)">
+              <span aria-hidden>📍</span> {pokemon.location}
+            </span>
+          )}
           <span className="team-card-types">
             {types.map((type) => (
               <TypePill key={type} type={type} />

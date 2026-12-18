@@ -4794,3 +4794,9 @@ input[list]::-webkit-calendar-picker-indicator,
 input[list]::-webkit-list-button {
   display: none !important;
 }
+
+/* TeamView.tsx: where each Pokémon was caught */
+.team-card-met {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
