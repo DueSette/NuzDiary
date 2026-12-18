@@ -27,6 +27,9 @@ const OUTCOMES: EncounterOutcome[] = ["caught", "failed"];
 const CUSTOM = "__custom";
 
 /** Form for recording the first encounter in an area. */
+/** The tab for an area's main map, when its random encounters don't name a part */
+const MAIN_AREA = "Main area";
+
 export function EncounterForm({ data, speciesOptions, existing, ownedSpecies, onAdd, onCancel, initialAreaId }: EncounterFormProps) {
   const usedAreaIds = new Set(existing.map((e) => e.areaId).filter(Boolean));
   const usedNames = new Set(existing.map((e) => e.location.toLowerCase()));
@@ -77,10 +80,14 @@ export function EncounterForm({ data, speciesOptions, existing, ownedSpecies, on
 
   // An area's parts (floors, sections), in the data's order. Picking one only filters the
   // suggestions; it isn't stored, because the whole area counts as one encounter.
-  const subAreas = [...new Set((area?.encounters ?? []).map((e) => e.subArea).filter((x) => x !== undefined))];
+  // Random encounters with no part, in an area that has parts, are the main map's own table:
+  // they get a tab of their own rather than mixing into every part's rates.
+  const partOf = (e: AreaEncounter) => e.subArea ?? (e.rate !== undefined && hasParts ? MAIN_AREA : undefined);
+  const hasParts = (area?.encounters ?? []).some((e) => e.subArea !== undefined);
+  const subAreas = [...new Set((area?.encounters ?? []).map(partOf).filter((x) => x !== undefined))];
   const subArea = subAreaChoice !== null && subAreas.includes(subAreaChoice) ? subAreaChoice : subAreas[0];
-  // Encounters without a part (e.g. a gift) apply to the whole area, so they show on every tab.
-  const shown = (area?.encounters ?? []).filter((e) => e.subArea === undefined || e.subArea === subArea);
+  // Other encounters without a part (e.g. a gift) apply to the whole area, so they show on every tab.
+  const shown = (area?.encounters ?? []).filter((e) => partOf(e) === undefined || partOf(e) === subArea);
 
   // Group by method, keeping the data's order (grass first, gifts last).
   const byMethod = new Map<string, AreaEncounter[]>();

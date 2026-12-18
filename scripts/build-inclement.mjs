@@ -86,9 +86,20 @@ for (const group of groups) {
         const rate = RATES[field]?.[slot];
         const same = list.find((e) => e.species === name && e.method === how && e.subArea === subArea && e.note === note);
         if (same) same.rate = (same.rate ?? 0) + (rate ?? 0);
-        else list.push({ species: name, method: how, ...(rate !== undefined && { rate }), ...(note && { note }), ...(subArea && { subArea }) });
+        else list.push({ species: name, method: how, ...(rate !== undefined && { rate }), ...(note && { note }), ...(subArea && { subArea }), ...(!subArea && { mainMap: true }) });
       });
     }
+  }
+}
+
+// An area's main map has no part in its name ("MAP_SCORCHED_SLAB"). When the area has other
+// parts, its table gets a name too ("1F" next to floors), or the app would show it on every
+// part's tab, mixed in with that part's own table.
+for (const list of byArea.values()) {
+  const parts = list.map((e) => e.subArea).filter(Boolean);
+  for (const e of list) {
+    if (e.mainMap && parts.length) e.subArea = parts.some((p) => /^B?\d+F\b/.test(p)) ? "1F" : "Main";
+    delete e.mainMap;
   }
 }
 
