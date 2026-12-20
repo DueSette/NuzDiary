@@ -242,7 +242,11 @@ function gen2(repo, dexId) {
 
 // ---------- Gen 3 ----------
 
-function gen3(repo, dexId, itemScriptsFile) {
+/**
+ * @param parties For a hack that keeps the game's maps but changes the teams: trainer id →
+ *   its own team ({ mons, relative }), replacing the game's. Trainers it doesn't have are left out.
+ */
+function gen3(repo, dexId, itemScriptsFile, parties) {
   const dex = JSON.parse(readFileSync(`src/data/dex/${dexId}.json`, "utf8"));
   const trainersById = new Map(decompTrainers(dexId, speciesList, dex).map((t) => [t.id, t]));
   // "Route104_EventScript_ItemPokeBall::\n\tfinditem ITEM_POKE_BALL"
@@ -264,8 +268,10 @@ function gen3(repo, dexId, itemScriptsFile) {
       if (o.trainer_type && o.trainer_type !== "TRAINER_TYPE_NONE" && o.trainer_type !== "0") {
         const id = body(o.script).match(/trainerbattle\w*\s+(?:TRAINER_BATTLE_\w+,\s*)?(TRAINER_\w+)/)?.[1];
         const trainer = id && trainersById.get(id);
-        if (trainer?.mons.length) {
-          trainers.push({ name: trainerLabel(trainer.className, trainer.name), className: trainer.className, mons: trainer.mons.map((mon) => [mon.species, mon.level]) });
+        const own = parties && id ? parties.get(id) : undefined;
+        if (parties ? own?.mons.length && trainer : trainer?.mons.length) {
+          const mons = own ? own.mons : trainer.mons.map((mon) => [mon.species, mon.level]);
+          trainers.push({ name: trainerLabel(trainer.className, trainer.name), className: trainer.className, mons, ...(own?.relative ? { relative: true } : {}) });
         }
       } else if (/ITEM_BALL/.test(o.graphics_id ?? "") && itemScripts[o.script]) {
         items.push({ name: itemName(itemScripts[o.script]) });
@@ -757,6 +763,42 @@ function inclementTrainers() {
   }));
 }
 
+/**
+ * Inclement Emerald's regular trainers: the hack keeps Emerald's maps, so where each trainer
+ * stands comes from pokeemerald's map files, and their teams from the hack's own trainer data
+ * (trainers.json, made by the Inclement calc from the hack's source; levels are relative to
+ * the level cap). Places the hack added (Seaspray Cave...) aren't in Emerald's maps, so their
+ * trainers are missing.
+ */
+function inclementMapTrainers() {
+  const file = "data-source/hacks/inclement/source-data/trainers.json";
+  if (!existsSync(file)) return [];
+  const dex = JSON.parse(readFileSync("src/data/dex/inclement-emerald.json", "utf8"));
+  const byKey = new Map(Object.keys(dex.species).map((name) => [key(name), name]));
+  // "SPECIES_MR_MIME" → "Mr. Mime"; forms ("SPECIES_ZIGZAGOON_GALARIAN") → the species
+  const speciesOf = (constant) => {
+    const words = constant.replace(/^SPECIES_/, "").split("_");
+    for (let n = words.length; n > 0; n--) {
+      const name = byKey.get(key(words.slice(0, n).join("")));
+      if (name) return name;
+    }
+    return titleCase(constant.replace(/^SPECIES_/, ""));
+  };
+  const parties = new Map(
+    Object.entries(JSON.parse(readFileSync(file, "utf8"))).map(([id, t]) => [
+      id,
+      { mons: (t.party ?? []).map((mon) => [speciesOf(mon.species), mon.levelOffset ?? 0]), relative: true },
+    ]),
+  );
+  return gen3("pokeemerald", "emerald", "data/scripts/item_ball_scripts.inc", parties).map((map) => ({
+    ...map,
+    // The items are the docs' (inclementItems): only the trainers come from here
+    items: [],
+    // Places Inclement's roadmap names differently
+    place: INCLEMENT_PLACES.some(([re, , area]) => area && re.test(map.place)) ? inclementPlace(map.place) : map.place,
+  }));
+}
+
 /** "Charizardite_X" → "Charizardite X", "Up - Grade" → "Up-Grade" */
 const inclementItemName = (text) => text.replace(/_/g, " ").replace(/\s*-\s*/g, "-").replace(/\s+/g, " ").replace(/\s*\(x\d+\)$/i, "").trim();
 /** Got some other way than picking it up on the way: shops, trades, wild Pokémon */
@@ -828,7 +870,7 @@ function inclementItems() {
 }
 
 const HACKS = {
-  "inclement-emerald": () => [...inclementTrainers(), ...inclementItems()],
+  "inclement-emerald": () => [...inclementMapTrainers(), ...inclementTrainers(), ...inclementItems()],
   "renegade-platinum": () => [...drayanoTrainers("renegade-platinum-trainers.txt"), ...renegadeItems()],
   "sacred-gold": (areas) => [...drayanoTrainers("sgss-trainers.txt"), ...sacredGoldItems(areas)],
   "storm-silver": (areas) => [...drayanoTrainers("sgss-trainers.txt"), ...sacredGoldItems(areas)],
