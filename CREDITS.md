@@ -126,10 +126,11 @@ own documents, *Inclement Emerald Challenge Mode Trainers Docs* and *Item Locati
 hack's public Google Drive folder. The files aren't in the repository: `scripts/build-area-details.mjs`
 reads them from `data-source/hacks/inclement/` when they're there.
 
-Its regular trainers (which the documents don't cover) are placed by pokeemerald's map files, since
-the hack keeps Emerald's maps, with the teams from the hack's own trainer data (`trainer_parties.h`
-in the same source, read into `trainers.json` by our Inclement calc and kept in the git-ignored
-`data-source/hacks/inclement/source-data/`). Only those facts are used.
+Its regular trainers (which the documents don't cover) are placed by the hack's own map files
+(`data/maps/*/map.json` and `scripts.inc` in the same source, commit 93e9673, kept in the git-ignored
+`data-source/hacks/inclement/repo/`), with the teams from the hack's trainer data (`trainer_parties.h`,
+read into `trainers.json` by our Inclement calc and kept in `data-source/hacks/inclement/source-data/`).
+Only those facts are used; the files are read as text.
 
 Its wild Pokémon (which ones are in each area, how they're found and their chances) are read from
 the hack's source, `src/data/wild_encounters.json`, by `scripts/build-inclement.mjs`. The

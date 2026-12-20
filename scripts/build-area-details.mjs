@@ -243,16 +243,17 @@ function gen2(repo, dexId) {
 // ---------- Gen 3 ----------
 
 /**
- * @param parties For a hack that keeps the game's maps but changes the teams: trainer id →
- *   its own team ({ mons, relative }), replacing the game's. Trainers it doesn't have are left out.
+ * @param parties For a hack: its own trainers by id ({ className, name, mons, relative }),
+ *   in place of the game's.
  */
 function gen3(repo, dexId, itemScriptsFile, parties) {
   const dex = JSON.parse(readFileSync(`src/data/dex/${dexId}.json`, "utf8"));
-  const trainersById = new Map(decompTrainers(dexId, speciesList, dex).map((t) => [t.id, t]));
+  // A hack's own trainers (see parties) replace the game's
+  const trainersById = parties ?? new Map(decompTrainers(dexId, speciesList, dex).map((t) => [t.id, t]));
   // "Route104_EventScript_ItemPokeBall::\n\tfinditem ITEM_POKE_BALL"
-  const itemScripts = Object.fromEntries(
-    [...read(`${repo}/${itemScriptsFile}`).matchAll(/^(\w+)::?\s*\n\s*\w+\s+(ITEM_\w+)/gm)].map((m) => [m[1], m[2]]),
-  );
+  const itemScripts = existsSync(`${ROOT}${repo}/${itemScriptsFile}`)
+    ? Object.fromEntries([...read(`${repo}/${itemScriptsFile}`).matchAll(/^(\w+)::?\s*\n\s*\w+\s+(ITEM_\w+)/gm)].map((m) => [m[1], m[2]]))
+    : {};
   // Scripts kept outside the map folders (FireRed's route trainers)
   const shared = existsSync(`${ROOT}${repo}/data/scripts/trainers.inc`) ? read(`${repo}/data/scripts/trainers.inc`) : "";
   const maps = [];
@@ -268,10 +269,13 @@ function gen3(repo, dexId, itemScriptsFile, parties) {
       if (o.trainer_type && o.trainer_type !== "TRAINER_TYPE_NONE" && o.trainer_type !== "0") {
         const id = body(o.script).match(/trainerbattle\w*\s+(?:TRAINER_BATTLE_\w+,\s*)?(TRAINER_\w+)/)?.[1];
         const trainer = id && trainersById.get(id);
-        const own = parties && id ? parties.get(id) : undefined;
-        if (parties ? own?.mons.length && trainer : trainer?.mons.length) {
-          const mons = own ? own.mons : trainer.mons.map((mon) => [mon.species, mon.level]);
-          trainers.push({ name: trainerLabel(trainer.className, trainer.name), className: trainer.className, mons, ...(own?.relative ? { relative: true } : {}) });
+        if (trainer?.mons.length) {
+          trainers.push({
+            name: trainerLabel(trainer.className, trainer.name),
+            className: trainer.className,
+            mons: trainer.mons.map((mon) => (Array.isArray(mon) ? mon : [mon.species, mon.level])),
+            ...(trainer.relative ? { relative: true } : {}),
+          });
         }
       } else if (/ITEM_BALL/.test(o.graphics_id ?? "") && itemScripts[o.script]) {
         items.push({ name: itemName(itemScripts[o.script]) });
@@ -764,15 +768,15 @@ function inclementTrainers() {
 }
 
 /**
- * Inclement Emerald's regular trainers: the hack keeps Emerald's maps, so where each trainer
- * stands comes from pokeemerald's map files, and their teams from the hack's own trainer data
- * (trainers.json, made by the Inclement calc from the hack's source; levels are relative to
- * the level cap). Places the hack added (Seaspray Cave...) aren't in Emerald's maps, so their
- * trainers are missing.
+ * Inclement Emerald's regular trainers: who stands on each map comes from the hack's own map
+ * files (BuffelSaft/pokeemerald's data/maps, downloaded to data-source/hacks/inclement/repo/),
+ * and their teams from the hack's trainer data (trainers.json, made by the Inclement calc from
+ * trainer_parties.h; levels are relative to the level cap). Trainers come in each map's order.
  */
 function inclementMapTrainers() {
   const file = "data-source/hacks/inclement/source-data/trainers.json";
-  if (!existsSync(file)) return [];
+  const repo = "../hacks/inclement/repo";
+  if (!existsSync(file) || !existsSync(`${ROOT}${repo}/data/maps`)) return [];
   const dex = JSON.parse(readFileSync("src/data/dex/inclement-emerald.json", "utf8"));
   const byKey = new Map(Object.keys(dex.species).map((name) => [key(name), name]));
   // "SPECIES_MR_MIME" → "Mr. Mime"; forms ("SPECIES_ZIGZAGOON_GALARIAN") → the species
@@ -787,16 +791,26 @@ function inclementMapTrainers() {
   const parties = new Map(
     Object.entries(JSON.parse(readFileSync(file, "utf8"))).map(([id, t]) => [
       id,
-      { mons: (t.party ?? []).map((mon) => [speciesOf(mon.species), mon.levelOffset ?? 0]), relative: true },
+      {
+        // "Aqua Admin" → TRAINER_CLASS_AQUA_ADMIN, as the game's own data names classes
+        className: "TRAINER_CLASS_" + (t.class ?? "").replace(/é/g, "e").toUpperCase().replace(/[^A-Z0-9]+/g, "_").replace(/^_|_$/g, ""),
+        name: t.name ?? "",
+        mons: (t.party ?? []).map((mon) => [speciesOf(mon.species), mon.levelOffset ?? 0]),
+        relative: true,
+      },
     ]),
   );
-  return gen3("pokeemerald", "emerald", "data/scripts/item_ball_scripts.inc", parties).map((map) => ({
-    ...map,
-    // The items are the docs' (inclementItems): only the trainers come from here
-    items: [],
-    // Places Inclement's roadmap names differently
-    place: INCLEMENT_PLACES.some(([re, , area]) => area && re.test(map.place)) ? inclementPlace(map.place) : map.place,
-  }));
+  // Map sections Inclement's roadmap names differently
+  const RENAMED = { VERDANTURF_MEADOW: "Verdanturf Glade" };
+  return gen3(repo, "emerald", "data/scripts/item_ball_scripts.inc", parties).map((map) => {
+    const place = RENAMED[map.place] ?? map.place;
+    return {
+      ...map,
+      // The items are the docs' (inclementItems): only the trainers come from here
+      items: [],
+      place: INCLEMENT_PLACES.some(([re, , area]) => area && re.test(place)) ? inclementPlace(place) : place,
+    };
+  });
 }
 
 /** "Charizardite_X" → "Charizardite X", "Up - Grade" → "Up-Grade" */
