@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { capLevel, loadAreaDetails, trainerLevel, type AreaDetails, type AreaDetailsData, type AreaItem, type AreaTrainer } from "../data/areaDetails";
 import type { Area } from "../data/encounterData";
 import { dupeSpecies } from "../data/evolutions";
-import { aceLevel, milestoneName, scalesWithPlayer, teamFor, type Milestone, type TeamMember } from "../data/milestones";
+import { aceLevel, KIND_LABELS, milestoneName, scalesWithPlayer, teamFor, type Milestone, type TeamMember } from "../data/milestones";
 import type { Encounter } from "../types";
 import { ItemLabel } from "./ItemIcon";
 import { distinctLooks, MethodIcon } from "./MethodIcon";
@@ -93,8 +93,40 @@ export function Roadmap(props: RoadmapProps) {
   const encounterIn = (area: Area) =>
     encounters.find((e) => e.areaId === area.id || (!e.areaId && e.location.toLowerCase() === area.name.toLowerCase()));
 
+  // The search bar: shows only the areas and battles with something matching what's typed (a
+  // place, a Pokémon found there, a trainer or their Pokémon, an item, your own catch's name).
+  const [query, setQuery] = useState("");
+  const needle = query.trim().toLowerCase();
+  const has = (text: string | undefined) => !!text && text.toLowerCase().includes(needle);
+  /** What in an area matches: null for nothing; "trainers" or "items" to open that panel */
+  const areaMatch = (area: Area): AreaMatch => {
+    if (!needle) return "area";
+    const caught = encounterIn(area);
+    if (has(area.name) || area.encounters.some((e) => has(e.species)) || has(caught?.species) || has(caught?.nickname)) return "area";
+    const d = details?.[area.id];
+    if (d?.trainers.some((t) => has(t.name) || has(t.place) || t.mons.some(([species]) => has(species)))) return "trainers";
+    if (d?.items.some((i) => has(i.name))) return "items";
+    return null;
+  };
+  /** Whether a battle matches: by its trainer, place or kind ("team" when only by a Pokémon on the team, to open it) */
+  const battleMatch = (battle: Milestone): "battle" | "team" | null => {
+    if (!needle) return "battle";
+    if (has(milestoneName(battle, playingAs)) || has(battle.name) || has(battle.location) || has(KIND_LABELS[battle.kind])) return "battle";
+    return teamFor(battle, starter, playingAs).some((m) => has(m.species) || has(m.form)) ? "team" : null;
+  };
+  let shownLegs = 0;
+
   return (
     <section className="roadmap">
+      <div className="roadmap-search">
+        <input
+          type="search"
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+          placeholder="Search the roadmap: a place, Pokémon, trainer or item"
+          aria-label="Search the roadmap"
+        />
+      </div>
       <div className="section-header">
         <h3 className="section-title">
           Roadmap · {milestones.filter((m) => defeated.includes(m.id)).length}/{milestones.length} battles beaten
@@ -115,7 +147,14 @@ export function Roadmap(props: RoadmapProps) {
           // No fixed cap when the boss scales with the player's team.
           const scaling = bossTeam ? scalesWithPlayer(bossTeam) : false;
           const levelCap = bossTeam && bossTeam.length > 0 && !scaling ? aceLevel(bossTeam) : undefined;
-          const isOpen = open.has(index);
+          // While searching, legs show only what matches, and open on their own
+          const areaMatches = new Map(leg.areas.map((area) => [area.id, areaMatch(area)]));
+          const battleMatches = new Map(leg.battles.map((b) => [b.id, battleMatch(b)]));
+          const shownAreas = leg.areas.filter((area) => areaMatches.get(area.id));
+          const shownBattles = leg.battles.filter((b) => battleMatches.get(b.id));
+          if (needle && !shownAreas.length && !shownBattles.length) return null;
+          shownLegs++;
+          const isOpen = needle ? true : open.has(index);
           const title = leg.battles.length
             ? leg.battles.map((b) => milestoneName(b, playingAs)).join(" · ")
             : leg.areas.every((a) => a.postGame)
@@ -148,11 +187,12 @@ export function Roadmap(props: RoadmapProps) {
               </button>
               {isOpen && (
                 <div className="leg-body">
-                  {leg.areas.length > 0 && (
+                  {shownAreas.length > 0 && (
                     <ul className="roadmap-areas">
-                      {leg.areas.map((area) => (
+                      {shownAreas.map((area) => (
                         <AreaStop
-                          key={area.id}
+                          key={`${area.id}-${needle ? areaMatches.get(area.id) : ""}`}
+                          reveal={needle ? areaMatches.get(area.id) : null}
                           area={area}
                           encounter={encounterIn(area)}
                           owned={owned}
@@ -164,9 +204,9 @@ export function Roadmap(props: RoadmapProps) {
                       ))}
                     </ul>
                   )}
-                  {leg.battles.length > 0 && (
+                  {shownBattles.length > 0 && (
                     <ol className="milestone-list">
-                      {leg.battles.map((battle) => (
+                      {shownBattles.map((battle) => (
                         <MilestoneItem
                           key={battle.id}
                           milestone={battle}
@@ -174,7 +214,7 @@ export function Roadmap(props: RoadmapProps) {
                           playingAs={playingAs}
                           isDefeated={defeated.includes(battle.id)}
                           isNext={battle.id === nextBattle?.id}
-                          isOpen={openBattle === battle.id}
+                          isOpen={openBattle === battle.id || battleMatches.get(battle.id) === "team"}
                           onToggle={() => onToggleMilestone(battle.id)}
                           onOpen={() => setOpenBattle(openBattle === battle.id ? null : battle.id)}
                         />
@@ -187,9 +227,13 @@ export function Roadmap(props: RoadmapProps) {
           );
         })}
       </ol>
+      {needle && shownLegs === 0 && <p className="empty-state empty-state-small">Nothing on the roadmap matches “{query.trim()}”.</p>}
     </section>
   );
 }
+
+/** Why an area shows in a search: its name or Pokémon ("area"), or its trainers or items (opened) */
+type AreaMatch = "area" | "trainers" | "items" | null;
 
 /** Methods that need nothing but walking around (no Surf, rods, Rock Smash or story gifts). */
 const ON_FOOT = new Set(["walk", "wild", "dark-grass", "grass-spots", "cave-spots", "bridge-spots"]);
@@ -207,12 +251,14 @@ interface AreaStopProps {
   levelCap?: number;
   /** Nothing logged here, though the player is already on a later split */
   skipped?: boolean;
+  /** Found by a search through its trainers or items: start with that panel open */
+  reveal?: AreaMatch;
   onLog: () => void;
 }
 
 /** One area on the roadmap: how you find Pokémon there, which ones, your encounter, and its trainers and items. */
-function AreaStop({ area, encounter, owned, details, levelCap, skipped, onLog }: AreaStopProps) {
-  const [shown, setShown] = useState<"trainers" | "items" | null>(null);
+function AreaStop({ area, encounter, owned, details, levelCap, skipped, reveal, onLog }: AreaStopProps) {
+  const [shown, setShown] = useState<"trainers" | "items" | null>(reveal === "trainers" || reveal === "items" ? reveal : null);
   const toggle = (what: "trainers" | "items") => setShown(shown === what ? null : what);
   // Pokémon that only turn up after the story (National Pokédex and the like) are listed apart,
   // unless that's all the area has (then it's in the post-game part of the roadmap anyway).
