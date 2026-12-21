@@ -10,6 +10,7 @@
 import evolutions from "./data/evolutions.json" with { type: "json" };
 import speciesNames from "./data/species.json" with { type: "json" };
 import moveNames from "./data/moveNames.json" with { type: "json" };
+import replacedMoves from "./data/replacedMoves.json" with { type: "json" };
 import type { Area } from "./data/encounterData.ts";
 import type { Milestone } from "./data/milestones.ts";
 import { EXPANSION_HACKS } from "./saves/expansionSpecies.ts";
@@ -190,18 +191,23 @@ export function planSync(run: Run, save: SaveData, graveyardBoxes: number[]): Sy
   return { items, links, unchanged, saveMons, party: save.party.map((p) => p.pid) };
 }
 
-/** A save Pokémon's moves by name (the games' move numbers match PokéAPI's up to Gen 7) */
-const moveNamesOf = (pokemon: SavePokemon) =>
-  pokemon.moves.map((m) => (moveNames as string[])[m - 1]).filter((name): name is string => !!name);
+/**
+ * A save Pokémon's moves by name. The games' move numbers match PokéAPI's up to Gen 7, except
+ * where a hack put a new move in an old one's place.
+ */
+export const moveNamesOf = (pokemon: SavePokemon, hackId?: string) => {
+  const replaced = (replacedMoves as Record<string, Record<string, string>>)[hackId ?? ""];
+  return pokemon.moves.map((m) => replaced?.[m] ?? (moveNames as string[])[m - 1]).filter((name): name is string => !!name);
+};
 
 /**
  * What a synced Pokémon takes from the save without being asked: its level, its moves, and
  * whether it's in the party (and in which slot) or the box. The dead stay dead.
  */
-function followSave(encounter: Encounter, plan: SyncPlan): Encounter {
+function followSave(encounter: Encounter, plan: SyncPlan, hackId?: string): Encounter {
   const pokemon = encounter.pid === undefined ? undefined : plan.saveMons.get(encounter.pid);
   if (!pokemon) return encounter;
-  const next: Encounter = { ...encounter, currentLevel: pokemon.level, moves: moveNamesOf(pokemon) };
+  const next: Encounter = { ...encounter, currentLevel: pokemon.level, moves: moveNamesOf(pokemon, hackId) };
   if (next.status === "dead") return next;
   const slot = plan.party.indexOf(pokemon.pid);
   return slot >= 0 ? { ...next, status: "team", slot } : { ...next, status: "box", slot: undefined };
@@ -330,7 +336,7 @@ export function applySync(
       if (change.field === "nickname") next = { ...next, nickname: change.to };
       if (change.field === "death") next = { ...next, status: "dead", slot: undefined, death: { location: "", cause: DEATH_CAUSE } };
     }
-    return followSave(next, plan);
+    return followSave(next, plan, run.hackId);
   });
 
   for (const item of chosen) {
@@ -347,7 +353,7 @@ export function applySync(
       status: item.dead ? "dead" : "box",
       death: item.dead ? { location: "", cause: DEATH_CAUSE } : undefined,
       pid: item.pokemon.pid,
-    }, plan));
+    }, plan, run.hackId));
   }
 
   const leftOut = new Set(linked.leftOut);

@@ -201,7 +201,7 @@ export function makeKaizoPlaces(areas) {
 
 const squash = (s) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
 // Gen 4 spellings whose letters differ from today's, not just spaces and hyphens
-const MOVE_ALIASES = { hijumpkick: "High Jump Kick", vicegrip: "Vise Grip", faintattack: "Feint Attack", softboiled: "Soft-Boiled", smokescreen: "Smokescreen" };
+const MOVE_ALIASES = { hijumpkick: "High Jump Kick", vicegrip: "Vise Grip", faintattack: "Feint Attack", softboiled: "Soft-Boiled", smokescreen: "Smokescreen", smellingsalt: "Smelling Salts" };
 
 /**
  * Today's name for a move as the docs spell it ("ThunderPunch" → "Thunder Punch"), from a list

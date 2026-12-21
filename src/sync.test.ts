@@ -5,7 +5,7 @@ import type { SaveData, SavePokemon } from "./saves/types.ts";
 import type { Area } from "./data/encounterData.ts";
 import type { Milestone } from "./data/milestones.ts";
 import type { Encounter, Run } from "./types.ts";
-import { applySync, battlesWon, gameMismatch, graveyardBoxesOf, linkSave, suggestCaughtAt, planSync, tickedByDefault, trainerMismatch, undoLastSync } from "./sync.ts";
+import { applySync, battlesWon, gameMismatch, graveyardBoxesOf, linkSave, moveNamesOf, suggestCaughtAt, planSync, tickedByDefault, trainerMismatch, undoLastSync } from "./sync.ts";
 
 const mon = (speciesId: number, pid: number, extra: Partial<SavePokemon> = {}): SavePokemon => ({
   speciesId, pid, nickname: "", isNicknamed: false, level: 20, otName: "Red", otId: 111, moves: [], place: { kind: "party" }, ...extra,
@@ -181,4 +181,10 @@ test("Inclement Emerald's own places link Pokémon to their areas", () => {
   const plan = planSync(run([]), s, []);
   const where = suggestCaughtAt(plan.items, s, areas, run([]));
   assert.deepEqual(Object.values(where).map((w) => w.areaId), ["verdanturf-glade", "seaspray-cave"]);
+});
+
+test("a hack's replaced moves get the hack's names", () => {
+  const pokemon = mon(74, 1, { moves: [205, 33] });
+  assert.deepEqual(moveNamesOf(pokemon), ["Rollout", "Tackle"]);
+  assert.deepEqual(moveNamesOf(pokemon, "platinum-kaizo"), ["Accelerock", "Tackle"]);
 });

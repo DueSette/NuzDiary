@@ -428,8 +428,14 @@ if (hasKaizoDocs()) {
     });
   }
   const moveTable = {};
+  // Move numbers whose move Kaizo replaced (Rollout's became Accelerock), for naming a save's moves
+  const vanillaMoves = JSON.parse(readFileSync("src/data/moveNames.json", "utf8"));
+  const squash = (s) => (s ?? "").toLowerCase().replace(/[^a-z]/g, "");
+  const replaced = {};
   for (const r of rows("Moves").slice(1)) {
     if (!/[A-Za-z]/.test(r[1]) || r[1] === "-") continue;
+    const slot = Number(r[0]), name = moveName(r[1]);
+    if (slot >= 1 && squash(name) !== squash(vanillaMoves[slot - 1])) replaced[slot] = name;
     const entry = { type: r[5].toLowerCase(), category: r[3].toLowerCase() };
     if (number(r[4]) > 0) entry.power = number(r[4]);
     if (number(r[6]) > 0) entry.accuracy = number(r[6]);
@@ -452,6 +458,8 @@ if (hasKaizoDocs()) {
     learnsets[species[id - 1]].machine = machines.filter((m, i) => i >= 2 && m && r[i] === "TRUE").sort();
   }
   write("platinum-kaizo", { source: "Platinum Kaizo Docs", generation: 4, dex, moveTable, learnsets });
+  writeFileSync("src/data/replacedMoves.json", JSON.stringify({ "platinum-kaizo": replaced }, null, 2) + "\n");
+  console.log(`platinum-kaizo: ${Object.keys(replaced).length} replaced move numbers`);
 } else {
   console.log("Skipping Platinum Kaizo: its docs aren't in data-source/hacks/platinum-kaizo/");
 }
