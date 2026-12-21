@@ -15,6 +15,8 @@ const HACKS = {
   "volt-white-2-redux": "bbvw2-redux",
   // Only when its documentation was there to build from (see seaglass-doc.mjs)
   ...(existsSync("src/data/encounters/emerald-seaglass.json") && { "emerald-seaglass": "emerald-seaglass" }),
+  // Only when its docs were there to build from (see platinum-kaizo-docs.mjs)
+  ...(existsSync("src/data/encounters/platinum-kaizo.json") && { "platinum-kaizo": "platinum-kaizo" }),
 };
 
 // The last National Pokédex number of each generation.
@@ -24,7 +26,7 @@ const generationOf = (dex) => GENERATION_ENDS.findIndex((end) => dex <= end) + 1
 // Hacks built from nuzlocke.app's lists (build-app-hacks.mjs). Their Pokédex is the National
 // one up to their newest generation, not their own, so the number of Pokémon isn't known;
 // generations come from the Pokémon found in the wild and on bosses' teams instead.
-const APP_HACKS = ["inclement-emerald", "run-and-bun", "rising-ruby", "sinking-sapphire", "radical-red", "unbound"];
+const APP_HACKS = ["inclement-emerald", "run-and-bun", "rising-ruby", "sinking-sapphire", "radical-red", "unbound", "emerald-kaizo"];
 
 const read = (path) => JSON.parse(readFileSync(path, "utf8"));
 const sortedGenerations = (dexNumbers) => [...new Set(dexNumbers.map(generationOf))].sort((a, b) => a - b);

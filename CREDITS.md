@@ -54,10 +54,11 @@ as above (`src/components/SpriteMosaic.tsx`).
 
 Milestones (major battles, their order and teams) in `src/data/milestones/`, and the encounter
 lists of Inclement Emerald (by BuffelSaft), Run & Bun (by dekzeh), Rising Ruby and Sinking
-Sapphire (by Drayano), Radical Red (by soupercell) and Unbound (by Skeli) in
-`src/data/encounters/`: [nuzlocke.app](https://github.com/domtronn/nuzlocke.app) by Diego
-Ballesteros. One fix is ours: its Run & Bun list points Winstrate Vito's Victory Road battle at his
-first team, and `scripts/build-milestones.mjs` corrects it. Its licence:
+Sapphire (by Drayano), Radical Red (by soupercell), Unbound (by Skeli) and Emerald Kaizo (by
+SinisterHoodedFigure) in `src/data/encounters/`: [nuzlocke.app](https://github.com/domtronn/nuzlocke.app)
+by Diego Ballesteros. A few fixes are ours: its Run & Bun list points Winstrate Vito's Victory Road
+battle at his first team, it spells Ghetsis "Ghestsis" and Emerald Kaizo's Fortree "Foretree", and
+`scripts/build-milestones.mjs` and `scripts/build-app-hacks.mjs` correct them. Its licence:
 
 ```
 BSD 3-Clause License
@@ -242,6 +243,18 @@ reads them from `data-source/hacks/seaglass-walkthrough/part-1.html` … `part-3
 they're there. The same pages give the regular trainers shown on the roadmap
 (`src/data/area-details/emerald-seaglass.json`: who stands in which section of the walkthrough,
 with their Pokémon's species and levels), read by `scripts/build-area-details.mjs`.
+
+## Platinum Kaizo Docs
+
+Everything about Platinum Kaizo (by SinisterHoodedFigure) comes from the community's
+[Platinum Kaizo Docs](https://docs.google.com/spreadsheets/d/1y95UYKY9HNgZjUlbeZbQ3BWf5IqcFqAkmstC-OSa6vc)
+spreadsheet. Its wild Pokémon with their levels and rates go into
+`src/data/encounters/platinum-kaizo.json`. Its Pokémon's stats, types, abilities, moves and
+learnsets go into `src/data/dex/` and `src/data/learnsets/`. The big battles go into
+`src/data/milestones/platinum-kaizo.json` and every other trainer into
+`src/data/area-details/platinum-kaizo.json`, each with full sets. Only those facts are taken.
+The spreadsheet's tabs aren't in the repository: the scripts read them as CSV from
+`data-source/hacks/platinum-kaizo/` when they're there (see `scripts/platinum-kaizo-docs.mjs`).
 
 ## Damage calculators
 

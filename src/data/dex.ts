@@ -62,6 +62,7 @@ const DEX_IDS: Record<string, string> = {
   "sacred-gold": "sacred-gold-storm-silver", "storm-silver": "sacred-gold-storm-silver",
   "blaze-black-2-redux": "bbvw2-redux", "volt-white-2-redux": "bbvw2-redux",
   "inclement-emerald": "inclement-emerald", "emerald-seaglass": "emerald-seaglass", "radical-red": "radical-red", unbound: "unbound",
+  "emerald-kaizo": "emerald-kaizo", "platinum-kaizo": "platinum-kaizo",
   // Run & Bun also has every Pokémon up to Gen 8 with official values, the same file as Unbound
   "run-and-bun": "unbound",
   "rising-ruby": "rising-ruby-sinking-sapphire", "sinking-sapphire": "rising-ruby-sinking-sapphire",

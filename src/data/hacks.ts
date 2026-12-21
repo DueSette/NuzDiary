@@ -151,6 +151,17 @@ export const ROM_HACKS: RomHack[] = [
     mascot: 10048, color: "#7a1414", difficulties: RADICAL_RED_MODES, summary: "FireRed with Pokémon up to Gen 9, Mega Evolution, modern mechanics and very hard trainers.", dataNote: APP_NOTE,
   },
   {
+    id: "platinum-kaizo", name: "Platinum Kaizo", baseGameId: "platinum", generation: 4,
+    docsUrl: "https://docs.google.com/spreadsheets/d/1y95UYKY9HNgZjUlbeZbQ3BWf5IqcFqAkmstC-OSa6vc", author: "SinisterHoodedFigure",
+    mascot: 487, color: "#3d2a4f", summary: "Platinum rebuilt to be brutally hard: every trainer remade with full sets, permanent weather and level-100 bosses.",
+    dataNote: "From the community's Platinum Kaizo Docs. Trainers' IVs aren't listed, Barry's first battle isn't documented, and forms (Rotom's, Deoxys's) show as their base species.",
+  },
+  {
+    id: "emerald-kaizo", name: "Emerald Kaizo", baseGameId: "emerald", generation: 3, docsUrl: APP_DATA, author: "SinisterHoodedFigure",
+    mascot: 386, color: "#5b1f2e", summary: "Emerald rebuilt to be brutally hard: new wild Pokémon, every team remade, and a level-100 Elite Four.",
+    dataNote: APP_NOTE,
+  },
+  {
     id: "unbound", name: "Unbound", baseGameId: "firered", generation: 8, docsUrl: "https://github.com/ydarissep/Unbound-Pokedex", author: "Skeli",
     mascot: 10086, color: "#55287a", difficulties: UNBOUND_MODES, summary: "A whole new region, Borrius, with its own story and Pokémon up to Gen 8.", region: "Borrius",
     dataNote: "Bosses on Difficult, Expert and Insane come from the community Trainers Doc, with levels at the level cap; Vanilla's from nuzlocke.app. Gifts, raids and static encounters list their Pokémon but not how or at what level they're found.",

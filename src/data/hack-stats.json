@@ -64,6 +64,16 @@
     ],
     "catchable": 325
   },
+  "platinum-kaizo": {
+    "species": 493,
+    "generations": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "catchable": 441
+  },
   "inclement-emerald": {
     "generations": [
       1,
@@ -137,5 +147,13 @@
       8
     ],
     "catchable": 485
+  },
+  "emerald-kaizo": {
+    "generations": [
+      1,
+      2,
+      3
+    ],
+    "catchable": 345
   }
 }

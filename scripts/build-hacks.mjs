@@ -1,4 +1,5 @@
-// Builds encounter data for Drayano's ROM hacks from their official documentation.
+// Builds encounter data for Drayano's ROM hacks from their official documentation, and for
+// Platinum Kaizo from its community docs (see platinum-kaizo-docs.mjs).
 //
 //   npm run data:download   # also fetches the docs into data-source/hacks (git-ignored)
 //   npm run data:build      # also writes src/data/encounters/<hack>.json
@@ -10,6 +11,7 @@
 // Every species name is checked against src/data/species.json; anything else is reported.
 
 import { readFileSync, writeFileSync } from "node:fs";
+import { hasKaizoDocs, KAIZO_SHEET, readKaizoEncounters } from "./platinum-kaizo-docs.mjs";
 
 const SRC = "data-source/hacks/";
 const OUT = "src/data/encounters/";
@@ -115,6 +117,98 @@ function parseRenegadePlatinum(text) {
     }
   }
   return entries;
+}
+
+// ---------- Platinum Kaizo ----------
+// The docs' place names, where they aren't the area's: "Route 204 South" is the south part of
+// Route 204. A place listed more than once (Great Marsh's six areas, Old Chateau's rooms) is
+// one area, its parts numbered in the docs' order.
+const KAIZO_PLACES = [
+  [/^Oreburgh Gate (1F|B1F)$/, "Oreburgh Gate", "$1"],
+  [/^Route (204|205) (South|North)$/, "Route $1", "$2"],
+  [/^Route 211 West$/, "Route 211", "West"],
+  [/^Route 211$/, "Route 211", "East"],
+  [/^Mt\.? Coronet (\w+)$/i, "Mt. Coronet", (m) => m[1].toUpperCase()],
+  [/^Mt\.? Coronet$/, "Mt. Coronet"],
+  [/^Lost Tower (\w+)$/, "Lost Tower", "$1"],
+  [/^Distortion World (Area \d)$/, "Distortion World", "$1"],
+  [/^Floroma Meadow$/, "Floaroma Meadow"],
+  [/^Amity Square$/, "Hearthome City", "Amity Square"],
+  [/^Restaurant$/, "Route 212", "Restaurant"],
+  [/^Verity Lakefront$/, "Lake Verity", "Lakefront"],
+];
+const KAIZO_METHODS = {
+  Grass: "walk", Day: "walk", Night: "walk", Swarm: "walk",
+  Surf: "surf", "Old Rod": "old-rod", "Good Rod": "good-rod", "Super Rod": "super-rod",
+};
+// Gifts, eggs and Pokémon met once, from the docs' "Non-Wild Encounters" and "Universal
+// Encounters" tabs (laid out for reading, so written out here): [area, species, method, level, note]
+const KAIZO_OTHERS = [
+  ["Jubilife City", ["Skitty", "Glameow", "Meowth"], "gift", 5, "Pokétch Co.: one of them"],
+  ["Hearthome City", ["Eevee"], "gift", 20],
+  ["Canalave City", ["Lunatone", "Solrock"], "gift", 40, "Canalave Library: one of them"],
+  ["Valor Lakefront", ["Magikarp"], "gift", 25, "Lake Valor"],
+  ["Eterna City", ["Happiny"], "gift-egg", 1, "From Cynthia"],
+  ["Solaceon Town", ["Growlithe", "Girafarig", "Mareep", "Miltank", "Spoink", "Ponyta", "Mankey", "Torchic"], "gift-egg", 1, "Day Care farm: one of them, after Commander Jupiter"],
+  ["Valor Lakefront", ["Krabby", "Corphish", "Cherubi", "Exeggcute", "Shuckle", "Feebas"], "gift-egg", 1, "Restaurant, in the daytime: one of them"],
+  ["Route 212", ["Smoochum", "Tyrogue", "Bagon", "Larvitar", "Cleffa"], "gift-egg", 1, "Pokémon Mansion: one of them, after Cyrus at Celestic Town"],
+  ["Iron Island", ["Riolu"], "gift-egg", 1, "From Riley, after Neptune & Triton"],
+  ["Veilstone City", ["Cacnea", "Gulpin", "Zigzagoon", "Drowzee", "Poochyena"], "gift-egg", 1, "Galactic HQ: one of them"],
+  ["Valley Windworks", ["Drifloon"], "static", 15, "After Byron"],
+  ["Route 209", ["Spiritomb"], "static", 25, "Odd Keystone, then talk to the Underground Man"],
+  ["Old Chateau", ["Rotom"], "static", 30, "Needs Strength, at night"],
+  ["Lake Verity", ["Mesprit"], "static", 50, "Verity Cavern, after Cyrus #4"],
+  ["Lake Valor", ["Azelf"], "static", 50, "Valor Cavern, after Cyrus #4"],
+  ["Lake Acuity", ["Uxie"], "static", 50, "Acuity Cavern, after Cyrus #4"],
+  ["Route 228", ["Regirock"], "static", 75, "Rock Peak Ruins, after Cyrus #4"],
+  ["Route 217", ["Regice"], "static", 75, "Iceberg Ruins, after Cyrus #4"],
+  ["Iron Island", ["Registeel"], "static", 75, "Iron Ruins, after Cyrus #4"],
+];
+
+function parsePlatinumKaizo() {
+  const places = readKaizoEncounters();
+  const count = new Map();
+  for (const p of places) count.set(p.name, (count.get(p.name) ?? 0) + 1);
+  const seen = new Map();
+  const entries = [];
+  for (const place of places) {
+    let area = place.name, sub;
+    const rule = KAIZO_PLACES.find(([re]) => re.test(place.name));
+    if (rule) {
+      const m = place.name.match(rule[0]);
+      area = place.name.replace(rule[0], rule[1]);
+      sub = typeof rule[2] === "function" ? rule[2](m) : rule[2] && place.name.replace(rule[0], rule[2]);
+    } else if (count.get(place.name) > 1) {
+      const n = (seen.get(place.name) ?? 0) + 1;
+      seen.set(place.name, n);
+      sub = `Area ${n}`;
+    }
+    for (const slot of place.slots) {
+      const method = KAIZO_METHODS[slot.section];
+      const resolved = method && resolveSpecies("platinum-kaizo", slot.species);
+      if (!resolved) continue;
+      entries.push({
+        area, sub, species: resolved.species, method, minLevel: slot.minLevel, maxLevel: slot.maxLevel, rate: slot.rate,
+        note: [resolved.form, slot.section === "Swarm" ? "Swarm" : undefined].filter(Boolean).join(", "),
+        times: slot.section === "Day" ? ["Morning", "Day"] : slot.section === "Night" ? ["Night"] : undefined,
+      });
+    }
+  }
+  // Places with no wild Pokémon go where the story reaches them.
+  const AFTER = { "Veilstone City": "Route 215" };
+  for (const [area, species, method, level, note] of KAIZO_OTHERS) {
+    const own = species.map((s) => ({ area, species: s, method, minLevel: level, maxLevel: level, note }));
+    const at = entries.some((e) => e.area === area) ? -1 : entries.findLastIndex((e) => e.area === AFTER[area]);
+    if (at >= 0) entries.splice(at + 1, 0, ...own);
+    else entries.push(...own);
+  }
+  // The docs list the Battle Zone before Route 222, but no trainer split goes there: it's after
+  // the League, as in Platinum.
+  const POST_GAME = ["Route 225", "Route 226", "Route 227", "Route 228", "Route 229", "Route 230", "Resort Area", "Stark Mountain"];
+  const postGame = entries.filter((e) => POST_GAME.includes(e.area));
+  const story = entries.filter((e) => !POST_GAME.includes(e.area));
+  story.splice(story.findLastIndex((e) => e.area === "Route 224") + 1, 0, ...postGame);
+  return story;
 }
 
 // ---------- Sacred Gold / Storm Silver ----------
@@ -423,6 +517,12 @@ write("storm-silver", SGSS_DOCS, sgss, ["Chikorita", "Cyndaquil", "Totodile"]);
 const bbvw2 = parseBlazeVolt(read("bbvw2-wild.txt"), read("bbvw2-gifts.txt"));
 write("blaze-black-2-redux", BBVW2_DOCS, bbvw2);
 write("volt-white-2-redux", BBVW2_DOCS, bbvw2);
+
+if (hasKaizoDocs()) {
+  write("platinum-kaizo", KAIZO_SHEET, parsePlatinumKaizo(), ["Turtwig", "Chimchar", "Piplup"]);
+} else {
+  console.log("Skipping Platinum Kaizo: its docs aren't in data-source/hacks/platinum-kaizo/");
+}
 
 for (const [hack, names] of unknownNames) {
   console.log(`\n${hack}: ${names.size} names not recognised as species (skipped):\n  ${[...names].join(" | ")}`);

@@ -12,6 +12,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { readCsv } from "./pokeapi-csv.mjs";
 import { makeSpeciesResolver, readSeaglassTable } from "./seaglass-doc.mjs";
+import { hasKaizoDocs, KAIZO_DIR, makeMoveNamer, readCsv as readKaizoCsv } from "./platinum-kaizo-docs.mjs";
 
 const csv = (name) => readCsv(`data-source/pokeapi/${name}.csv`);
 const english = (rows, idKey) =>
@@ -401,6 +402,60 @@ const hackDoc = (name) => readFileSync(`data-source/hacks/${name}`, "utf8");
   write("renegade-platinum", { source: "PokéAPI + Drayano's docs", generation: 4, dex, moveTable, learnsets });
 }
 
+// Platinum Kaizo: its own Pokédex, from the community docs (see platinum-kaizo-docs.mjs): every
+// species' stats, types, abilities, catch rate and gender ratio, its move list (some moves are
+// replaced, like Comet Punch by "Weather Ball Water"), and level-up and TM learnsets. Forms
+// (Rotom's, Deoxys's) aren't in the Pokédex, as in the other hacks'. Tutor and egg moves aren't
+// documented, so there are none.
+if (hasKaizoDocs()) {
+  const rows = (name) => readKaizoCsv(`${KAIZO_DIR}${name}.csv`);
+  const number = (cell) => Number(String(cell).match(/^-?\d+/)?.[0] ?? 0);
+  const moveName = makeMoveNamer(Object.values(moveNames));
+  const abilityName = makeMoveNamer(Object.values(abilityNames));
+  const dex = speciesAt(4);
+  for (const r of rows("Personal").slice(1)) {
+    const id = Number(r[0]);
+    if (!(id >= 1 && id <= MAX_SPECIES[4])) continue;
+    const types = [...new Set([r[9], r[10]].map((t) => t.toLowerCase()))];
+    const abilities = [...new Set([r[21], r[22]].filter((a) => a && a !== "-"))].map((a) => [abilityName(a)]);
+    const gender = Number(r[15]);
+    Object.assign(dex[species[id - 1]], {
+      types,
+      stats: [2, 3, 4, 5, 6, 7].map((i) => number(r[i])),
+      abilities,
+      catchRate: number(r[11]),
+      genderRate: gender === 255 ? -1 : Math.round((gender / 254) * 8),
+    });
+  }
+  const moveTable = {};
+  for (const r of rows("Moves").slice(1)) {
+    if (!/[A-Za-z]/.test(r[1]) || r[1] === "-") continue;
+    const entry = { type: r[5].toLowerCase(), category: r[3].toLowerCase() };
+    if (number(r[4]) > 0) entry.power = number(r[4]);
+    if (number(r[6]) > 0) entry.accuracy = number(r[6]);
+    if (number(r[7]) > 0) entry.pp = number(r[7]);
+    moveTable[moveName(r[1])] = entry;
+  }
+  const learnsets = {};
+  for (const r of rows("Level-Up_Learnsets").slice(1)) {
+    const id = Number(r[0]);
+    if (!(id >= 1 && id <= MAX_SPECIES[4])) continue;
+    const level = [];
+    for (let i = 2; i + 1 < r.length; i += 2) if (r[i].trim()) level.push([Number(r[i + 1]), moveName(r[i])]);
+    learnsets[species[id - 1]] = { level: level.sort((a, b) => a[0] - b[0]), machine: [], tutor: [], egg: [] };
+  }
+  const tm = rows("TM_Learnsets");
+  const machines = tm[1].map((m) => m && moveName(m));
+  for (const r of tm.slice(2)) {
+    const id = Number(r[0]);
+    if (!learnsets[species[id - 1]] || !(id >= 1)) continue;
+    learnsets[species[id - 1]].machine = machines.filter((m, i) => i >= 2 && m && r[i] === "TRUE").sort();
+  }
+  write("platinum-kaizo", { source: "Platinum Kaizo Docs", generation: 4, dex, moveTable, learnsets });
+} else {
+  console.log("Skipping Platinum Kaizo: its docs aren't in data-source/hacks/platinum-kaizo/");
+}
+
 // Sacred Gold / Storm Silver: HeartGold/SoulSilver plus the doc's additions.
 {
   const vg = versionGroups["heartgold-soulsilver"];
@@ -438,6 +493,8 @@ for (const [id, { maxGen, versionGroup }] of Object.entries({
   "rising-ruby-sinking-sapphire": { maxGen: 6, versionGroup: "omega-ruby-alpha-sapphire" },
   "radical-red": { maxGen: 9, versionGroup: "scarlet-violet" },
   unbound: { maxGen: 8, versionGroup: "sword-shield" },
+  // Gen 1–3 Pokémon, but Gen 4 moves and the physical/special split
+  "emerald-kaizo": { maxGen: 3, versionGroup: "heartgold-soulsilver" },
 })) {
   write(id, {
     source: "PokéAPI (official values: the hack's own changes aren't included)",

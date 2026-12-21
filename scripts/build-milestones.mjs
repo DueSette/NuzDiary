@@ -31,6 +31,15 @@ for (const battle of routes.emrunbun) {
   if (battle.value === "mb2" && battle.name === "Victory Road") battle.value = "mb3";
 }
 // Names nuzlocke.app misspells
+for (const entry of routes.emkaizo) entry.name = entry.name.replace(/^Foretree\b/, "Fortree");
+// Emerald Kaizo's list has the Mt. Chimney battles (Lv. 37–39) right after Rustboro; in the story
+// they come after Fallarbor and Route 114, on the way down to Jagged Pass.
+{
+  const kaizo = routes.emkaizo;
+  const chimney = kaizo.filter((entry) => entry.name === "Mt. Chimney" && entry.type === "gym");
+  routes.emkaizo = kaizo.filter((entry) => !chimney.includes(entry));
+  routes.emkaizo.splice(routes.emkaizo.findIndex((entry) => entry.name === "Jagged Pass"), 0, ...chimney);
+}
 for (const trainers of Object.values(league)) {
   for (const trainer of Object.values(trainers)) {
     if (trainer?.name === "Ghestsis") trainer.name = "Ghetsis";
@@ -58,7 +67,7 @@ const DATASETS = {
   "renegade-platinum": "renplat", "sacred-gold": "sacredgold", "storm-silver": "stormsilv",
   "blaze-black-2-redux": "blazevolt2", "volt-white-2-redux": "blazevolt2",
   "inclement-emerald": "incem", "run-and-bun": "emrunbun", "rising-ruby": "rrss", "sinking-sapphire": "ssaph",
-  "radical-red": "radred", unbound: "unbound",
+  "radical-red": "radred", unbound: "unbound", "emerald-kaizo": "emkaizo",
 };
 
 /** "rock-tomb" → "Rock Tomb" */
@@ -203,7 +212,7 @@ const DECOMP_GAMES = {
 const HOENN_RIVAL_GAMES = ["ruby", "sapphire", "emerald"];
 const HOENN_RIVALS = { brendan: "May", may: "Brendan" };
 // Hacks whose data has a separate battle against each (see onlyAs in src/data/milestones.ts).
-const HOENN_PAIRED_RIVALS = ["inclement-emerald"];
+const HOENN_PAIRED_RIVALS = ["inclement-emerald", "emerald-kaizo"];
 // Hacks whose data names the rival just "Rival" (like Ruby/Sapphire), or always "May" (Run & Bun),
 // but have no decomp builds.
 const HOENN_RIVAL_HACKS = ["rising-ruby", "sinking-sapphire", "omegaruby", "alphasapphire", "run-and-bun"];

@@ -1,5 +1,5 @@
 // Builds encounter data for ROM hacks whose only machine-readable source is nuzlocke.app's
-// route list (Inclement Emerald, Rising Ruby / Sinking Sapphire, Radical Red, Unbound). Run & Bun has
+// route list (Inclement Emerald, Rising Ruby / Sinking Sapphire, Radical Red, Unbound, Emerald Kaizo). Run & Bun has
 // its own, from dekzeh's sheet (build-run-and-bun.mjs).
 //
 //   npm run data:download   # fetches routes.json into data-source/nuzlocke-app (git-ignored)
@@ -19,10 +19,13 @@ export const APP_HACKS = {
   "rising-ruby": "rrss",
   "sinking-sapphire": "ssaph",
   "radical-red": "radred",
+  "emerald-kaizo": "emkaizo",
   unbound: "unbound",
 };
 
 const routes = JSON.parse(readFileSync("data-source/nuzlocke-app/routes.json", "utf8"));
+// Emerald Kaizo's list spells Fortree "Foretree"
+for (const entry of routes.emkaizo) entry.name = entry.name.replace(/^Foretree\b/, "Fortree");
 const slug = (name) => name.toLowerCase().normalize("NFD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 
 for (const [hackId, appId] of Object.entries(APP_HACKS)) {
