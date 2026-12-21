@@ -105,6 +105,22 @@ event files (plus pokered and pokeyellow, and pokefirered's shared trainer scrip
 lists are stored in `src/data/area-details/`. For the ROM hacks, trainers and items by area come
 from Drayano's documentation (below).
 
+Diamond/Pearl's roadmap trainers (`scripts/area-details/diamond-pearl.mjs`) combine pokediamond's
+trainer data (each trainer's team) with pokeplatinum's map files (where each trainer stands, as
+Platinum kept Diamond/Pearl's trainer numbers), checked against Bulbapedia (below).
+
+## Bulbapedia location pages
+
+The trainers and items in each roadmap area of Diamond/Pearl (items, and the trainers the maps
+don't show), Black/White, Black 2/White 2, X/Y, Omega Ruby/Alpha Sapphire, Sun/Moon and Ultra
+Sun/Ultra Moon (`src/data/area-details/`) are facts taken from [Bulbapedia](https://bulbapedia.bulbagarden.net)'s
+location and Gym pages: which trainers stand where, their Pokémon and levels, and which items
+are found there. The pages are read through Bulbapedia's MediaWiki API as text by the scripts in
+`scripts/area-details/`, from git-ignored copies in `data-source/bulbapedia/`; none of them are
+in this repository. Bulbapedia's text is under the
+[Creative Commons Attribution-NonCommercial-ShareAlike 2.5](https://creativecommons.org/licenses/by-nc-sa/2.5/)
+licence; no text, images or code from it are included, only these facts.
+
 ## Move names on TMs and HMs
 
 The moves taught by each game's TMs and HMs come from PokéAPI's `machines.csv` (above, BSD 3-Clause)
@@ -152,7 +168,9 @@ own damage calculator, [dekzeh/calc](https://github.com/dekzeh/calc) (MIT licenc
 Its encounters (`src/data/encounters/run-and-bun.json`) come from dekzeh's official
 [Pokémon Locations sheet](https://docs.google.com/spreadsheets/d/1Nxg2u7jMSntjBAyUbKks8BAS0CHjltygKDvrjRpejxU).
 Neither file is in this repository: `scripts/run-and-bun-sets.mjs` and `scripts/build-run-and-bun.mjs`
-read them from `data-source/hacks/run-and-bun/`. The calc's licence:
+read them from `data-source/hacks/run-and-bun/`. The same calc file gives the regular trainers on
+the roadmap (`src/data/area-details/run-and-bun.json`): each is placed where vanilla Emerald's
+trainer of the same name stands (from the pret map files, see above). The calc's licence:
 
 ```
 The MIT License (MIT)
@@ -176,6 +194,15 @@ COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER
 IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
 CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
+
+## Radical Red Tracker
+
+Radical Red's mini bosses, optional bosses, Team Rocket and post-game trainers on the roadmap
+(`src/data/area-details/radical-red.json`: where each one stands, and its Pokémon's species and
+levels) come from the boss data of [Radical Red Tracker](https://radicalredtracker.com/), which
+follows Radical Red 4.1's documentation. Only those facts are taken. Its data file isn't in this
+repository: `scripts/build-area-details.mjs` reads it as text from
+`data-source/hacks/radical-red/bosses.js` when it's there.
 
 ## Unbound
 
@@ -212,7 +239,9 @@ Its boss teams (`src/data/milestones/emerald-seaglass.json`: each Pokémon's spe
 come from [Mr. Walkthroughs' Emerald Seaglass walkthrough](https://mrwalkthroughs.com/pokemon-emerald-seaglass/).
 Only those facts are taken. The pages aren't in the repository: `scripts/build-seaglass.mjs`
 reads them from `data-source/hacks/seaglass-walkthrough/part-1.html` … `part-30.html` when
-they're there.
+they're there. The same pages give the regular trainers shown on the roadmap
+(`src/data/area-details/emerald-seaglass.json`: who stands in which section of the walkthrough,
+with their Pokémon's species and levels), read by `scripts/build-area-details.mjs`.
 
 ## Damage calculators
 

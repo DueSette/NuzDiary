@@ -1092,7 +1092,10 @@ textarea {
   border-color: var(--accent);
 }
 
-.milestone.defeated {
+/* Beaten: the battle fades, but its trophy stays bright */
+.milestone.defeated > .milestone-row > :not(.milestone-win),
+.milestone.defeated > .milestone-team,
+.milestone.defeated > .milestone-no-team {
   opacity: 0.55;
 }
 
@@ -1103,23 +1106,137 @@ textarea {
   padding: 6px 10px;
 }
 
-.milestone-check {
-  flex: 0 0 22px;
-  height: 22px;
-  border-radius: 6px;
-  border: 2px solid var(--border);
-  background: transparent;
-  color: var(--accent-text);
-  font-weight: 700;
-  font-size: 0.8rem;
-  line-height: 1;
+/* The "Win" button: a chunky key that sinks when pressed. Beaten, it turns into a gold trophy. */
+.milestone-win {
+  --win-face: color-mix(in srgb, var(--surface) 86%, var(--text));
+  --win-edge: color-mix(in srgb, var(--win-face) 55%, #000);
+  position: relative;
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 14px 7px 11px;
+  border: 1px solid color-mix(in srgb, var(--text) 18%, transparent);
+  border-radius: 999px;
+  background: var(--win-face);
+  color: var(--text);
+  font: inherit;
+  font-weight: 800;
+  font-size: 0.85rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
   cursor: pointer;
-  padding: 0;
+  box-shadow: 0 4px 0 var(--win-edge), 0 6px 10px rgb(0 0 0 / 0.25);
+  transform: translateY(-2px);
+  transition: transform 80ms ease, box-shadow 80ms ease, filter 120ms ease;
 }
 
-.milestone.defeated .milestone-check {
-  background: #15803d;
-  border-color: #15803d;
+.milestone-win:hover {
+  filter: brightness(1.15);
+}
+
+.milestone-win:active {
+  transform: translateY(2px);
+  box-shadow: 0 0 0 var(--win-edge), 0 1px 3px rgb(0 0 0 / 0.3);
+}
+
+.milestone-win:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.milestone-win-icon {
+  font-size: 1.05rem;
+  line-height: 1;
+}
+
+/* The next battle's button calls you to it */
+.milestone.next .milestone-win {
+  --win-face: var(--accent);
+  color: var(--accent-text);
+  border-color: color-mix(in srgb, #fff 25%, transparent);
+  animation: win-beckon 2.4s ease-in-out infinite;
+}
+
+@keyframes win-beckon {
+  0%, 100% { box-shadow: 0 4px 0 var(--win-edge), 0 6px 10px rgb(0 0 0 / 0.25), 0 0 0 0 color-mix(in srgb, var(--accent) 50%, transparent); }
+  50% { box-shadow: 0 4px 0 var(--win-edge), 0 6px 10px rgb(0 0 0 / 0.25), 0 0 0 6px color-mix(in srgb, var(--accent) 0%, transparent); }
+}
+
+.milestone.defeated .milestone-win {
+  --win-face: #e0a91b;
+  --win-edge: #8a5a06;
+  color: #3b2600;
+  border-color: #ffe08a;
+  /* A shine that sweeps across now and then, over the gold */
+  background:
+    linear-gradient(110deg, transparent 40%, rgb(255 255 255 / 0.65) 50%, transparent 60%) no-repeat,
+    linear-gradient(180deg, #ffd65a, #e0a91b 60%, #c98a0c);
+  background-size: 250% 100%, 100% 100%;
+  background-position: 160% 0, 0 0;
+  text-shadow: 0 1px 0 rgb(255 255 255 / 0.4);
+  animation: win-shine 5s ease-in-out 1s infinite;
+}
+
+@keyframes win-shine {
+  0%, 80% { background-position: 160% 0, 0 0; }
+  100% { background-position: -60% 0, 0 0; }
+}
+
+/* Just won: the trophy pops in with a burst */
+.milestone.just-defeated .milestone-win {
+  animation: win-pop 0.7s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+
+.milestone.just-defeated .milestone-win-icon {
+  display: inline-block;
+  animation: win-trophy 0.9s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+
+.milestone.just-defeated .milestone-row {
+  position: relative;
+}
+
+.milestone.just-defeated .milestone-win::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  translate: -50% -50%;
+  box-shadow:
+    0 -26px 0 #ffd65a, 18px -18px 0 #fff3b0, 26px 0 0 #ffd65a, 18px 18px 0 #fff3b0,
+    0 26px 0 #ffd65a, -18px 18px 0 #fff3b0, -26px 0 0 #ffd65a, -18px -18px 0 #fff3b0;
+  animation: win-burst 0.8s ease-out forwards;
+  pointer-events: none;
+}
+
+@keyframes win-pop {
+  0% { transform: translateY(2px) scale(0.85); }
+  45% { transform: translateY(-4px) scale(1.18); filter: brightness(1.5); }
+  100% { transform: translateY(-2px) scale(1); }
+}
+
+@keyframes win-trophy {
+  0% { transform: scale(0) rotate(-40deg); }
+  60% { transform: scale(1.5) rotate(12deg); }
+  100% { transform: none; }
+}
+
+@keyframes win-burst {
+  0% { opacity: 1; scale: 0.3; }
+  100% { opacity: 0; scale: 1.6; }
+}
+
+@media (max-width: 560px) {
+  .milestone-win {
+    padding: 7px 10px;
+  }
+  .milestone-win-label {
+    display: none;
+  }
 }
 
 .milestone-main {
@@ -1145,10 +1262,6 @@ textarea {
   filter: grayscale(1);
 }
 
-.milestone.just-defeated {
-  animation: defeated-row 1.6s ease-out;
-}
-
 .milestone.just-defeated .milestone-main .trainer-sprite {
   transform-origin: 50% 90%;
   animation: trainer-knocked-out 1.6s ease-in-out;
@@ -1170,6 +1283,10 @@ textarea {
   100% { opacity: 0.55; }
 }
 
+.milestone.just-defeated > .milestone-row > :not(.milestone-win) {
+  animation: defeated-row 1.6s ease-out;
+}
+
 /* Just caught (celebrations.ts): the Pokémon pops out of the ball and wiggles */
 .just-caught {
   display: inline-flex;
@@ -1188,8 +1305,12 @@ textarea {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .milestone.just-defeated,
+  .milestone.just-defeated > .milestone-row > *,
   .milestone.just-defeated .milestone-main .trainer-sprite,
+  .milestone.next .milestone-win,
+  .milestone-win-icon,
+  .milestone.defeated .milestone-win,
+  .milestone-win::before,
   .just-caught {
     animation: none;
   }

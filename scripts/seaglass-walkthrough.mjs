@@ -28,7 +28,9 @@ const text = (html) =>
 const MON = /^(.+?)\s*\((?:[^)]*?,\s*)?Lv\.?\s*(\d+)\)$/i;
 
 /**
- * Every trainer in the walkthrough's tables, in page order: `{ page, trainer, team }`, where
+ * Every trainer in the walkthrough's tables, in page order: `{ page, section, subsection,
+ * trainer, team }` (section and subsection: the h2 and h3 headings above its table; `where`, the
+ * walkthrough's "Location:" line, when it has one), where
  * each team member is `{ species: string[], level }` (several species when the site lists
  * one per starter, "Treecko / Torchic / Mudkip"). Species are as the site spells them.
  * Null when the pages haven't been downloaded.
@@ -38,16 +40,24 @@ export function readWalkthroughTeams() {
   const trainers = [];
   for (let page = 1; page <= PARTS; page++) {
     const html = readFileSync(`${WALKTHROUGH_DIR}/part-${page}.html`, "utf8");
-    for (const table of html.match(/<table[\s\S]*?<\/table>/g) ?? []) {
+    // The page's section headings say where its trainers are ("Route 104 – Heading Toward…")
+    let section = null;
+    let subsection = null;
+    for (const [table, level, heading] of html.matchAll(/<table[\s\S]*?<\/table>|<h([23])[^>]*>([\s\S]*?)<\/h\1>/g)) {
+      if (level === "2") [section, subsection] = [text(heading), null];
+      if (level === "3") subsection = text(heading);
+      if (level) continue;
       let current = null;
       for (const row of table.split(/<\/tr>/)) {
         const cells = row.split(/<\/t[dh]>/).map(text).filter(Boolean);
         if (cells.length === 0) continue;
         const mon = cells[0].match(MON);
+        const where = cells[0].match(/^Location\s*:\s*(.+)/i);
+        if (where && current && !current.where) current.where = where[1];
         if (mon) {
           current?.team.push({ species: mon[1].split("/").map((s) => s.trim()), level: Number(mon[2]) });
         } else if (cells.length === 1 && !/^Location\s*:/i.test(cells[0]) && !/\[show\]/.test(cells[0])) {
-          current = { page, trainer: cells[0], team: [] };
+          current = { page, section, subsection, trainer: cells[0], team: [] };
           trainers.push(current);
         }
       }

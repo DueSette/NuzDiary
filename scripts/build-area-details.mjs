@@ -18,6 +18,9 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 
 import { decompTrainers, makeSpeciesLookup } from "./decomp-trainers.mjs";
 import { readPdfText, toLines } from "./pdf-text.mjs";
 import { readXlsx } from "./xlsx-text.mjs";
+import { makeSpeciesResolver } from "./seaglass-doc.mjs";
+import { readWalkthroughTeams } from "./seaglass-walkthrough.mjs";
+import { runAndBunParties, RUN_AND_BUN_TRAINERS } from "./run-and-bun-sets.mjs";
 
 const ROOT = "data-source/decomps/";
 const OUT = "src/data/area-details/";
@@ -883,8 +886,185 @@ function inclementItems() {
   return [...base, ...added];
 }
 
+// ---------- Run & Bun ----------
+// Every trainer's team from dekzeh's calc (data-source/hacks/run-and-bun/gen8.js, see
+// run-and-bun-sets.mjs). The hack keeps Emerald's maps and most of its trainers, so each one is
+// placed where Emerald's trainer of that name stands; the ones the calc names after their place
+// ("Team Magma Grunt Magma Hideout #4") by that place. Bosses are milestones already.
+
+/** A place named in the calc's trainer name → the place (or [sub-place, area]) */
+const RUN_AND_BUN_PLACES = [
+  [/Magma Hideout/i, "Team Magma Hideout"],
+  [/Aqua Hideout/i, "Team Aqua Hideout"],
+  [/Mt\.? ?Pyre/i, "Mt. Pyre"],
+  [/Mt\.? ?Chimney/i, "Mt. Chimney"],
+  [/Space ?Cent(er|re)?/i, ["Space Center", "Mossdeep City"]],
+  [/Weather ?Inst(itute)?/i, ["Weather Institute", "Route 119"]],
+  [/Seafloor ?Cavern/i, "Seafloor Cavern"],
+  [/Petalburg Woods/i, "Petalburg Woods"],
+  [/Museum/i, ["Oceanic Museum", "Slateport City"]],
+  [/^Winstrate /, ["Winstrates' House", "Route 111"]],
+];
+
+function runAndBunTrainers() {
+  const parties = runAndBunParties(speciesList);
+  if (!parties) return null;
+  const bosses = new Set(Object.values(RUN_AND_BUN_TRAINERS).flatMap((n) => (Array.isArray(n) ? n : Object.values(n))));
+  // Emerald's trainers: where each stands, in the order of its area details
+  const emerald = JSON.parse(readFileSync(`${OUT}emerald.json`, "utf8"));
+  const emeraldAreas = JSON.parse(readFileSync("src/data/encounters/emerald.json", "utf8")).areas;
+  const areaName = new Map(emeraldAreas.map((a) => [a.id, a.name]));
+  const areaOrder = new Map(emeraldAreas.map((a, i) => [a.id, i]));
+  const person = (name) => key(name.replace(/\s+and\s+/gi, " & ").split("&")[0].trim().split(" ").pop());
+  const byName = new Map();
+  const byPerson = new Map();
+  let order = 0;
+  for (const [areaId, { trainers }] of Object.entries(emerald)) {
+    for (const t of trainers) {
+      const spot = { name: t.name, area: areaName.get(areaId), place: t.place, rank: areaOrder.get(areaId) * 1000 + order++ };
+      byName.set(key(t.name.replace(/\s+and\s+/gi, " & ")), spot);
+      byPerson.set(person(t.name), byPerson.has(person(t.name)) ? null : spot); // null: more than one
+    }
+  }
+  const seen = new Set();
+  const placed = [];
+  const unmatched = [];
+  for (const [calcName, team] of parties) {
+    const name = calcName.trim().replace(/[♀♂]/g, "");
+    // (Steven at the Space Center is your partner, not a trainer to beat)
+    if (bosses.has(calcName) || seen.has(name) || /^Trainer Steven/.test(name)) continue;
+    seen.add(name);
+    const mons = team.map((m) => [m.species, m.level]);
+    const same = byName.get(key(name.replace(/\s+and\s+/gi, " & ")));
+    const spot = same ?? byPerson.get(person(name));
+    if (spot) {
+      // The same trainer as Emerald's: Emerald's spelling ("Twins Amy & Liv", not "Twins Amy And Liv")
+      const shown = same ? same.name : name;
+      placed.push({ rank: spot.rank, map: { place: spot.place ? [spot.place, spot.area] : spot.area, trainers: [{ name: shown, mons }], items: [] } });
+      continue;
+    }
+    const where = RUN_AND_BUN_PLACES.find(([re]) => re.test(name));
+    if (where) {
+      // "Team Magma Grunt Magma Hideout #4" → "Team Magma Grunt"
+      const shown = where[0].source.startsWith("^") ? name : name.replace(where[0], "").replace(/\s*#\s*\w+/g, "").replace(/\s*&\s*Grunt.*$/, "s").replace(/\s+/g, " ").trim();
+      placed.push({ rank: Infinity, map: { place: where[1], trainers: [{ name: shown, mons }], items: [] } });
+    } else unmatched.push(name);
+  }
+  if (unmatched.length) console.log(`  run-and-bun: no place for ${unmatched.length} trainers (${unmatched.join(", ")})`);
+  return placed.sort((a, b) => a.rank - b.rank).map((p) => p.map);
+}
+
+// ---------- Radical Red ----------
+// Its documented trainers (mini bosses, optional bosses, Team Rocket and post-game fights) from
+// radicalredtracker.com's data, saved as data-source/hacks/radical-red/bosses.js: species and
+// levels only. A level given as "Highest Lv −3" scales with the highest level in your party.
+// The tracker lists no other trainers, so the routes' regular ones aren't here.
+
+const RADICAL_RED = "data-source/hacks/radical-red/bosses.js";
+/** The tracker's place (the first part of a title, shortened) → the place, or [sub-place, area] */
+const RADICAL_RED_PLACES = {
+  "VIRID. FOREST": "Viridian Forest", "NUGG. BRIDGE": ["Nugget Bridge", "Route 24"], "DIG HOUSE": ["Dig House", "Cerulean City"],
+  "GAME CORNER": ["Game Corner", "Celadon City"], "ROCKET HIDE.": ["Rocket Hideout", "Celadon City"], "SILPH CO.": ["Silph Co.", "Saffron City"],
+  "PKMN TOWER": "Pokémon Tower", "CINNABAR GYM": ["Cinnabar Gym", "Cinnabar Island"], "INDIGO PLAT.": ["Indigo Plateau", "Victory Road"],
+  "CELADON HOTEL": ["Celadon Hotel", "Celadon City"], "CERULEA. CAVE": "Cerulean Cave", "MANSION F4": "Pokémon Mansion",
+  "OAK'S LAB": ["Oak's Lab", "Pallet Town"], "SEAFOAM ISL.": "Seafoam Islands", "ONE ISLAND": ["One Island", "Kindle Road"],
+  "TREASURE BEA.": "Treasure Beach", "TWO ISLAND": ["Two Island", "Cape Brink"], JOYFUL: ["Joyful Game Corner", "Cape Brink"],
+};
+const rrCase = (text) => text.toLowerCase().replace(/(^|[\s(.&'-])(\p{L})/gu, (_, a, b) => a + b.toUpperCase()).replace(/\bPkmn\b/g, "Pokémon");
+
+function radicalRedTrainers() {
+  if (!existsSync(RADICAL_RED)) return null;
+  const text = readFileSync(RADICAL_RED, "utf8");
+  // The site's script: a JSON document in a template string, read as text and parsed, never run
+  const start = text.indexOf("JSON.parse(`") + "JSON.parse(`".length;
+  const data = JSON.parse(text.slice(start, text.indexOf("`)", start)).replace(/\\\\/g, "\\"));
+  const bases = [...speciesList].sort((a, b) => b.length - a.length);
+  const species = (raw) => {
+    const name = bases.find((b) => key(raw) === key(b) || key(raw).startsWith(key(b)) && raw.startsWith(b.split(/[ -]/)[0] + "-"));
+    if (!name) throw new Error(`${RADICAL_RED}: unknown Pokémon "${raw}"`);
+    return name;
+  };
+  const maps = [];
+  for (const category of data.categories) {
+    if (!/Mini|Optional|Rocket|Postgame/.test(category.name)) continue;
+    for (const boss of category.bosses) {
+      const parts = boss.title.split(" · ").map((p) => p.trim()).filter(Boolean);
+      if (["PARTNER", "GYM LEADER", "ELITE FOUR"].includes(parts[0])) continue;
+      const joyful = parts[0] === "JOYFUL";
+      const where = RADICAL_RED_PLACES[parts[0]] ?? rrCase(parts[0]);
+      // "LASS · ANN · & · GENTLEMAN · BROOKS" → "Lass Ann & Gentleman Brooks"; gauntlet steps go in the note
+      const who = parts.slice(joyful ? 2 : 1).filter((p) => !/^(GAUNTLET|FINAL BATTLE|SECRET ROOM)/.test(p));
+      const steps = parts.slice(1).filter((p) => /^(GAUNTLET|FINAL BATTLE|SECRET ROOM)/.test(p));
+      const levels = boss.pokemon.map((p) => p.level.match(/^Highest Lv\s*([+-]?\s*\d+)?$/));
+      const scales = levels.every(Boolean);
+      const mons = boss.pokemon.map((p, i) => [species(p.species), scales ? Number((levels[i][1] ?? "0").replace(/\s/g, "")) : Number(p.level)]);
+      if (!scales && levels.some(Boolean)) console.log(`  radical-red: ${boss.title} mixes fixed and scaling levels; skipped`);
+      if (!scales && mons.some(([, level]) => !Number.isFinite(level))) continue;
+      const note = [category.name === "Postgame" && "Post-game", category.name === "Optional Bosses" && "Optional", ...steps.map(titleCase), boss.subtitle && rrCase(boss.subtitle)]
+        .filter(Boolean)
+        .join(" · ");
+      maps.push({
+        place: where,
+        trainers: [{ name: rrCase(who.join(" ")), mons, ...(scales && { relative: "party" }), ...(note && { note }), ...(category.name === "Postgame" && { keep: true }) }],
+        items: [],
+      });
+    }
+  }
+  return maps;
+}
+
+// ---------- Emerald Seaglass ----------
+// Its regular trainers (species and levels) from Mr. Walkthroughs' walkthrough, saved in
+// data-source/hacks/seaglass-walkthrough (see seaglass-walkthrough.mjs): each one goes to the
+// place its section heading names. Only the trainers the walkthrough covers; no items.
+
+/** Headings that don't start with the place their trainers stand in */
+const SEAGLASS_SECTIONS = [
+  [/^Back Through Oldale/, "Route 102"],
+  [/^Exiting the Woods/, "Route 104"],
+  [/^Route 106 to Granite/, "Route 106"],
+  [/^Slateport Beach/, "Route 109"],
+  [/^Slateport to Route 110/, "Route 110"],
+  [/^Backtracking to Oldale/, "Route 103"],
+  [/^Rustboro City to Route 104/, "Rustboro City"],
+  [/^Mauville City Gym/, "Mauville Gym"],
+  [/^Mt\. Chimney/, "Mt. Chimney"],
+  [/^Jagged Path/, "Jagged Pass"],
+  [/^Completing Route 110/, "Route 110"],
+  [/^Fortree City Gym/, "Fortree City"], // ("Fortree…" alone would go to Route 119, as in Emerald)
+  [/^Team Magma Hideout/, "Magma Hideout"],
+  [/^Team Aqua Hideout/, ["Team Aqua Hideout", "Lilycove City"]],
+];
+/** Subheadings that are a step of the walkthrough, not a place */
+const NOT_A_PLACE = /Puzzle|Battl|Defeat|Challeng|Leader|Rival|Continuing|Deepest|Reaching|Rematch/i;
+
+function seaglassTrainers() {
+  const teams = readWalkthroughTeams();
+  if (!teams) return null; // the pages aren't there: keep the file as it is
+  const SPELLING = { ninetails: "Ninetales", combuskin: "Combusken", subbull: "Snubbull", tetacool: "Tentacool", roselina: "Roselia", exeguttor: "Exeggutor" };
+  const resolve = makeSpeciesResolver(speciesList);
+  const species = (raw) => {
+    try {
+      return resolve(SPELLING[key(raw)] ?? raw);
+    } catch {
+      console.warn(`  emerald-seaglass: unknown Pokémon "${raw}" in the walkthrough`);
+      return null;
+    }
+  };
+  return teams.map((t) => {
+    const section = t.section.replace(/\s*\(.*?\)/g, "");
+    const place = SEAGLASS_SECTIONS.find(([re]) => re.test(section))?.[1] ?? section;
+    const sub = t.subsection && !NOT_A_PLACE.test(t.subsection) ? t.subsection.replace(/^The /, "") : null;
+    const mons = t.team.map((m) => [species(m.species[0]), m.level]).filter(([name]) => name);
+    return { place: sub ? [sub, place].flat() : place, follow: true, trainers: [{ name: t.trainer, mons }], items: [] };
+  });
+}
+
 const HACKS = {
   "inclement-emerald": () => [...inclementMapTrainers(), ...inclementTrainers(), ...inclementItems()],
+  "emerald-seaglass": () => seaglassTrainers(),
+  "run-and-bun": () => runAndBunTrainers(),
+  "radical-red": () => radicalRedTrainers(),
   "renegade-platinum": () => [...drayanoTrainers("renegade-platinum-trainers.txt"), ...renegadeItems()],
   "sacred-gold": (areas) => [...drayanoTrainers("sgss-trainers.txt"), ...sacredGoldItems(areas)],
   "storm-silver": (areas) => [...drayanoTrainers("sgss-trainers.txt"), ...sacredGoldItems(areas)],
@@ -1031,7 +1211,17 @@ function machineName(name, machines) {
 
 mkdirSync(OUT, { recursive: true });
 
-for (const [gameId, build] of [...Object.entries(GAMES), ...Object.entries(HACKS)]) {
+// ---------- Games with a builder of their own ----------
+// scripts/area-details/<file>.mjs: `export const games = ["x", "y"]` and `export default function
+// build(areas, gameId)`, which returns the same maps as the builders above ({ place, trainers,
+// items, follow? }), or null when its sources aren't in data-source/ (the file is then kept).
+const OWN_BUILDERS = {};
+for (const file of existsSync("scripts/area-details") ? readdirSync("scripts/area-details").filter((f) => f.endsWith(".mjs")).sort() : []) {
+  const module = await import(`./area-details/${file}`);
+  for (const gameId of module.games) OWN_BUILDERS[gameId] = (areas) => module.default(areas, gameId);
+}
+
+for (const [gameId, build] of [...Object.entries(GAMES), ...Object.entries(HACKS), ...Object.entries(OWN_BUILDERS)]) {
   const { areas } = JSON.parse(readFileSync(`src/data/encounters/${gameId}.json`, "utf8"));
   // Battles the roadmap already shows as milestones (leaders, rivals...) aren't listed again.
   const { milestones } = JSON.parse(readFileSync(`src/data/milestones/${gameId}.json`, "utf8"));
@@ -1058,7 +1248,12 @@ for (const [gameId, build] of [...Object.entries(GAMES), ...Object.entries(HACKS
   // The last area something was placed in: a doc's places come in story order, so a place
   // that isn't an area (a gym, a building) goes with the one before it.
   let previous = null;
-  for (const map of build(areas)) {
+  const maps = build(areas);
+  if (!maps) {
+    console.log(`Skipping ${gameId}: its sources aren't in data-source/`);
+    continue;
+  }
+  for (const map of maps) {
     if (!map.trainers.length && !map.items.length) continue;
     // A place, or for the docs [sub-place, place] ("Oreburgh Gym" in "Oreburgh City").
     const candidates = [map.place].flat();
@@ -1083,12 +1278,13 @@ for (const [gameId, build] of [...Object.entries(GAMES), ...Object.entries(HACKS
       // Rivals, leaders and the like are milestones already.
       if (/RIVAL|LEADER|ELITE|CHAMPION|EXECUTIVE|COMMANDER|BOSS/.test(t.className ?? "")) continue;
       const person = key(t.name.split(" ").pop());
-      if (bosses.has(person) || bosses.has(key(t.name))) continue;
+      // (`keep`: a later fight with someone the roadmap has a battle for, e.g. a post-game rematch)
+      if (!t.keep && (bosses.has(person) || bosses.has(key(t.name)))) continue;
       // The same trainer can stand on several maps of one area (or be listed twice for a
       // rematch); keep the first.
       const signature = `${t.name}|${t.mons.map((m) => m.join(":")).join(",")}`;
       if (entry.trainers.some((x) => `${x.name}|${x.mons.map((m) => m.join(":")).join(",")}` === signature)) continue;
-      entry.trainers.push({ name: t.name, mons: t.mons, ...(t.relative ? { relative: true } : {}), ...(t.note ? { note: t.note } : {}), ...at });
+      entry.trainers.push({ name: t.name, mons: t.mons, ...(t.relative ? { relative: t.relative } : {}), ...(t.note ? { note: t.note } : {}), ...at });
       trainerCount++;
     }
     entry.items.push(...map.items.map((item) => ({ ...item, name: machineName(item.name, MACHINES[gameId]), ...at })));

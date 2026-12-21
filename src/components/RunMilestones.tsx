@@ -92,7 +92,7 @@ interface MilestoneItemProps {
   onOpen: () => void;
 }
 
-/** One battle: a tick box for "beaten", then the trainer; click it to see their team. */
+/** One battle: the trainer (click to see their team), then a big "Win" button to mark it beaten. */
 export function MilestoneItem({ milestone, team, playingAs, isDefeated, isNext, isOpen, onToggle, onOpen }: MilestoneItemProps) {
   return (
     <li
@@ -100,14 +100,6 @@ export function MilestoneItem({ milestone, team, playingAs, isDefeated, isNext, 
       style={{ "--type-1": TYPE_COLORS[milestone.type ?? ""] ?? "transparent" } as CSSProperties}
     >
       <div className="milestone-row">
-        <button
-          className="milestone-check"
-          onClick={onToggle}
-          aria-pressed={isDefeated}
-          title={isDefeated ? "Mark as not beaten" : "Mark as beaten"}
-        >
-          {isDefeated ? "✓" : ""}
-        </button>
         <button className="milestone-main" onClick={onOpen}>
           <TrainerSprite sprites={milestoneSprites(milestone, playingAs)} name={milestoneName(milestone, playingAs)} size={56} />
           <span className={`milestone-kind kind-${milestone.kind}`}>{KIND_LABELS[milestone.kind]}</span>
@@ -133,6 +125,15 @@ export function MilestoneItem({ milestone, team, playingAs, isDefeated, isNext, 
             }}
           />
         )}
+        <button
+          className="milestone-win"
+          onClick={onToggle}
+          aria-pressed={isDefeated}
+          title={isDefeated ? "Beaten! Click to undo" : "Mark this battle as won"}
+        >
+          <span className="milestone-win-icon" aria-hidden="true">{isDefeated ? "🏆" : "⚔️"}</span>
+          <span className="milestone-win-label">{isDefeated ? "Won" : "Win"}</span>
+        </button>
       </div>
       {isOpen && (team.length > 0 ? <TrainerTeam team={team} /> : <p className="milestone-no-team">{NO_TEAM_HINT}.</p>)}
     </li>

@@ -1,6 +1,6 @@
 import { caughtKey, justHappened } from "../celebrations";
 import { useEffect, useState } from "react";
-import { capLevel, loadAreaDetails, trainerLevel, type AreaDetails, type AreaDetailsData, type AreaItem, type AreaTrainer } from "../data/areaDetails";
+import { capLevel, loadAreaDetails, signedOffset, trainerLevel, trainerLevelLabel, type AreaDetails, type AreaDetailsData, type AreaItem, type AreaTrainer } from "../data/areaDetails";
 import type { Area } from "../data/encounterData";
 import { dupeSpecies } from "../data/evolutions";
 import { aceLevel, KIND_LABELS, milestoneName, scalesWithPlayer, teamFor, type Milestone, type TeamMember } from "../data/milestones";
@@ -275,8 +275,15 @@ function AreaStop({ area, encounter, owned, details, levelCap, skipped, reveal, 
   const now = trainers.filter((t) => !isLater(t));
   const later = trainers.filter(isLater);
   const levels = now.filter((t) => !t.relative).map(trainerLevel);
-  const relativeLevels = now.filter((t) => t.relative).map(trainerLevel);
-  const levelSummary = [levels.length ? `Lv. ${levelRange(levels)}` : "", relativeLevels.length ? capRange(relativeLevels) : ""].filter(Boolean).join(", ");
+  const relativeLevels = now.filter((t) => t.relative === true).map(trainerLevel);
+  const partyLevels = now.filter((t) => t.relative === "party").map(trainerLevel);
+  const levelSummary = [
+    levels.length ? `Lv. ${levelRange(levels)}` : "",
+    relativeLevels.length ? capRange(relativeLevels) : "",
+    partyLevels.length ? `Your Lv. ${offsetRange(partyLevels)}` : "",
+  ]
+    .filter(Boolean)
+    .join(", ");
   const hidden = items.filter((i) => i.hidden).length;
   return (
     <li
@@ -403,6 +410,12 @@ function capRange(offsets: number[]) {
   return min === max ? capLevel(min) : `${capLevel(min)} to ${capLevel(max)}`;
 }
 
+/** "−5 to −2", or "−3" when they're all the same (offsets from your party's highest level) */
+function offsetRange(offsets: number[]) {
+  const [min, max] = [Math.min(...offsets), Math.max(...offsets)];
+  return min === max ? signedOffset(min) : `${signedOffset(min)} to ${signedOffset(max)}`;
+}
+
 /** Things in the area itself first, then each place within or next to it. */
 function byPlace<T extends AreaTrainer | AreaItem>(things: T[]): [string | undefined, T[]][] {
   const groups = new Map<string | undefined, T[]>();
@@ -428,9 +441,15 @@ function TrainerList({ trainers }: { trainers: AreaTrainer[] }) {
                 <span className="area-trainer-team">
                   {trainer.mons.map(([name, level], j) => (
                     <SpeciesLink key={j} species={name}>
-                      <span className="area-trainer-mon" title={`${name} ${trainer.relative ? `at ${capLevel(level)}` : `Lv. ${level}`}`}>
+                      <span className="area-trainer-mon" title={`${name} ${trainer.relative === true ? `at ${capLevel(level)}` : trainerLevelLabel(trainer, level)}`}>
                         <Sprite species={name} size={44} />
-                        <small>{trainer.relative ? capLevel(level).replace("Cap ", "").replace(/^Cap$/, "cap") : level}</small>
+                        <small>
+                          {trainer.relative === "party"
+                            ? signedOffset(level)
+                            : trainer.relative
+                              ? capLevel(level).replace("Cap ", "").replace(/^Cap$/, "cap")
+                              : level}
+                        </small>
                       </span>
                     </SpeciesLink>
                   ))}
