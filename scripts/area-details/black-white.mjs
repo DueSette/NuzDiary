@@ -265,8 +265,6 @@ function pageTrainers(toks, gameId) {
       if (game && game !== "BW" && !/^(BLACK|WHITE)$/.test(game)) continue;
       const cls = plain(tok.named.class);
       if (/Leader|Elite Four|Champion/i.test(cls)) continue;
-      // The roadmap's battle with him is spelt "Ghestsis", so the usual skip of milestone bosses misses him.
-      if (/Ghetsis/i.test(plain(tok.named.name))) continue;
       const mons = [];
       for (let j = i + 1; j < toks.length && toks[j].template !== "party/end" && toks[j].template !== "party"; j++) {
         if (toks[j].template === "pokémon") mons.push([speciesName(toks[j].named.pokemon), Number(plain(toks[j].named.level))]);

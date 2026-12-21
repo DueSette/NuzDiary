@@ -30,6 +30,12 @@ const games = read("games.json");
 for (const battle of routes.emrunbun) {
   if (battle.value === "mb2" && battle.name === "Victory Road") battle.value = "mb3";
 }
+// Names nuzlocke.app misspells
+for (const trainers of Object.values(league)) {
+  for (const trainer of Object.values(trainers)) {
+    if (trainer?.name === "Ghestsis") trainer.name = "Ghetsis";
+  }
+}
 // Run & Bun battles nuzlocke.app leaves out, with their teams from dekzeh's calc (run-and-bun-sets.mjs)
 if (existsSync("data-source/hacks/run-and-bun/gen8.js")) {
   for (const [id, name, location, group, before] of RUN_AND_BUN_ADDED) {

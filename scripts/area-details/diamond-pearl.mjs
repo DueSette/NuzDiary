@@ -76,15 +76,10 @@ const PLACES = {
   FullmoonIsland: ["Fullmoon Island", "Canalave City"],
 };
 const placeOf = (name) => PLACES[name.replace(/[^A-Za-z0-9]/g, "")] ?? name;
-/**
- * A gym's place, so its trainers show under a "Gym" heading: "Gym" in its city's own area
- * ("Eterna Gym" would be read as Eterna City itself), else "Veilstone Gym" with the area the
- * city is shown with.
- */
-const gymPlace = (city, areas) => {
+/** A gym's place: "Veilstone Gym", with the area its city is shown with. */
+const gymPlace = (city) => {
   const town = city.replace(/ (City|Town)$/, "");
-  const area = [placeOf(city.replace(/ /g, ""))].flat().pop();
-  return areas.some((a) => key(a.name) === key(city)) ? ["Gym", city] : [`${town} Gym`, area];
+  return [`${town} Gym`, [placeOf(city.replace(/ /g, ""))].flat().pop()];
 };
 
 /** A Bulbapedia page title → the place: "Sinnoh Route 201" → "Route 201", "Victory Road (Sinnoh)" → "Victory Road" */
@@ -322,9 +317,9 @@ export default function build(areas, gameId) {
     }
     // "LocationNames_Text_Route201" → "Route201"
     const location = (header.locationName ?? dir).replace(/^LocationNames_Text_/, "");
-    // "Oreburgh City" for a gym's map: its trainers go under a "Gym" heading
+    // "Oreburgh City" for a gym's map: its trainers go under an "Oreburgh Gym" heading
     const city = /_gym/.test(dir) && location.replace(/(City|Town)$/, " $1");
-    fromMaps.push({ place: city ? gymPlace(city, areas) : placeOf(location), trainers, items: [] });
+    fromMaps.push({ place: city ? gymPlace(city) : placeOf(location), trainers, items: [] });
   }
 
   // The pages' trainers that no map has, where the page puts them
@@ -333,7 +328,7 @@ export default function build(areas, gameId) {
     if (placedIds.has(id)) continue;
     const shown = trainer(dp[id]);
     if (!shown) continue;
-    const place = /^(\w+) Gym$/.test(page) ? gymPlace(page.replace(/ Gym$/, " City"), areas) : pagePlace(page);
+    const place = /^(\w+) Gym$/.test(page) ? gymPlace(page.replace(/ Gym$/, " City")) : pagePlace(page);
     added.push({ place: Array.isArray(place) || !part ? place : [part, place], trainers: [shown], items: [] });
     placedIds.add(id);
   }
@@ -342,7 +337,7 @@ export default function build(areas, gameId) {
   }
 
   // Eterna Gym's trainers come before the Galactic building's, the rest after the maps' own.
-  const gym = added.filter((m) => [m.place].flat()[0] === "Gym");
+  const gym = added.filter((m) => [m.place].flat()[0] === "Eterna Gym");
   const items = wikiItems(pages, gameId === "pearl" ? "P" : "D");
   return [...gym, ...fromMaps, ...added.filter((m) => !gym.includes(m)), ...items];
 }

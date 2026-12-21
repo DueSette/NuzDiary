@@ -1238,7 +1238,8 @@ for (const [gameId, build] of [...Object.entries(GAMES), ...Object.entries(HACKS
     const areaId = attached?.[1].map((name) => areaByName.get(name)).find(Boolean);
     if (areaId) return [areaId, attached[1].includes(key(attached[2])) ? null : attached[2]];
     const direct = areaFor(place);
-    return direct ? [direct, null] : null;
+    // (Only found by an area name it starts with: "Eterna Gym" → Eterna City)
+    return direct ? [direct, null, true] : null;
   };
 
   const details = {};
@@ -1262,7 +1263,9 @@ for (const [gameId, build] of [...Object.entries(GAMES), ...Object.entries(HACKS
       placed = placeFor(candidate);
       if (!placed) continue;
       // Found by the place it's in: show the sub-place's name, unless it's just a part of it.
-      if (i > 0 && !placed[1] && !PART_OF_AREA.test(candidates[0])) placed = [placed[0], candidates[0]];
+      // So is a doc's sub-place found by the area name it starts with ("Eterna Gym" → Eterna City).
+      const subPlace = i > 0 || (placed[2] && candidates.length > 1);
+      if (subPlace && !placed[1] && !PART_OF_AREA.test(candidates[0])) placed = [placed[0], candidates[0]];
       break;
     }
     if (!placed && map.follow && previous) placed = [previous, candidates[0]];
