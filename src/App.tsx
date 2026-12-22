@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Credits } from "./components/Credits";
 import { NewRunForm } from "./components/NewRunForm";
+import { ThemeMenu } from "./components/ThemeMenu";
 import { PageHeader } from "./components/PageHeader";
 import { RunDetail } from "./components/RunDetail";
 import { RunHero } from "./components/RunHero";
@@ -115,6 +116,7 @@ function App() {
             New run
           </button>
         )}
+        <ThemeMenu />
       </PageHeader>
       {errorBanner}
       {featured ? (

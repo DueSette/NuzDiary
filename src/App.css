@@ -26,6 +26,55 @@
   }
 }
 
+/* Themes from the gear menu (src/theme.ts). "Default" is the two palettes above, following the
+   system; the others fix one palette. :root[data-theme] outranks the media query's :root. */
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #f4f4f6;
+  --surface: #ffffff;
+  --text: #1a1a1a;
+  --text-muted: #61616b;
+  --border: #dcdce2;
+  --accent: #d1263b;
+  --accent-text: #ffffff;
+}
+
+/* Floral: sunny yellows and oranges on leafy greens */
+:root[data-theme="floral"] {
+  color-scheme: light;
+  --bg: #ffe066;
+  --surface: #fff8dc;
+  --text: #1d3b12;
+  --text-muted: #4f6b2a;
+  --border: #9ccc4a;
+  --accent: #f76707;
+  --accent-text: #ffffff;
+  background-image:
+    radial-gradient(circle at 8% 12%, rgba(247, 103, 7, 0.55) 0 7%, transparent 22%),
+    radial-gradient(circle at 92% 30%, rgba(47, 158, 68, 0.5) 0 9%, transparent 26%),
+    radial-gradient(circle at 20% 78%, rgba(47, 158, 68, 0.45) 0 8%, transparent 24%),
+    radial-gradient(circle at 80% 92%, rgba(253, 126, 20, 0.5) 0 6%, transparent 20%),
+    radial-gradient(circle at 55% 45%, rgba(255, 255, 255, 0.35) 0 10%, transparent 35%),
+    linear-gradient(160deg, #ffd43b 0%, #ffe066 40%, #c0eb75 100%);
+  background-attachment: fixed;
+}
+
+/* Pastel: soft lavender, mint and pink */
+:root[data-theme="pastel"] {
+  color-scheme: light;
+  --bg: #f3effb;
+  --surface: #fffbfe;
+  --text: #3d3550;
+  --text-muted: #7c7192;
+  --border: #ddd0ef;
+  --accent: #f4a6c0;
+  --accent-text: #4a1f33;
+  background-image:
+    radial-gradient(ellipse 60% 45% at 0% 0%, #cdeee0, transparent 70%),
+    radial-gradient(ellipse 55% 45% at 100% 100%, #fde2ec, transparent 70%);
+  background-attachment: fixed;
+}
+
 * {
   box-sizing: border-box;
 }
@@ -72,7 +121,94 @@ h3 {
 
 .page-header-actions {
   display: flex;
+  align-items: center;
   gap: 8px;
+}
+
+/* ---------- Theme menu (gear at the top right) ---------- */
+.theme-menu {
+  position: relative;
+}
+
+.theme-menu-button {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: color 0.15s, transform 0.3s;
+}
+
+.theme-menu-button:hover,
+.theme-menu-button[aria-expanded="true"] {
+  color: var(--text);
+  transform: rotate(45deg);
+}
+
+.theme-menu-popover {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 50;
+  min-width: 180px;
+  padding: 6px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  box-shadow: 0 12px 32px -8px rgba(0, 0, 0, 0.35);
+}
+
+.theme-menu-title {
+  margin: 4px 8px 6px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+}
+
+.theme-option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 7px 8px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+}
+
+.theme-option:hover {
+  background: color-mix(in srgb, var(--border) 60%, transparent);
+}
+
+.theme-option-current {
+  font-weight: 600;
+}
+
+.theme-swatch {
+  display: flex;
+  overflow: hidden;
+  border-radius: 50%;
+  width: 22px;
+  height: 22px;
+  border: 1px solid var(--border);
+  flex: none;
+}
+
+.theme-swatch span {
+  flex: 1;
+}
+
+.theme-check {
+  margin-left: auto;
+  color: var(--accent);
 }
 
 section h2 {
@@ -3339,6 +3475,12 @@ button.info-evolution-mon:hover {
   color: #f4f4f7;
   background: #0d0d14;
   cursor: pointer;
+  /* Always dark, whatever the theme: its chips use the dark palette */
+  --bg: #17171b;
+  --surface: #222228;
+  --text: #ececf1;
+  --text-muted: #a0a0ab;
+  --border: #34343c;
   box-shadow: 0 24px 60px -30px var(--game-color);
   transition: transform 0.2s ease, box-shadow 0.2s ease;
 }

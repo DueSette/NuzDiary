@@ -22,6 +22,7 @@ import { EncounterForm } from "./EncounterForm";
 import { EncounterTable } from "./EncounterTable";
 import { GameBadge } from "./GameBadge";
 import { Modal } from "./Modal";
+import { ThemeMenu } from "./ThemeMenu";
 import { PageHeader } from "./PageHeader";
 import { evolve, recordDeath, revive } from "../party";
 import { PokemonInfoProvider, type Catching } from "./PokemonInfo";
@@ -227,7 +228,9 @@ export function RunDetail({ run, onChange, onBack, onDelete }: RunDetailProps) {
       <div className="run-detail">
         <Backdrop game={game} hack={hack} />
 
-        <PageHeader title="Run Overview" backLabel="Runs" onBack={onBack} />
+        <PageHeader title="Run Overview" backLabel="Runs" onBack={onBack}>
+          <ThemeMenu />
+        </PageHeader>
 
         <header className={`run-detail-header run-header-${run.status}`}>
           {game && <GameBadge game={game} hack={hack} />}
