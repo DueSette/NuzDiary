@@ -3,13 +3,16 @@
 // Drayano's docs for his hacks); see CREDITS.md.
 
 export interface DexSpecies {
-  /** National Pokédex number */
+  /** National Pokédex number; 0 for a hack's own Pokémon */
   dex: number;
   types: string[];
   /** Base stats: [HP, Attack, Defense, Sp. Atk, Sp. Def, Speed] */
   stats: number[];
   /** [name] or [name, true] for a hidden ability. Empty before Gen 3. */
   abilities: ([string] | [string, true])[];
+  /** Abilities that are always active on top of the chosen one (Elite Redux) */
+  innates?: string[];
+  /** 0 when the source doesn't give it (Elite Redux's own Pokémon) */
   catchRate: number;
   /** Eighths that are female (0 = always male, 8 = always female); -1 when genderless */
   genderRate: number;
@@ -58,11 +61,16 @@ const DEX_IDS: Record<string, string> = {
   black: "black-white", white: "black-white", black2: "black-2-white-2", white2: "black-2-white-2",
   x: "x-y", y: "x-y", omegaruby: "omega-ruby-alpha-sapphire", alphasapphire: "omega-ruby-alpha-sapphire",
   sun: "sun-moon", moon: "sun-moon", ultrasun: "ultra-sun-ultra-moon", ultramoon: "ultra-sun-ultra-moon",
+  sword: "sword-shield", shield: "sword-shield", brilliantdiamond: "brilliant-diamond-shining-pearl", shiningpearl: "brilliant-diamond-shining-pearl",
+  scarlet: "scarlet-violet", violet: "scarlet-violet",
   "renegade-platinum": "renegade-platinum",
   "sacred-gold": "sacred-gold-storm-silver", "storm-silver": "sacred-gold-storm-silver",
+  "elite-redux": "elite-redux",
+  lazarus: "lazarus",
+  "blaze-black": "blaze-black-volt-white", "volt-white": "blaze-black-volt-white",
   "blaze-black-2-redux": "bbvw2-redux", "volt-white-2-redux": "bbvw2-redux",
   "inclement-emerald": "inclement-emerald", "emerald-seaglass": "emerald-seaglass", "radical-red": "radical-red", unbound: "unbound",
-  "emerald-kaizo": "emerald-kaizo", "platinum-kaizo": "platinum-kaizo",
+  "emerald-kaizo": "emerald-kaizo", "new-generations": "new-generations", glazed: "glazed", "blazing-emerald": "blazing-emerald", "platinum-kaizo": "platinum-kaizo",
   // Run & Bun also has every Pokémon up to Gen 8 with official values, the same file as Unbound
   "run-and-bun": "unbound",
   "rising-ruby": "rising-ruby-sinking-sapphire", "sinking-sapphire": "rising-ruby-sinking-sapphire",

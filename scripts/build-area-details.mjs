@@ -15,6 +15,7 @@
 // what changed.
 
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { eliteRedux, erSpecies, hasEliteRedux, mapName as erMapName } from "./elite-redux-data.mjs";
 import { decompTrainers, makeSpeciesLookup } from "./decomp-trainers.mjs";
 import { readPdfText, toLines } from "./pdf-text.mjs";
 import { readXlsx } from "./xlsx-text.mjs";
@@ -555,6 +556,30 @@ function reduxTrainers() {
   return maps;
 }
 
+/**
+ * Blaze Black / Volt White: "Route 2\n---", then one trainer per line, "Youngster Jimmy: Hoothoot
+ * L7, Wurmple L7". Lines starting "*" are the important battles (milestones already). A "D"
+ * after the name is a double battle.
+ */
+function bbvwTrainers() {
+  const lines = readDoc("bbvw-trainers.txt").split(/\r?\n/);
+  const maps = [];
+  let map = null;
+  lines.forEach((line, i) => {
+    if (lines[i + 1]?.trim() === "---") {
+      map = { place: docPlace(line.trim()), follow: true, trainers: [], items: [] };
+      maps.push(map);
+      return;
+    }
+    const m = map && line.match(/^([^*:]+): (.+)$/);
+    if (!m || !/ L\d+/.test(m[2])) return;
+    const double = / D$/.test(m[1]);
+    const mons = [...m[2].matchAll(/([^,]+?) L(\d+)/g)].map(([, species, level]) => [docSpecies(species), Number(level)]);
+    map.trainers.push({ name: m[1].replace(/ D$/, "").replace(/^PKMN /, "Pokémon ").trim(), mons, ...(double ? { note: "Double battle" } : {}) });
+  });
+  return maps.filter((m) => m.trainers.length);
+}
+
 /** "Poké Ball x50", "Lagging Tail (Hidden)" → { name, hidden } */
 function docItem(text) {
   const hidden = /\(Hidden\)/i.test(text);
@@ -816,6 +841,28 @@ function inclementMapTrainers() {
   });
 }
 
+/**
+ * Elite Redux's regular trainers, from its game data (see elite-redux-data.mjs): each trainer's
+ * map and Normal team, in the data's order (the story's). Levels follow the level cap, so
+ * they're shown relative to it (all at the cap). Bosses and rivals are milestones already.
+ */
+function eliteReduxTrainers() {
+  if (!hasEliteRedux()) return null;
+  const er = eliteRedux();
+  const BOSS = /^(Leader|Elite Four|Champion|Aqua Leader|Magma Leader|Aqua Admin|Magma Admin|Pkmn Trainer \d|Monotype Champion|Johto Champ|Buffel)$/;
+  const maps = [];
+  for (const t of er.trainers) {
+    const trainerClass = er.tclassT[t.tclass] ?? "";
+    const place = erMapName(t.map)?.replace(/^Magma Hideout/, "Team Magma Hideout");
+    if (BOSS.test(trainerClass) || !place || /^(Tree Stage|Battle|Trainer Hill|SSTidal)/.test(place) || !t.party?.length) continue;
+    // "Grunt Petalburg Woods" → "Team Aqua Grunt"; "Rick" → "Bug Catcher Rick"
+    const name = t.name.startsWith("Grunt") ? `${trainerClass} Grunt` : `${trainerClass.replace(/ [MF]$|\s*\d+$/, "").replace(/^Pkmn /, "Pokémon ")} ${t.name.replace(/ 1$/, "")}`;
+    const mons = t.party.map((p) => [erSpecies(p.spc).species, 0]);
+    maps.push({ place, trainers: [{ className: "TRAINER_CLASS_" + trainerClass.toUpperCase().replace(/\W+/g, "_"), name, mons, relative: true, ...(t.db && { note: "Double battle" }) }], items: [] });
+  }
+  return maps;
+}
+
 /** "Charizardite_X" → "Charizardite X", "Up - Grade" → "Up-Grade" */
 const inclementItemName = (text) => text.replace(/_/g, " ").replace(/\s*-\s*/g, "-").replace(/\s+/g, " ").replace(/\s*\(x\d+\)$/i, "").trim();
 /** Got some other way than picking it up on the way: shops, trades, wild Pokémon */
@@ -1068,6 +1115,9 @@ const HACKS = {
   "renegade-platinum": () => [...drayanoTrainers("renegade-platinum-trainers.txt"), ...renegadeItems()],
   "sacred-gold": (areas) => [...drayanoTrainers("sgss-trainers.txt"), ...sacredGoldItems(areas)],
   "storm-silver": (areas) => [...drayanoTrainers("sgss-trainers.txt"), ...sacredGoldItems(areas)],
+  "elite-redux": () => eliteReduxTrainers(),
+  "blaze-black": () => bbvwTrainers(),
+  "volt-white": () => bbvwTrainers(),
   "blaze-black-2-redux": () => [...reduxTrainers(), ...reduxItems()],
   "volt-white-2-redux": () => [...reduxTrainers(), ...reduxItems()],
 };

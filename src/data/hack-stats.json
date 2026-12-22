@@ -29,6 +29,58 @@
     ],
     "catchable": 369
   },
+  "elite-redux": {
+    "species": 1170,
+    "generations": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9
+    ],
+    "catchable": 699
+  },
+  "lazarus": {
+    "species": 429,
+    "generations": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9
+    ],
+    "catchable": 300
+  },
+  "blaze-black": {
+    "species": 649,
+    "generations": [
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "catchable": 534
+  },
+  "volt-white": {
+    "species": 649,
+    "generations": [
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "catchable": 534
+  },
   "blaze-black-2-redux": {
     "species": 649,
     "generations": [
@@ -155,5 +207,37 @@
       3
     ],
     "catchable": 345
+  },
+  "new-generations": {
+    "generations": [
+      1,
+      2,
+      3
+    ],
+    "catchable": 207
+  },
+  "glazed": {
+    "generations": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+    ],
+    "catchable": 249
+  },
+  "blazing-emerald": {
+    "generations": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+    ],
+    "catchable": 210
   }
 }

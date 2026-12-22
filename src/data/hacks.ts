@@ -54,6 +54,8 @@ export interface RomHack {
   versionOf?: string;
   /** The pair's name in the New Run picker, on the first version: "Sacred Gold / Storm Silver" */
   pairName?: string;
+  /** Its saves can't be read: it numbers its Pokémon in its own way (Elite Redux) */
+  noSaveSync?: boolean;
 }
 
 export interface Difficulty {
@@ -76,6 +78,9 @@ export interface HackStats {
 
 const RP_DOCS = "https://github.com/zhenga8533-archive/renegade-platinum-wiki/tree/main/data/documentation";
 const SGSS_DOCS = "https://github.com/zhenga8533-archive/sgss-wiki/tree/main/data/documentation";
+const BBVW_DOCS = "https://github.com/zhenga8533-archive/bbvw-wiki/tree/main/src/files";
+const ER_DOCS = "https://github.com/ForwardFeed/ER-nextdex";
+const LAZARUS_DOCS = "https://docs.google.com/spreadsheets/d/1pMw7DLrgIBFWEvCF1pXOEhAl5ksrGZQbS4wasJr7K-Y";
 const REDUX_DOCS = "https://github.com/zhenga8533-archive/bbvw2-redux-wiki/tree/main/data/documentation";
 
 // From nuzlocke.app's lists (scripts/build-app-hacks.mjs): which Pokémon are in each area and
@@ -86,6 +91,8 @@ const RRSS_SUMMARY = "Drayano's take on Omega Ruby/Alpha Sapphire: every Pokémo
 
 const RP_SUMMARY = "Harder trainers with set natures and IVs, a reworked Pokédex and modern typings.";
 const SGSS_SUMMARY = "Tougher trainers, a smoother level curve and many more Pokémon in the wild.";
+const BBVW_SUMMARY = "Drayano's Black/White: every Pokémon up to Gen 5 in the wild, tougher trainers and reworked typings and stats.";
+const BBVW_NOTE = "The docs give wild Pokémon's chances but not their levels.";
 const REDUX_SUMMARY = "Sword/Shield-era stats, abilities and moves, with much harder battles.";
 
 // The modes each hack offers. Where they come from: Drayano's Redux docs (data-source/hacks/
@@ -105,6 +112,13 @@ const INCLEMENT_MODES: Difficulty[] = [
   { id: "hard", name: "Hard", description: "Trainers gain EVs as you progress, up to full spreads." },
   { id: "challenge", name: "Challenge", description: "Hard, and no items from the bag in trainer battles." },
 ];
+// Elite Redux's trainer teams: the game data has a Normal team for every trainer and Elite and
+// Hell teams for the important ones (ForwardFeed's ER-nextdex labels them the same way).
+const ELITE_REDUX_MODES: Difficulty[] = [
+  { id: "normal", name: "Normal", description: "The standard teams (Easy and Ace mode)." },
+  { id: "elite", name: "Elite", description: "Much harder teams for Gym Leaders, bosses and the League." },
+  { id: "hell", name: "Hell", description: "The hardest teams; where a battle has none, its Elite team." },
+];
 const RADICAL_RED_MODES: Difficulty[] = [
   { id: "normal", name: "Normal", description: "The standard teams; you and trainers can have EVs." },
   { id: "minimal-grinding", name: "Normal + Minimal Grinding", description: "No EVs for you or the trainers, so less grinding." },
@@ -121,12 +135,26 @@ export const ROM_HACKS: RomHack[] = [
   { id: "renegade-platinum", name: "Renegade Platinum", baseGameId: "platinum", generation: 4, docsUrl: RP_DOCS, author: "Drayano", mascot: 10007, color: "#4b3a63", summary: RP_SUMMARY },
   { id: "sacred-gold", name: "Sacred Gold", pairName: "Sacred Gold / Storm Silver", baseGameId: "heartgold", generation: 4, docsUrl: SGSS_DOCS, author: "Drayano", mascot: 250, color: "#b8862a", summary: SGSS_SUMMARY },
   { id: "storm-silver", name: "Storm Silver", versionOf: "sacred-gold", baseGameId: "soulsilver", generation: 4, docsUrl: SGSS_DOCS, author: "Drayano", mascot: 249, color: "#56789c", summary: SGSS_SUMMARY },
+  { id: "blaze-black", name: "Blaze Black", pairName: "Blaze Black / Volt White", baseGameId: "black", generation: 5, docsUrl: BBVW_DOCS, author: "Drayano", mascot: 643, color: "#3a2f2f", summary: BBVW_SUMMARY, dataNote: BBVW_NOTE },
+  { id: "volt-white", name: "Volt White", versionOf: "blaze-black", baseGameId: "white", generation: 5, docsUrl: BBVW_DOCS, author: "Drayano", mascot: 644, color: "#7d8fa6", summary: BBVW_SUMMARY, dataNote: BBVW_NOTE },
   { id: "blaze-black-2-redux", name: "Blaze Black 2 Redux", pairName: "Blaze Black 2 / Volt White 2 Redux", baseGameId: "black2", generation: 5, docsUrl: REDUX_DOCS, author: "Drayano", mascot: 10022, color: "#2b2d42", difficulties: REDUX_MODES, summary: REDUX_SUMMARY },
   { id: "volt-white-2-redux", name: "Volt White 2 Redux", versionOf: "blaze-black-2-redux", baseGameId: "white2", generation: 5, docsUrl: REDUX_DOCS, author: "Drayano", mascot: 10023, color: "#6f8fb0", difficulties: REDUX_MODES, summary: REDUX_SUMMARY },
   {
     id: "emerald-seaglass", name: "Emerald Seaglass", baseGameId: "emerald", generation: 9, docsUrl: "https://ko-fi.com/nemo622", author: "Nemo622",
     mascot: 384, color: "#21867a", difficulties: SEAGLASS_MODES, summary: "A GBC-style makeover of Emerald: every Gen 1–3 Pokémon, new types, Following Pokémon and minigames.",
     dataNote: "No encounter levels or rates. Boss teams list species and levels only, and Steven's is unknown.",
+  },
+  {
+    id: "lazarus", name: "Lazarus", baseGameId: "emerald", generation: 9, docsUrl: LAZARUS_DOCS, author: "Nemo622",
+    region: "Ilios", mascot: 936, color: "#8a5a1c", noSaveSync: true,
+    summary: "A new Greek-myth region, Ilios, with Pokémon up to Gen 9, new Megas, quests and bosses whose teams are drawn from pools.",
+    dataNote: "Boss teams are Normal mode's. Regular trainers aren't listed. Saves can't be synced.",
+  },
+  {
+    id: "elite-redux", name: "Elite Redux", baseGameId: "emerald", generation: 9, docsUrl: ER_DOCS, author: "Elite Redux team",
+    basedOn: "Inclement Emerald", mascot: 10076, color: "#5b2a86", difficulties: ELITE_REDUX_MODES, noSaveSync: true,
+    summary: "Inclement Emerald taken further: every Pokémon with three innate abilities on top of its ability, reworked moves and very hard teams.",
+    dataNote: "Levels follow your party and level cap, so they aren't shown. Saves can't be synced. Its own Pokémon have no sprites.",
   },
   {
     id: "inclement-emerald", name: "Inclement Emerald", baseGameId: "emerald", generation: 7, docsUrl: "https://github.com/BuffelSaft/pokeemerald", author: "BuffelSaft",
@@ -155,6 +183,22 @@ export const ROM_HACKS: RomHack[] = [
     docsUrl: "https://docs.google.com/spreadsheets/d/1y95UYKY9HNgZjUlbeZbQ3BWf5IqcFqAkmstC-OSa6vc", author: "SinisterHoodedFigure",
     mascot: 487, color: "#3d2a4f", summary: "Platinum rebuilt to be brutally hard: every trainer remade with full sets, permanent weather and level-100 bosses.",
     dataNote: "From the community's Platinum Kaizo Docs. Trainers' IVs aren't listed, Barry's first battle isn't documented, and forms (Rotom's, Deoxys's) show as their base species.",
+  },
+  {
+    id: "blazing-emerald", name: "Blazing Emerald", baseGameId: "emerald", generation: 8, docsUrl: APP_DATA, author: "Struedelmuffin",
+    mascot: 257, color: "#c4471d",
+    dataNote: `${APP_NOTE} Its own Hoenn forms and new Pokémon show without types or Pokédex entries.`,
+    summary: "Emerald with Pokémon from every generation, new Hoenn forms, new areas and harder Gyms.",
+  },
+  {
+    id: "glazed", name: "Glazed", baseGameId: "emerald", generation: 6, docsUrl: APP_DATA, author: "Lucbui",
+    region: "Tunod", mascot: 491, color: "#2d3a6b", dataNote: APP_NOTE,
+    summary: "A long adventure across Tunod, then Johto and an island chain: 20 Gyms, three Leagues and Pokémon up to Gen 6.",
+  },
+  {
+    id: "new-generations", name: "New Generations", baseGameId: "firered", generation: 3, docsUrl: APP_DATA, author: "Naglu",
+    mascot: 133, color: "#3c6e47", dataNote: APP_NOTE,
+    summary: "FireRed with Pokémon from Gens 1–3, three battles in every Gym (Kanto's leader, Hoenn's, then a new one) and level-100 bosses.",
   },
   {
     id: "emerald-kaizo", name: "Emerald Kaizo", baseGameId: "emerald", generation: 3, docsUrl: APP_DATA, author: "SinisterHoodedFigure",

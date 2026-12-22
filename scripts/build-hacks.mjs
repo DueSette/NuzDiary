@@ -431,6 +431,79 @@ function parseBlazeVolt(text, giftsText) {
   return entries;
 }
 
+// ---------- Blaze Black / Volt White ----------
+// Drayano's original doc: areas between lines of "=", parts as "Wellspring Cave – 1F", then
+// "Grass: Lillipup (20%), Pidgey (20%), ..." per method (a long list can wrap onto the next
+// line). No levels. Legendaries come as "Legendary Encounter" / "Thundurus, Level 40" /
+// "Route 10, Main Route, Blaze Black" / "Rustling Grass, 1%" (no method line: a one-off).
+const BBVW_METHODS = {
+  Grass: ["walk"], "Dark Grass": ["dark-grass"], "Rustling Grass": ["grass-spots"],
+  Surfing: ["surf"], "Rippling Surfing": ["surf-spots"], Fishing: ["super-rod"], "Rippling Fishing": ["super-rod-spots"],
+  Cave: ["walk"], "Dust Cloud": ["cave-spots"], "Bridge Shadow": ["bridge-spots"],
+  "Deep Sand": ["walk", "Deep sand"], Tower: ["walk"], Puddle: ["walk", "Puddles"], "Rocky Grass": ["walk", "Rocky grass"],
+};
+const BBVW_VERSIONS = { "Blaze Black": "blaze-black", "Volt White": "volt-white" };
+
+function parseBlazeVoltOriginal(text) {
+  const entries = [];
+  const lines = text.split(/\r?\n/).map((l) => l.trim());
+  let area = null, sub, last = null, legendary = null;
+  const add = (list, method, note) => {
+    for (const m of list.matchAll(/([^,()]+?)\s*\((\d+)%\)/g)) {
+      const resolved = resolveSpecies("bbvw", m[1].trim());
+      if (resolved) entries.push({ area, sub, species: resolved.species, method, rate: Number(m[2]), note: [resolved.form, note].filter(Boolean).join(", ") });
+    }
+  };
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    if (/^=+$/.test(line)) {
+      area = lines.slice(i + 1).find(Boolean) ?? null;
+      area = area?.trim();
+      sub = undefined, last = null, legendary = null;
+      i = lines.indexOf(lines.slice(i + 1).find(Boolean), i + 1);
+      continue;
+    }
+    if (!area || !line) continue;
+    if (/^(Legendary|Special) Encounter$/.test(line)) { legendary = {}; continue; }
+    const one = line.match(/^(.+?), Level (\d+)$/);
+    if (legendary && !legendary.species && one) {
+      legendary.species = resolveSpecies("bbvw", one[1])?.species;
+      legendary.level = Number(one[2]);
+      continue;
+    }
+    if (legendary?.species && !legendary.place) {
+      // "Route 10, Main Route, Blaze Black" → part "Main Route", Blaze Black only
+      const parts = line.split(", ");
+      const version = BBVW_VERSIONS[parts.at(-1)];
+      if (version) parts.pop();
+      if (parts[0] === area) parts.shift();
+      legendary.place = parts.join(", ") || area;
+      legendary.versions = version && [version];
+      const how = lines[i + 1]?.match(/^([A-Za-z ]+), (\d+)%\.?$/);
+      const [method, note] = (how && BBVW_METHODS[how[1]]) || ["static"];
+      if (how) i++;
+      entries.push({
+        area, sub: legendary.place === area ? undefined : legendary.place, species: legendary.species, method,
+        minLevel: legendary.level, maxLevel: legendary.level, rate: how ? Number(how[2]) : undefined,
+        note: [note, how ? "Rare" : ""].filter(Boolean).join(", "), versions: legendary.versions,
+      });
+      legendary = null;
+      continue;
+    }
+    const part = line.match(/^(.+?) – (.+)$/);
+    if (part && !line.includes(":")) { sub = part[2]; last = null; continue; }
+    const row = line.match(/^([A-Za-z ]+): (.*)$/);
+    if (row && BBVW_METHODS[row[1]]) {
+      last = BBVW_METHODS[row[1]];
+      add(row[2], ...last);
+      continue;
+    }
+    if (last && /\(\d+%\)/.test(line)) add(line, ...last); // a wrapped list
+    else last = null;
+  }
+  return entries;
+}
+
 // ---------- Merging raw entries into areas ----------
 const METHOD_ORDER = [
   "walk", "dark-grass", "grass-spots", "cave-spots", "bridge-spots", "surf", "surf-spots",
@@ -517,6 +590,11 @@ write("storm-silver", SGSS_DOCS, sgss, ["Chikorita", "Cyndaquil", "Totodile"]);
 const bbvw2 = parseBlazeVolt(read("bbvw2-wild.txt"), read("bbvw2-gifts.txt"));
 write("blaze-black-2-redux", BBVW2_DOCS, bbvw2);
 write("volt-white-2-redux", BBVW2_DOCS, bbvw2);
+
+const BBVW_DOCS = "https://github.com/zhenga8533-archive/bbvw-wiki/tree/main/src/files";
+const bbvw = parseBlazeVoltOriginal(read("bbvw-wild.txt"));
+write("blaze-black", BBVW_DOCS, bbvw, ["Snivy", "Tepig", "Oshawott"]);
+write("volt-white", BBVW_DOCS, bbvw, ["Snivy", "Tepig", "Oshawott"]);
 
 if (hasKaizoDocs()) {
   write("platinum-kaizo", KAIZO_SHEET, parsePlatinumKaizo(), ["Turtwig", "Chimchar", "Piplup"]);

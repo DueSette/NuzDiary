@@ -25,6 +25,10 @@ export interface TeamMember {
   item?: string;
   ability?: string;
   moves?: string[];
+  /** Its Tera type (Scarlet/Violet), e.g. "bug" */
+  tera?: string;
+  /** When the trainer brings only some of a group of Pokémon (Lazarus's pools): "2 of these 4" */
+  pool?: string;
   /** From the game's code (Gen 3–4) or the hack's docs (Renegade Platinum); otherwise unknown or random */
   nature?: string;
   /** Exact IVs: one number for every stat, or [HP, Atk, Def, SpA, SpD, Spe] (Gen 2 DVs) */
@@ -50,6 +54,8 @@ export interface Milestone {
   location: string;
   /** The type a gym leader or Elite Four member specialises in */
   type?: string;
+  /** Anything else about the battle, e.g. "Double battle · 1x Potion" */
+  note?: string;
   team: TeamMember[];
   /** The trainer's name for each player character, when it depends on it (Hoenn's rival) */
   nameAs?: Record<string, string>;

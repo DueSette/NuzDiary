@@ -20,7 +20,10 @@ export function placeMilestones(areas, entries) {
   const ownPlace = (name) => {
     if (index.has(key(name))) return index.get(key(name));
     const town = key(name.split(/\s+/)[0]);
-    const match = town.length >= 4 && areas.findIndex((area) => key(area.name).startsWith(town));
+    if (town.length < 4) return undefined;
+    // The town or city itself before another place named after it ("Driftveil Drawbridge")
+    const named = areas.filter((area) => key(area.name).startsWith(town));
+    const match = areas.indexOf(named.find((area) => /^(city|town|village|island)?$/.test(key(area.name).slice(town.length))) ?? named[0]);
     return match >= 0 ? match : undefined;
   };
   // Our position of every place nuzlocke.app lists, in its order (-1 when we don't have it).

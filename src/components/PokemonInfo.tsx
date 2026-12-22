@@ -278,6 +278,14 @@ function TrainerMemberInfo({ dex, entry, member, trainerStats }: {
             <dd>{nature}</dd>
           </>
         )}
+        {member.tera && (
+          <>
+            <dt>Tera type</dt>
+            <dd>
+              <TypePill type={member.tera} />
+            </dd>
+          </>
+        )}
         {ivs && (
           <>
             <dt>{ivLabel}</dt>
@@ -484,7 +492,7 @@ function PokemonInfoPanel({ dex, datasetId, target, trainerStats, catching, onCl
             <Sprite species={name} size={96} className="info-sprite" />
           </span>
           <div className="info-title">
-            <span className="info-dex">#{String(entry.dex).padStart(3, "0")}</span>
+            {entry.dex > 0 && <span className="info-dex">#{String(entry.dex).padStart(3, "0")}</span>}
             <h3>{name}</h3>
             <div className="info-types">
               {entry.types.map((type) => (
@@ -526,15 +534,33 @@ function PokemonInfoPanel({ dex, datasetId, target, trainerStats, catching, onCl
           </section>
         )}
 
+        {entry.innates && entry.innates.length > 0 && (
+          <section className="info-section">
+            <h4 title="Always active, on top of the ability it has">Innate abilities</h4>
+            <ul className="info-abilities">
+              {entry.innates.map((ability) => (
+                <li key={ability}>
+                  <strong>{ability}</strong>
+                  <span className="info-ability-text">{dex.abilities[ability]}</span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
         <section className="info-section">
           <h4>Catching</h4>
           <dl className="info-facts">
             <dt>Catch rate</dt>
-            <dd>{entry.catchRate}</dd>
-            <dt>Poké Ball</dt>
-            <dd title="No status condition. Based on the Gen 3–4 formula; other games differ a little.">
-              ≈ {percent(chances.fullHp)} at full HP · {percent(chances.lowHp)} at 1 HP
-            </dd>
+            <dd>{entry.catchRate || "Unknown"}</dd>
+            {entry.catchRate > 0 && (
+              <>
+                <dt>Poké Ball</dt>
+                <dd title="No status condition. Based on the Gen 3–4 formula; other games differ a little.">
+                  ≈ {percent(chances.fullHp)} at full HP · {percent(chances.lowHp)} at 1 HP
+                </dd>
+              </>
+            )}
             <dt>Gender</dt>
             <dd>{genderText(entry.genderRate)}</dd>
           </dl>
@@ -605,7 +631,8 @@ export function SpeciesSummary({ species }: { species: string }) {
       </p>
       <p className="team-member-details">
         {entry.abilities.length > 0 && `${entry.abilities.map(([a, hidden]) => (hidden ? `${a} (H)` : a)).join(" / ")} · `}
-        Catch rate {entry.catchRate} (≈ {(chances.fullHp * 100).toFixed(1)}% at full HP) · {genderText(entry.genderRate)}
+        {entry.innates?.length ? `Innates: ${entry.innates.join(" / ")} · ` : ""}
+        {entry.catchRate > 0 ? `Catch rate ${entry.catchRate} (≈ ${(chances.fullHp * 100).toFixed(1)}% at full HP)` : "Catch rate unknown"} · {genderText(entry.genderRate)}
       </p>
     </div>
   );

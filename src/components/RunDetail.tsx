@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { loadEncounterData, speciesUpTo, type EncounterData } from "../data/encounterData";
-import { findGame } from "../data/games";
+import { findGame, savesReadable } from "../data/games";
 import { findHack } from "../data/hacks";
 import { charactersFor } from "../data/characters";
 import {
@@ -266,15 +266,17 @@ export function RunDetail({ run, onChange, onBack, onDelete }: RunDetailProps) {
             </label>
           )}
         </header>
-        <RunSyncBar
-          run={run}
-          dock={dock}
-          onChange={onChange}
-          onReview={(picked) => {
-            rememberSave(run.id, picked.save);
-            setSyncing(picked);
-          }}
-        />
+        {savesReadable(run.gameId, run.hackId) && (
+          <RunSyncBar
+            run={run}
+            dock={dock}
+            onChange={onChange}
+            onReview={(picked) => {
+              rememberSave(run.id, picked.save);
+              setSyncing(picked);
+            }}
+          />
+        )}
         <div className="run-delete">
           {confirmingDelete ? (
             <span className="run-delete-confirm" role="alert">

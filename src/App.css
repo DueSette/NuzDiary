@@ -1362,6 +1362,22 @@ textarea {
   white-space: nowrap;
 }
 
+/* Anything else about a battle ("Double battle · 1x Potion") */
+.milestone-note {
+  margin: 0;
+  padding: 0 10px 8px 42px;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+/* A Pokémon the trainer may or may not bring (Lazarus's pools) */
+.team-member-pool {
+  margin: 0;
+  font-size: 0.8rem;
+  font-style: italic;
+  color: var(--text-muted);
+}
+
 /* A battle whose team the hack's documentation doesn't give */
 .milestone-no-team {
   margin: 0;

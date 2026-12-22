@@ -1,0 +1,50 @@
+# Sword / Shield (the base game: no Isle of Armor or Crown Tundra)
+postwick
+slumbering-weald
+galar-route-1
+wedgehurst
+galar-route-2
+# The Wild Area's south half, on the way to Motostoke
+rolling-fields
+dappled-grove
+watchtower-ruins
+east-lake-axewell
+west-lake-axewell
+axews-eye
+south-lake-miloch
+giants-seat
+north-lake-miloch
+motostoke
+galar-route-3
+galar-mine
+galar-route-4
+turffield
+galar-route-5
+hulbury
+galar-mine-no-2
+motostoke-outskirts
+# The Wild Area's north half, on the way to Hammerlocke
+motostoke-riverbank
+bridge-field
+stony-wilderness
+dusty-bowl
+giants-mirror
+giants-cap
+hammerlocke-hills
+lake-of-outrage
+hammerlocke
+galar-route-6
+stow-on-side
+glimwood-tangle
+ballonlea
+galar-route-7
+galar-route-8
+circhester
+galar-route-9
+spikemuth
+galar-route-10
+wyndon
+energy-plant
+# Post-game
+meetup-spot
+galar-battle-tower

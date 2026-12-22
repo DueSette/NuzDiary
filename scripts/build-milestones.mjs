@@ -12,7 +12,7 @@ import { placeMilestones } from "./place-milestones.mjs";
 import { trainerSprites } from "./trainer-sprites.mjs";
 import { decompTrainers } from "./decomp-trainers.mjs";
 import { readCsv } from "./pokeapi-csv.mjs";
-import { speciesName, unknownSpecies as unknown } from "./species-names.mjs";
+import { regionalForm, speciesName, unknownSpecies as unknown } from "./species-names.mjs";
 import { correctTeam } from "./team-corrections.mjs";
 import { UNBOUND_MODES, haveUnboundDocs, matchBosses, unboundBosses } from "./unbound-bosses.mjs";
 import { RUN_AND_BUN_ADDED, RUN_AND_BUN_NAMES, runAndBunParties, runAndBunTeam } from "./run-and-bun-sets.mjs";
@@ -45,6 +45,34 @@ for (const trainers of Object.values(league)) {
     if (trainer?.name === "Ghestsis") trainer.name = "Ghetsis";
   }
 }
+// New Generations' list misspells a few places
+const NEWGEN_PLACES = { "Viridan Forest": "Viridian Forest", "Seafom Islands": "Seafoam Islands", "Safari zone": "Safari Zone", "Vermillion City Gym": "Vermilion City Gym", "Fuschia City Gym": "Fuchsia City Gym" };
+for (const entry of routes.newgen) entry.name = NEWGEN_PLACES[entry.name] ?? entry.name;
+// Glazed's list misspells a few places
+const GLAZED_PLACES = { "OceanView Power Plant": "Oceanview Power Plant", "Whirl Islandspokemon": "Whirl Islands", "Ilex Forst": "Ilex Forest", "Nitor Isle": "Nitro Isle" };
+for (const entry of routes.glazed) entry.name = GLAZED_PLACES[entry.name] ?? entry.name;
+// Glazed: its Route 39 rival battle points at the Path of Victory one (rch_3) instead of its own
+// (rch_4, whose team nuzlocke.app doesn't have); "Spark" in Cianwood's Dojo is Sparky.
+{
+  const route39 = routes.glazed.find((e) => e.value === "rch_3" && e.name === "Route 39");
+  if (route39) route39.value = "rch_4";
+  if (league.glazed.mb_9?.name === "Spark") league.glazed.mb_9.name = "Sparky";
+  if (league.glazed.mb_red) league.glazed.mb_red.name = "Red";
+}
+// New Generations: "Gym Leader Joey" → Joey; its Team Rocket Admins have descriptions for names;
+// its rival is "Rival", called Blue as in FireRed.
+for (const trainer of Object.values(league.newgen)) {
+  trainer.name = trainer.name.replace(/^Gym Leaders? /, "").replace(/^Admin\b.*/, "Rocket Admin").replace(/^Rival$/, "Blue").replace(/^Champion$/, "Champion Blue");
+}
+// Battles its list leaves out: the first rival battle (in Oak's lab), the Rocket Hideout Admins
+// after Celadon's Gym, and the Admin in Silph Co. before the rival there.
+{
+  const list = routes.newgen;
+  const insert = (index, entries) => list.splice(index, 0, ...entries.map(([value, name, group]) => ({ type: "gym", name, value, group })));
+  insert(list.findIndex((e) => e.name === "Route 1"), [["r1", "Pallet Town", "rival"]]);
+  insert(list.findIndex((e) => e.value === "4_c") + 1, [["v_1", "Rocket Hideout", "evil-team"], ["v_2", "Rocket Hideout", "evil-team"], ["v_3", "Rocket Hideout", "evil-team"]]);
+  insert(list.findIndex((e) => e.value === "r5"), [["v_1silph", "Silph Co", "evil-team"]]);
+}
 // Run & Bun battles nuzlocke.app leaves out, with their teams from dekzeh's calc (run-and-bun-sets.mjs)
 if (existsSync("data-source/hacks/run-and-bun/gen8.js")) {
   for (const [id, name, location, group, before] of RUN_AND_BUN_ADDED) {
@@ -64,10 +92,12 @@ const DATASETS = {
   diamond: "d", pearl: "p", platinum: "pt", heartgold: "hg", soulsilver: "ss",
   black: "bl", white: "wh", black2: "bl2", white2: "wh2",
   x: "x", y: "y", omegaruby: "or", alphasapphire: "as", sun: "sun", moon: "moon", ultrasun: "usun", ultramoon: "umoon",
+  sword: "sw", shield: "sh", brilliantdiamond: "bd", shiningpearl: "sp", scarlet: "sc", violet: "vi",
   "renegade-platinum": "renplat", "sacred-gold": "sacredgold", "storm-silver": "stormsilv",
+  "blaze-black": "blaze", "volt-white": "volt",
   "blaze-black-2-redux": "blazevolt2", "volt-white-2-redux": "blazevolt2",
   "inclement-emerald": "incem", "run-and-bun": "emrunbun", "rising-ruby": "rrss", "sinking-sapphire": "ssaph",
-  "radical-red": "radred", unbound: "unbound", "emerald-kaizo": "emkaizo",
+  "radical-red": "radred", unbound: "unbound", "emerald-kaizo": "emkaizo", "new-generations": "newgen", glazed: "glazed", "blazing-emerald": "blazingem",
 };
 
 /** "rock-tomb" → "Rock Tomb" */
@@ -183,15 +213,26 @@ const RIVALS = {
   borrius: /^Rival\b/, // Unbound
   kalos: /^(Serena|Calem)$/, // Shauna, Tierno and Trevor are friends, not the rival
   alola: /^(Hau|Gladion)$/,
+  paldea: /^Nemona$/, // Arven and Penny are friends you battle once
+  tunod: /^(Chelle|Percy|Cato|Tye)$/, // Glazed
 };
 // In Black 2/White 2 Cheren is a Gym Leader and Bianca the professor's assistant.
 const B2W2_RIVALS = /^Hugh\b/;
 const B2W2_GAMES = ["black2", "white2", "blaze-black-2-redux", "volt-white-2-redux"];
 const VILLAINS = /^(N|Colress|Ghetsis)$/;
 
+/** Scarlet/Violet's names that nuzlocke.app gives differently: "Klawf" → "Titan Klawf", "Clive" → "Clavell" */
+const PALDEA_NAME = (battle, name) => (battle.group === "titan" ? `Titan ${name}` : battle.value === "clive" ? "Clavell" : undefined);
+
 /** gym-leader / rival / evil-team / elite-four / mini-boss, with the Champion split out. */
 function kindOf(battle, name, datasetId, region) {
   if (battle.group === "elite-four" && (/^c\d*(_[nc])?$/.test(battle.value) || /^Champion\b/.test(name))) return "champion";
+  // Scarlet/Violet: Geeta is the Top Champion; the Titans are giant Pokémon; Clavell is the
+  // academy's director, battled after the League.
+  if (region === "paldea" && battle.value === "ec") return "champion";
+  if (region === "tunod" && /^ch\d+$/.test(battle.value)) return "champion"; // Glazed's three Champions
+  if (battle.group === "elite-four" && battle.value === "ch") return "champion"; // Blazing Emerald's Wallace
+  if (battle.group === "titan" || (region === "paldea" && name === "Clavell")) return "mini-boss";
   if (battle.group === "rival") {
     const rivals = B2W2_GAMES.includes(datasetId) ? B2W2_RIVALS : RIVALS[region];
     if (rivals?.test(name)) return "rival";
@@ -212,6 +253,10 @@ const DECOMP_GAMES = {
 const HOENN_RIVAL_GAMES = ["ruby", "sapphire", "emerald"];
 const HOENN_RIVALS = { brendan: "May", may: "Brendan" };
 // Hacks whose data has a separate battle against each (see onlyAs in src/data/milestones.ts).
+// Sword/Shield's Isle of Armor (Klara, Avery, Mustard) and Crown Tundra (Peony) battles: the
+// encounter data is the base game's, without the DLC's areas.
+const SWSH_DLC = /^(kl\d|av\d|mustard\d|p|p2)$/;
+const DLC_BATTLES = { sword: SWSH_DLC, shield: SWSH_DLC };
 const HOENN_PAIRED_RIVALS = ["inclement-emerald", "emerald-kaizo"];
 // Hacks whose data names the rival just "Rival" (like Ruby/Sapphire), or always "May" (Run & Bun),
 // but have no decomp builds.
@@ -448,10 +493,14 @@ for (const [datasetId, gameKey] of Object.entries(DATASETS)) {
         // Some hacks scale trainers to the player's team: "-3" means 3 below your highest level.
         const relative = /^[+-]\d+$/.test(p.level);
         const member = { species: speciesName(p.name), level: relative ? 0 : Number(p.level) };
+        // "ponyta-galar" → Ponyta, Galarian form
+        const regional = regionalForm(p.name);
+        if (regional) member.form = regional.replace(/ form$/, "");
         if (relative) member.relativeLevel = Number(p.level);
         if (p.held) member.item = title(typeof p.held === "string" ? p.held : p.held.name ?? "");
         if (p.ability) member.ability = abilityNames[p.ability] ?? title(p.ability);
         if (p.moves?.length) member.moves = p.moves.map((m) => moveNames[m] ?? title(m));
+        if (p.tera) member.tera = p.tera;
         if (datasetId === "renegade-platinum") {
           const details = rpDetails.get(memberKey(member.species.toLowerCase(), p.level, member.moves ?? []));
           if (details?.nature) member.nature = details.nature;
@@ -470,6 +519,7 @@ for (const [datasetId, gameKey] of Object.entries(DATASETS)) {
   const corrections = [], unchecked = [];
   const milestones = routes[gameKey]
     .filter((entry) => entry.type !== "route")
+    .filter((battle) => !DLC_BATTLES[datasetId]?.test(battle.value))
     .filter((battle) => manualFix(datasetId, battle.value, []))
     .map((battle) => {
       const trainer = trainers[battle.value];
@@ -480,7 +530,7 @@ for (const [datasetId, gameKey] of Object.entries(DATASETS)) {
         for (const c of changes) corrections.push(`${battle.value}${c.variant ? ` (${c.variant})` : ""}: ${c.before} → ${c.after}`);
         for (const u of unfixed) unchecked.push(`${battle.value}${u.variant ? ` (${u.variant})` : ""}: ${u.team.map((m) => `${m.species} ${m.level}`).join(", ")}`);
       }
-      const battleName = (datasetId === "run-and-bun" && RUN_AND_BUN_NAMES[battle.value]) || trainer.name || battle.boss || "";
+      const battleName = (datasetId === "run-and-bun" && RUN_AND_BUN_NAMES[battle.value]) || PALDEA_NAME(battle, trainer.name) || trainer.name || battle.boss || "";
       const kind = kindOf(battle, battleName, datasetId, games[gameKey].region);
       // Hoenn's rival depends on the player character (see addDecompBuilds).
       const hoennRival = HOENN_RIVAL_GAMES.includes(datasetId) && kind === "rival" && /^(Rival|May|Brendan)$/.test(battleName);

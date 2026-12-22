@@ -60,6 +60,12 @@ const LOOKS: Record<string, Omit<MethodLook, "label">> = {
   "bubbling-spots": { color: ROD, icon: "rod" },
   "sos-from-bubbling-spot": { color: "#f57c00", icon: "rod" },
   "island-scan": { color: SPECIAL, icon: "star" },
+  overworld: { color: "#2e7d32", icon: "grass" },
+  "overworld-flying": { color: "#64b5f6", icon: "sparkle" },
+  "overworld-dirt": { color: CAVE, icon: "rock" },
+  "overworld-water": { color: WATER, icon: "water" },
+  wanderer: { color: "#c62828", icon: "star" },
+  "wanderer-water": { color: "#c62828", icon: "water" },
 };
 
 // "walk" covers tall grass, caves and buildings alike, so the area's name decides which.

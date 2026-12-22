@@ -86,6 +86,13 @@ export const METHOD_LABELS: Record<string, string> = {
   "bubbling-spots": "Fishing (bubbling spots)",
   "sos-from-bubbling-spot": "SOS call (bubbling spots)",
   "island-scan": "Island Scan",
+  // Gen 8
+  overworld: "Seen in the overworld",
+  "overworld-flying": "Flying in the overworld",
+  "overworld-dirt": "Dirt clouds",
+  "overworld-water": "Seen on the water",
+  wanderer: "Wanderer (strong, roams freely)",
+  "wanderer-water": "Wanderer on the water",
 };
 
 export const methodLabel = (method: string) => METHOD_LABELS[method] ?? method;
@@ -102,7 +109,7 @@ export async function loadEncounterData(datasetId: string): Promise<EncounterDat
 }
 
 /** Highest National Dex number in each generation. */
-const MAX_DEX_BY_GENERATION: Record<number, number> = { 1: 151, 2: 251, 3: 386, 4: 493, 5: 649, 6: 721, 7: 807 };
+const MAX_DEX_BY_GENERATION: Record<number, number> = { 1: 151, 2: 251, 3: 386, 4: 493, 5: 649, 6: 721, 7: 807, 8: 898 };
 
 /** All species names that exist up to a given generation (all of them if unknown). */
 export function speciesUpTo(generation?: number): string[] {

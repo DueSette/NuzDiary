@@ -10,9 +10,10 @@ const available = new Set(readFileSync("data-source/showdown/trainers.txt", "utf
 // ROM hacks look like the game they're built on.
 const BASE_GAME = {
   "renegade-platinum": "platinum", "sacred-gold": "heartgold", "storm-silver": "soulsilver",
+  "blaze-black": "black", "volt-white": "white",
   "blaze-black-2-redux": "black2", "volt-white-2-redux": "white2",
-  "inclement-emerald": "emerald", "run-and-bun": "emerald", "rising-ruby": "omegaruby", "sinking-sapphire": "alphasapphire",
-  "radical-red": "firered", unbound: "firered", "emerald-kaizo": "emerald", "platinum-kaizo": "platinum",
+  "inclement-emerald": "emerald", "elite-redux": "emerald", lazarus: "emerald", "run-and-bun": "emerald", "rising-ruby": "omegaruby", "sinking-sapphire": "alphasapphire",
+  "radical-red": "firered", "new-generations": "firered", glazed: "emerald", "blazing-emerald": "emerald", unbound: "firered", "emerald-kaizo": "emerald", "platinum-kaizo": "platinum",
 };
 
 // Showdown's suffixes for each game's sprite style, best first.
@@ -29,6 +30,8 @@ const STYLES = {
   x: ["gen6xy", "gen6"], y: ["gen6xy", "gen6"],
   omegaruby: ["gen6oras", "gen6"], alphasapphire: ["gen6oras", "gen6"],
   sun: ["gen7"], moon: ["gen7"], ultrasun: ["usum", "gen7"], ultramoon: ["usum", "gen7"],
+  sword: ["gen8"], shield: ["gen8"], brilliantdiamond: ["gen8", "gen4dp", "dp", "gen4"], shiningpearl: ["gen8", "gen4dp", "dp", "gen4"],
+  scarlet: ["s", "gen9", "v"], violet: ["v", "gen9", "s"],
 };
 
 const GENERATION = {
@@ -37,6 +40,7 @@ const GENERATION = {
   diamond: 4, pearl: 4, platinum: 4, heartgold: 4, soulsilver: 4,
   black: 5, white: 5, black2: 5, white2: 5,
   x: 6, y: 6, omegaruby: 6, alphasapphire: 6, sun: 7, moon: 7, ultrasun: 7, ultramoon: 7,
+  sword: 8, shield: 8, brilliantdiamond: 8, shiningpearl: 8, scarlet: 9, violet: 9,
 };
 
 // A plain "Grunt" is whichever villain team the game has.
@@ -48,6 +52,8 @@ const GRUNTS = {
   black: "plasmagrunt", white: "plasmagrunt", black2: "plasmagrunt", white2: "plasmagrunt",
   x: "flaregrunt", y: "flaregrunt", omegaruby: "magmagrunt", alphasapphire: "aquagrunt",
   sun: "skullgrunt", moon: "skullgrunt", ultrasun: "skullgrunt", ultramoon: "skullgrunt",
+  sword: "yellgrunt", shield: "yellgrunt", brilliantdiamond: "galacticgrunt", shiningpearl: "galacticgrunt",
+  scarlet: "stargrunt", violet: "stargrunt",
 };
 
 // Names that aren't simply the trainer's name in Showdown (or are misspelt in the data).

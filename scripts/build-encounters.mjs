@@ -22,6 +22,7 @@ const SINNOH_STARTERS = ["Turtwig", "Chimchar", "Piplup"];
 const UNOVA_STARTERS = ["Snivy", "Tepig", "Oshawott"];
 const KALOS_STARTERS = ["Chespin", "Fennekin", "Froakie"];
 const ALOLA_STARTERS = ["Rowlet", "Litten", "Popplio"];
+const GALAR_STARTERS = ["Grookey", "Scorbunny", "Sobble"];
 const GAMES = [
   ["red", "red", "kanto", KANTO_STARTERS],
   ["blue", "blue", "kanto", KANTO_STARTERS],
@@ -51,15 +52,18 @@ const GAMES = [
   ["moon", "moon", "alola", ALOLA_STARTERS],
   ["ultrasun", "ultra-sun", "alola-ultra", ALOLA_STARTERS],
   ["ultramoon", "ultra-moon", "alola-ultra", ALOLA_STARTERS],
+  ["sword", "sword", "galar", GALAR_STARTERS],
+  ["shield", "shield", "galar", GALAR_STARTERS],
 ];
 
 // PokéAPI rows that are wrong for a game: Sun/Moon list ORAS's New Mauville Voltorb.
-const SKIPPED_LOCATIONS = { sun: ["new-mauville"], moon: ["new-mauville"] };
+// Sword/Shield's Max Raid dens are hundreds of rotating raids, not an area's wild Pokémon.
+const SKIPPED_LOCATIONS = { sun: ["new-mauville"], moon: ["new-mauville"], sword: ["galar-wild-area-max-dens"], shield: ["galar-wild-area-max-dens"] };
 // PokéAPI names Alola's Thrifty Megamart (the abandoned one, full of Ghosts) "Royal Avenue".
 const LOCATION_NAMES = { "thrifty-megamart": "Thrifty Megamart" };
 
 // Encounter methods that don't count as finding a Pokémon in an area.
-const SKIPPED_METHODS = new Set(["npc-trade", "colosseum-bonus-disc-jpn", "colosseum-bonus-disc-us", "pokemon-ranger", "pokemon-channel-pal", "pokemon-battle-revolution", "new-york-pokecenter-wish-eggs"]);
+const SKIPPED_METHODS = new Set(["npc-trade", "colosseum-bonus-disc-jpn", "colosseum-bonus-disc-us", "pokemon-ranger", "pokemon-channel-pal", "pokemon-battle-revolution", "new-york-pokecenter-wish-eggs", "max-raid", "dynamax-adventure"]);
 
 // How encounter methods are ordered within an area: the usual ways first.
 const METHOD_ORDER = [
@@ -68,6 +72,7 @@ const METHOD_ORDER = [
   "super-rod-spots", "bubbling-spots", "sos-from-bubbling-spot", "rock-smash", "headbutt", "headbutt-low",
   "headbutt-normal", "headbutt-high", "seaweed", "honey-tree", "berry-trees", "trash-can-ambush",
   "rustling-bush-ambush", "ceiling-ambush", "ground-ambush", "sky-ambush", "island-scan",
+  "overworld", "overworld-flying", "overworld-dirt", "wanderer", "overworld-water", "wanderer-water",
   "gift", "gift-egg", "static", "pokeflute",
 ];
 const methodRank = (m) => (METHOD_ORDER.includes(m) ? METHOD_ORDER.indexOf(m) : METHOD_ORDER.length);
@@ -75,9 +80,16 @@ const methodRank = (m) => (METHOD_ORDER.includes(m) ? METHOD_ORDER.indexOf(m) : 
 // Condition values that are the "normal" state and need no note.
 const DEFAULT_CONDITIONS = new Set([
   "swarm-no", "radar-off", "slot2-none", "radio-off", "story-progress-none", "item-none", "other-none",
+  "story-progress-before-hall-of-fame",
 ]);
 const TIMES = { "time-morning": "Morning", "time-day": "Day", "time-night": "Night" };
 const SEASONS = { "season-spring": "Spring", "season-summer": "Summer", "season-autumn": "Autumn", "season-winter": "Winter" };
+const SPLIT_POST_GAME = new Set(["sword", "shield"]);
+// Sword/Shield's weather: noted only when a Pokémon doesn't appear in every weather of its area.
+const WEATHERS = {
+  "weather-normal": "Normal weather", "weather-overcast": "Overcast", "weather-raining": "Rain", "weather-thunderstorm": "Thunderstorm",
+  "weather-snowing": "Snow", "weather-snowstorm": "Snowstorm", "weather-intense-sun": "Intense sun", "weather-sandstorm": "Sandstorm", "weather-fog": "Fog",
+};
 const NOTES = {
   "swarm-yes": "Swarm",
   "radar-on": "Poké Radar",
@@ -233,6 +245,8 @@ for (const [gameId, version, roadmap, starters] of GAMES) {
   const byLocation = new Map();
   /** Encounter rates: location|method|conditions → species → summed slot rarity. */
   const rateTables = new Map();
+  /** location|sub-area → the weathers anything appears in there */
+  const weathersByPlace = new Map();
 
   for (const e of encounters) {
     if (e.version_id !== versionId) continue;
@@ -245,7 +259,8 @@ for (const [gameId, version, roadmap, starters] of GAMES) {
 
     const conditions = conditionsByEncounter[e.id] ?? [];
     const noteParts = conditions
-      .filter((c) => !DEFAULT_CONDITIONS.has(c) && !TIMES[c] && !SEASONS[c])
+      // PokéAPI tags some of Sword/Shield's wild Pokémon with Max Raid den rarities: not a condition
+      .filter((c) => !DEFAULT_CONDITIONS.has(c) && !TIMES[c] && !SEASONS[c] && !WEATHERS[c] && !c.startsWith("max-den-"))
       .map((c) => NOTES[c] ?? humanize(c));
     const giftNote = method === "gift" ? GIFT_NOTES[gameId]?.[location] : undefined;
     if (giftNote) noteParts.push(giftNote.note);
@@ -258,7 +273,9 @@ for (const [gameId, version, roadmap, starters] of GAMES) {
     if (method === "gift" && starters.includes(speciesName)) continue;
 
     const subArea = subAreaName(e.location_area_id);
-    const key = `${speciesName}|${method}|${note}|${subArea}`;
+    // Sword/Shield's Wild Area has a second, higher-level set of Pokémon after the Hall of Fame:
+    // kept apart, so the story's levels aren't stretched up to the post-game's.
+    const key = `${speciesName}|${method}|${note}|${subArea}${SPLIT_POST_GAME.has(gameId) && afterStory ? "|post" : ""}`;
     const perLocation = byLocation.get(location) ?? new Map();
     byLocation.set(location, perLocation);
     const entry = perLocation.get(key) ?? {
@@ -273,6 +290,7 @@ for (const [gameId, version, roadmap, starters] of GAMES) {
       ...(afterStory && { postGame: true }),
       times: new Set(),
       seasons: new Set(),
+      weathers: new Set(),
     };
     perLocation.set(key, entry);
     entry.minLevel = Math.min(entry.minLevel, Number(e.min_level));
@@ -280,6 +298,11 @@ for (const [gameId, version, roadmap, starters] of GAMES) {
     for (const c of conditions) {
       if (TIMES[c]) entry.times.add(TIMES[c]);
       if (SEASONS[c]) entry.seasons.add(SEASONS[c]);
+      if (WEATHERS[c]) {
+        entry.weathers.add(c);
+        const where = `${location}|${subArea}`;
+        (weathersByPlace.get(where) ?? weathersByPlace.set(where, new Set()).get(where)).add(c);
+      }
     }
 
     const tableKey = `${e.location_area_id}|${method}|${conditions.sort().join(",")}`;
@@ -332,10 +355,18 @@ for (const [gameId, version, roadmap, starters] of GAMES) {
       ...((postGame.has(id) || unlisted.includes(id)) && { postGame: true }),
       encounters: [...byLocation.get(id).values()]
         .sort((a, b) => a.areaOrder - b.areaOrder)
-        .map(({ times, seasons, rate, areaOrder: _, ...rest }) => {
+        .map(({ times, seasons, weathers, rate, areaOrder: _, ...rest }) => {
           const notes = [rest.note];
           if (times.size > 0 && times.size < 3) notes.push([...times].join("/"));
           if (seasons.size > 0 && seasons.size < 4) notes.push([...seasons].join("/"));
+          const placeWeathers = weathersByPlace.get(`${id}|${rest.subArea ?? ""}`);
+          if (weathers.size > 0 && weathers.size < (placeWeathers?.size ?? 0)) {
+            const inWeathers = Object.keys(WEATHERS).filter((w) => placeWeathers.has(w));
+            const shown = inWeathers.filter((w) => weathers.has(w)).map((w) => WEATHERS[w]);
+            const not = inWeathers.filter((w) => !weathers.has(w)).map((w) => WEATHERS[w]);
+            // Whichever list is shorter: "Rain/Thunderstorm", or "Not in Fog"
+            notes.push(shown.length <= not.length ? shown.join("/") : `Not in ${not.join("/")}`);
+          }
           const out = { ...rest, note: notes.filter(Boolean).join(", ") || undefined };
           if (rest.method !== "gift" && rest.method !== "static" && rate > 0) out.rate = rate;
           return out;

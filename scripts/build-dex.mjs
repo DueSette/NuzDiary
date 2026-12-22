@@ -13,6 +13,8 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { readCsv } from "./pokeapi-csv.mjs";
 import { makeSpeciesResolver, readSeaglassTable } from "./seaglass-doc.mjs";
 import { hasKaizoDocs, KAIZO_DIR, makeMoveNamer, readCsv as readKaizoCsv } from "./platinum-kaizo-docs.mjs";
+import { clean as lazarusText, hasLazarus, lazarus, LAZARUS_SOURCE, nationalName as lazarusNational } from "./lazarus-data.mjs";
+import { ER_SOURCE, abilityName as erAbility, eliteRedux, erSpecies, genderRate as erGenderRate, hasEliteRedux, moveName as erMove } from "./elite-redux-data.mjs";
 
 const csv = (name) => readCsv(`data-source/pokeapi/${name}.csv`);
 const english = (rows, idKey) =>
@@ -330,10 +332,11 @@ mkdirSync(DEX_DIR, { recursive: true });
 mkdirSync(LEARNSET_DIR, { recursive: true });
 
 /** `own`: descriptions of a hack's own abilities, which PokéAPI doesn't have */
-function abilityTexts(dex, own = {}) {
+function abilityTexts(dex, own = {}, preferOwn = false) {
   const ids = Object.fromEntries(Object.entries(abilityNames).map(([id, name]) => [name, id]));
-  const used = new Set(Object.values(dex).flatMap((s) => s.abilities.map(([n]) => n)));
-  return Object.fromEntries([...used].sort().map((n) => [n, abilityText[ids[n]] ?? own[n] ?? ""]));
+  const used = new Set(Object.values(dex).flatMap((s) => [...s.abilities.map(([n]) => n), ...(s.innates ?? [])]));
+  const text = (n) => (preferOwn ? own[n] ?? abilityText[ids[n]] : abilityText[ids[n]] ?? own[n]) ?? "";
+  return Object.fromEntries([...used].sort().map((n) => [n, text(n)]));
 }
 
 /**
@@ -360,10 +363,10 @@ function compactLearnsets(learnsets) {
   return { moves: moveList, species: compact };
 }
 
-function write(id, { generation, dex, moveTable, learnsets, source, ownAbilities }) {
+function write(id, { generation, dex, moveTable, learnsets, source, ownAbilities, preferOwnAbilities }) {
   writeFileSync(
     `${DEX_DIR}${id}.json`,
-    JSON.stringify({ source, generation, species: dex, moves: moveTable, abilities: abilityTexts(dex, ownAbilities) }) + "\n",
+    JSON.stringify({ source, generation, species: dex, moves: moveTable, abilities: abilityTexts(dex, ownAbilities, preferOwnAbilities) }) + "\n",
   );
   writeFileSync(`${LEARNSET_DIR}${id}.json`, JSON.stringify(compactLearnsets(learnsets)) + "\n");
   const kb = (s) => Math.round(Buffer.byteLength(JSON.stringify(s)) / 1024);
@@ -379,6 +382,26 @@ for (const id of VANILLA) {
   const vg = versionGroups[id];
   const gen = Number(vg.generation_id);
   write(id, { source: "PokéAPI", generation: gen, dex: speciesAt(gen), moveTable: movesAt(vg), learnsets: learnsetsAt(vg, gen) });
+}
+
+// Sword/Shield: only the Pokémon the games have (those with a learnset there), up to Calyrex.
+{
+  const vg = versionGroups["sword-shield"];
+  const learnsets = learnsetsAt(vg, 8);
+  const dex = Object.fromEntries(Object.entries(speciesAt(8)).filter(([name, s]) => s.dex <= 898 && learnsets[name]));
+  write("sword-shield", { source: "PokéAPI", generation: 8, dex, moveTable: movesAt(vg), learnsets });
+}
+// Scarlet/Violet: only the Pokémon the games have (those with a learnset there, DLC included).
+{
+  const vg = versionGroups["scarlet-violet"];
+  const learnsets = learnsetsAt(vg, 9);
+  const dex = Object.fromEntries(Object.entries(speciesAt(9)).filter(([name]) => learnsets[name]));
+  write("scarlet-violet", { source: "PokéAPI", generation: 9, dex, moveTable: movesAt(vg), learnsets });
+}
+// Brilliant Diamond/Shining Pearl: Pokémon up to Arceus, with Gen 8's stats, types and abilities.
+{
+  const vg = versionGroups["brilliant-diamond-shining-pearl"];
+  write("brilliant-diamond-shining-pearl", { source: "PokéAPI", generation: 8, dex: speciesAt(4, 8), moveTable: movesAt(vg), learnsets: learnsetsAt(vg, 4) });
 }
 
 const unknown = new Set();
@@ -494,6 +517,198 @@ if (hasKaizoDocs()) {
   write("bbvw2-redux", { source: "PokéAPI + Drayano's docs", generation: 5, dex, moveTable, learnsets });
 }
 
+// Blaze Black / Volt White: Black/White plus Drayano's original docs. "Pokemon Changes" lists
+// every Pokémon's two abilities, and new types and stats ("HP: 52  70": old, then new) and TM,
+// HM and tutor additions where they changed. "Level Up Move Changes" marks each learnset line
+// "+" (new), "-" (replaces the move learned at that level) or "=" (same move, new level), and
+// starts with the moves whose power, accuracy, type or PP changed.
+function applyBbvwDocs(dex, learnsets, moveTable, pokemonText, movesText, { resolveMove, resolveAbility }) {
+  const STATS = ["HP", "Attack", "Defense", "Special Attack", "Special Defense", "Speed"];
+  const headed = (text, apply) => {
+    let names = [];
+    for (const raw of text.split(/\r?\n/)) {
+      const line = raw.trim();
+      if (line.startsWith("#")) {
+        names = [...line.matchAll(/#(\d{3})/g)].map((m) => species[Number(m[1]) - 1]).filter((n) => dex[n]);
+        continue;
+      }
+      for (const name of names) apply(name, line);
+    }
+  };
+  headed(pokemonText, (name, line) => {
+    const entry = dex[name];
+    const learnset = (learnsets[name] ??= { level: [], machine: [], tutor: [], egg: [] });
+    const field = line.match(/^([A-Za-z .]+): (.+)$/);
+    if (!field) return;
+    const [, key, value] = field;
+    if (key === "Ability One" || key === "Ability Two") {
+      const hidden = entry.abilities.filter(([, h]) => h);
+      const own = entry.abilities.filter(([, h]) => !h);
+      own[key === "Ability One" ? 0 : 1] = [resolveAbility(value)];
+      const regular = own.filter((a, i) => a && own.findIndex((b) => b?.[0] === a[0]) === i);
+      // A hidden ability that's now a regular one isn't listed twice
+      entry.abilities = [...regular, ...hidden.filter(([h]) => !regular.some(([r]) => r === h))];
+    } else if (key === "Type") entry.types = value.split(" / ").map((t) => t.trim().toLowerCase());
+    else if (STATS.includes(key)) entry.stats[STATS.indexOf(key)] = Number(value.match(/\d+/g).at(-1));
+    else if (key === "TM" || key === "HM") {
+      for (const m of value.matchAll(/[TH]M\d+,? ([A-Z][A-Za-z' -]+?)(?=,| and |\.|$)/g)) addOnce(learnset.machine, resolveMove(m[1]));
+    } else if (key === "Tutor") {
+      for (const move of value.replace(/^Can now learn /, "").replace(/\.$/, "").split(/, | and /)) addOnce(learnset.tutor, resolveMove(move));
+    }
+  });
+  const [general, perSpecies] = movesText.split(/^Key$/m);
+  for (const m of general.matchAll(/• (.+?) (?:is|are) now (.+)$/gm)) {
+    const [, subject, change] = m;
+    // "Fire, Water and Grass Pledge" → each Pledge
+    const parts = subject.split(/, | and /);
+    const last = parts.at(-1).split(" ");
+    const names = parts.length > 1 && last.length > 1 ? parts.map((p, i) => (i < parts.length - 1 ? `${p} ${last.at(-1)}` : p)) : parts;
+    for (const name of names.map(resolveMove)) {
+      const move = moveTable[name];
+      if (!move) continue;
+      const power = change.match(/(\d+) power/), accuracy = change.match(/(\d+)% accura/), type = change.match(/^(\w+)-type/), pp = change.match(/(\d+) PP/);
+      if (power) move.power = Number(power[1]);
+      if (accuracy) move.accuracy = Number(accuracy[1]);
+      if (type) move.type = type[1].toLowerCase();
+      if (pp) move.pp = Number(pp[1]);
+    }
+  }
+  headed(perSpecies, (name, line) => {
+    const m = line.match(/^([+=-]) Level (\d+) [-–] (.+)$/);
+    if (!m) return;
+    const [, mark, levelText, moveText] = m;
+    const level = Number(levelText), move = resolveMove(moveText);
+    const learnset = (learnsets[name] ??= { level: [], machine: [], tutor: [], egg: [] });
+    if (mark === "=") learnset.level = learnset.level.filter(([, n]) => n !== move);
+    if (mark === "-") {
+      const at = learnset.level.findIndex(([l]) => l === level);
+      if (at !== -1) learnset.level.splice(at, 1);
+    }
+    learnset.level.push([level, move]);
+    learnset.level.sort((a, b) => a[0] - b[0]);
+  });
+}
+{
+  const vg = versionGroups["black-white"];
+  const dex = speciesAt(5);
+  const moveTable = movesAt(vg);
+  const learnsets = learnsetsAt(vg, 5);
+  applyBbvwDocs(dex, learnsets, moveTable, hackDoc("bbvw-pokemon.txt"), hackDoc("bbvw-moves.txt"), {
+    resolveMove: makeResolver(Object.keys(moveTable), "BBVW move", unknown),
+    resolveAbility: makeResolver(Object.values(abilityNames), "BBVW ability", unknown),
+  });
+  write("blaze-black-volt-white", { source: "PokéAPI + Drayano's docs", generation: 5, dex, moveTable, learnsets });
+}
+
+// Elite Redux: its own stats, types, three abilities, three innate abilities (always active) and
+// learnsets for every species, from its game data (see elite-redux-data.mjs). Forms (Mega,
+// Redux, regional) aren't separate entries, as in the other Pokédexes. The data has no catch
+// rates: the official ones are used, and Elite Redux's own Pokémon have none (0, shown as unknown).
+if (hasEliteRedux()) {
+  const er = eliteRedux();
+  const TYPES = er.typeT.map((t) => t.toLowerCase());
+  const CATEGORY = { PHYSICAL: "physical", SPECIAL: "special", STATUS: "status", HITS_DEF: "special", HITS_SPDEF: "physical" };
+  const moveTable = {};
+  for (const move of er.moves.slice(1)) {
+    if (!move.name || moveTable[move.name]) continue;
+    const entry = { type: TYPES[move.types[0]], category: CATEGORY[er.splitT[move.split]] ?? "physical" };
+    if (move.pwr > 1) entry.power = move.pwr;
+    if (move.acc) entry.accuracy = move.acc;
+    if (move.pp) entry.pp = move.pp;
+    moveTable[move.name] = entry;
+  }
+  const national = speciesAt(9);
+  const dex = {};
+  const learnsets = {};
+  er.species.forEach((s, index) => {
+    if (!index) return;
+    const { species: name, form, national: isNational } = erSpecies(index);
+    if (form || dex[name]) return;
+    const abilities = [...new Set(s.stats.abis.map(erAbility).filter((a) => a && a !== "None" && a !== "-------"))].map((a) => [a]);
+    const innates = [...new Set(s.stats.inns.map(erAbility).filter((a) => a && a !== "None" && a !== "-------"))];
+    dex[name] = {
+      dex: isNational ? national[name]?.dex ?? 0 : 0, // the hack numbers its own past the National Pokédex: none
+      types: [...new Set(s.stats.types.map((t) => TYPES[t]))],
+      stats: s.stats.base,
+      abilities,
+      ...(innates.length && { innates }),
+      catchRate: isNational ? national[name]?.catchRate ?? 0 : 0,
+      genderRate: erGenderRate(s.stats.gender),
+    };
+    const moves = (list) => [...new Set(list.map(erMove).filter(Boolean))];
+    learnsets[name] = {
+      level: s.levelUpMoves.map(({ lv, id }) => [lv, erMove(id)]).filter(([, m]) => m),
+      machine: moves(s.TMHMMoves),
+      tutor: moves(s.tutor),
+      egg: moves(s.eggMoves),
+    };
+  });
+  const own = Object.fromEntries(er.abilities.filter((a) => a.name).map((a) => [a.name, a.desc]));
+  write("elite-redux", { source: ER_SOURCE, generation: 9, dex, moveTable, learnsets, ownAbilities: own, preferOwnAbilities: true });
+} else {
+  console.log("Skipping Elite Redux: its game data isn't in data-source/hacks/elite-redux/");
+}
+
+// Lazarus: stats, types, abilities and learnsets from its author's workbook (its "Pokemon Data"
+// sheet, see lazarus-data.mjs). Rows are named as in the game ("Hisuian Voltorb"); each gives
+// the National Pokédex number, so the species' own row is the one named after it, and forms
+// (regional, Mega) aren't separate entries, as in the other Pokédexes. Catch rates and gender
+// ratios are the official ones; moves are Scarlet/Violet's.
+if (hasLazarus()) {
+  const rows = lazarus().get("Pokemon Data");
+  const groups = rows.find((row) => row?.includes("LEVEL - UP MOVES"));
+  const header = rows.find((row) => row?.[0] === "Name");
+  const [LEVEL, EGG, TM, TUTOR] = ["LEVEL - UP MOVES", "EGG MOVES", "TM/HM MOVES", "MOVE TUTOR MOVES"].map((label) => groups.indexOf(label));
+  const END = header.indexOf("Sprite #");
+  const CATCH_RATE = header.indexOf("Catch Rate");
+  const national = speciesAt(9);
+  const moveTable = movesAt(versionGroups["scarlet-violet"]);
+  // Move names as the workbook spells them → the official ones ("U-Turn" → "U-turn");
+  // misspellings by hand. The two moves Lazarus makes up keep their names.
+  const moveKey = (name) => name.toLowerCase().replace(/[^a-z0-9]/g, "");
+  const official = new Map(Object.keys(moveTable).map((name) => [moveKey(name), name]));
+  const TYPOS = { mysicalfire: "Mystical Fire", seebbomb: "Seed Bomb", extransensory: "Extrasensory", oktazooka: "Octazooka", bonemarang: "Bonemerang", accupressure: "Acupressure" };
+  const move = (name) => official.get(moveKey(name)) ?? TYPOS[moveKey(name)] ?? name;
+  const isMove = (cell) => /^[A-Za-z][A-Za-z' -]+$/.test(cell) && cell !== "Incompatible";
+  const cells = (row, from, to) => row.slice(from, to).filter(Boolean).map(lazarusText);
+  const dex = {};
+  const learnsets = {};
+  for (const row of rows.slice(2)) {
+    const number = Number(row?.[1]);
+    const name = number > 0 && lazarusNational(number);
+    // Only the species' own row: "Oricorio Baile" and "Basculin Red" stand for theirs
+    if (!name || dex[name] || (lazarusText(row[0]) !== name && rows.some((r) => lazarusText(r?.[0] ?? "") === name))) continue;
+    const officialSpecies = national[name];
+    const abilities = [row[26], row[27]].filter(Boolean).map((a) => [lazarusText(a)]);
+    if (row[28] && !abilities.some(([a]) => a === lazarusText(row[28]))) abilities.push([lazarusText(row[28]), true]);
+    dex[name] = {
+      dex: number,
+      types: [row[3], row[4]].filter(Boolean).map((t) => t.toLowerCase()),
+      stats: row.slice(5, 11).map(Number),
+      abilities: abilities.filter(([a], i) => abilities.findIndex(([b]) => b === a) === i),
+      catchRate: Number(row[CATCH_RATE]) || officialSpecies?.catchRate || 0,
+      genderRate: officialSpecies?.genderRate ?? -1,
+    };
+    const moves = (from, to) => [...new Set(cells(row, from, to).map((m) => m.replace(/^[TH]M\d+\s*-\s*/, "")).filter(isMove).map(move))];
+    learnsets[name] = {
+      // "1, Scratch"
+      level: cells(row, LEVEL, EGG).map((cell) => cell.split(/,\s*/)).filter(([level, m]) => Number(level) >= 0 && m && isMove(m)).map(([level, m]) => [Number(level), move(m)]),
+      egg: moves(EGG, TM),
+      // "TM01 - Wish"
+      machine: moves(TM, TUTOR),
+      tutor: moves(TUTOR, END),
+    };
+  }
+  // Its "Moves" sheet describes every ability as Lazarus has it (columns "Abilities", "Description")
+  const movesSheet = lazarus().get("Moves");
+  const abilityHeader = movesSheet.find((row) => row?.includes("Abilities"));
+  const [ABILITY, TEXT] = [abilityHeader.indexOf("Abilities"), abilityHeader.indexOf("Description")];
+  const own = Object.fromEntries(movesSheet.filter((row) => row?.[ABILITY] && row[TEXT] && row !== abilityHeader).map((row) => [lazarusText(row[ABILITY]), lazarusText(row[TEXT])]));
+  write("lazarus", { source: LAZARUS_SOURCE, generation: 9, dex, moveTable, learnsets, ownAbilities: own, preferOwnAbilities: true });
+} else {
+  console.log("Skipping Lazarus: its workbook isn't in data-source/hacks/lazarus/");
+}
+
 // ROM hacks with no machine-readable Pokémon changes (see scripts/build-app-hacks.mjs): the
 // species up to their newest generation, with that generation's official values. Their own
 // changes aren't known, and their learnsets differ, so they get none rather than wrong ones.
@@ -503,6 +718,12 @@ for (const [id, { maxGen, versionGroup }] of Object.entries({
   unbound: { maxGen: 8, versionGroup: "sword-shield" },
   // Gen 1–3 Pokémon, but Gen 4 moves and the physical/special split
   "emerald-kaizo": { maxGen: 3, versionGroup: "heartgold-soulsilver" },
+  // Gen 1–3 Pokémon; its trainers know later moves (Roost)
+  "new-generations": { maxGen: 3, versionGroup: "heartgold-soulsilver" },
+  // Mostly Gen 1–5, with Kalos's starters and some Megas
+  glazed: { maxGen: 6, versionGroup: "x-y" },
+  // Up to Gen 8 (Dreepy); its own Hoenn forms and new Pokémon aren't known
+  "blazing-emerald": { maxGen: 8, versionGroup: "sword-shield" },
 })) {
   write(id, {
     source: "PokéAPI (official values: the hack's own changes aren't included)",

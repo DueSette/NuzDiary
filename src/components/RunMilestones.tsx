@@ -135,6 +135,7 @@ export function MilestoneItem({ milestone, team, playingAs, isDefeated, isNext, 
           <span className="milestone-win-label">{isDefeated ? "Won" : "Win"}</span>
         </button>
       </div>
+      {isOpen && milestone.note && <p className="milestone-note">{milestone.note}</p>}
       {isOpen && (team.length > 0 ? <TrainerTeam team={team} /> : <p className="milestone-no-team">{NO_TEAM_HINT}.</p>)}
     </li>
   );
@@ -149,7 +150,7 @@ function TrainerTeam({ team }: { team: TeamMember[] }) {
         const entry = dex && findSpecies(dex, member.species);
         const stats = dex && memberStats(dex, trainerStats, member);
         const nature = natureLabel(member, trainerStats);
-        const details = [member.ability, nature].filter(Boolean);
+        const details = [member.ability, nature, member.tera && `Tera ${member.tera[0].toUpperCase()}${member.tera.slice(1)}`].filter(Boolean);
         return (
           <div key={index} className="team-member">
             <div className="team-member-head">
@@ -167,6 +168,11 @@ function TrainerTeam({ team }: { team: TeamMember[] }) {
               </span>
               {!member.form && entry?.types.map((type) => <TypePill key={type} type={type} />)}
             </div>
+            {member.pool && (
+              <p className="team-member-pool" title="The trainer brings only some of these Pokémon">
+                {member.pool}
+              </p>
+            )}
             {(member.item || details.length > 0) && (
               <p className="team-member-details">
                 {member.item && <ItemLabel item={member.item} size={20} />}

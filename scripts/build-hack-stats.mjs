@@ -11,6 +11,10 @@ const HACKS = {
   "renegade-platinum": "renegade-platinum",
   "sacred-gold": "sacred-gold-storm-silver",
   "storm-silver": "sacred-gold-storm-silver",
+  "elite-redux": "elite-redux",
+  lazarus: "lazarus",
+  "blaze-black": "blaze-black-volt-white",
+  "volt-white": "blaze-black-volt-white",
   "blaze-black-2-redux": "bbvw2-redux",
   "volt-white-2-redux": "bbvw2-redux",
   // Only when its documentation was there to build from (see seaglass-doc.mjs)
@@ -26,10 +30,11 @@ const generationOf = (dex) => GENERATION_ENDS.findIndex((end) => dex <= end) + 1
 // Hacks built from nuzlocke.app's lists (build-app-hacks.mjs). Their Pokédex is the National
 // one up to their newest generation, not their own, so the number of Pokémon isn't known;
 // generations come from the Pokémon found in the wild and on bosses' teams instead.
-const APP_HACKS = ["inclement-emerald", "run-and-bun", "rising-ruby", "sinking-sapphire", "radical-red", "unbound", "emerald-kaizo"];
+const APP_HACKS = ["inclement-emerald", "run-and-bun", "rising-ruby", "sinking-sapphire", "radical-red", "unbound", "emerald-kaizo", "new-generations", "glazed", "blazing-emerald"];
 
 const read = (path) => JSON.parse(readFileSync(path, "utf8"));
-const sortedGenerations = (dexNumbers) => [...new Set(dexNumbers.map(generationOf))].sort((a, b) => a - b);
+// (0: a hack's own Pokémon, in no generation)
+const sortedGenerations = (dexNumbers) => [...new Set(dexNumbers.filter((dex) => dex > 0).map(generationOf))].sort((a, b) => a - b);
 const stats = {};
 for (const [id, dexId] of Object.entries(HACKS)) {
   const dex = read(`src/data/dex/${dexId}.json`);

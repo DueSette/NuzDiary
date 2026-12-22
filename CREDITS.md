@@ -54,10 +54,13 @@ as above (`src/components/SpriteMosaic.tsx`).
 
 Milestones (major battles, their order and teams) in `src/data/milestones/`, and the encounter
 lists of Inclement Emerald (by BuffelSaft), Run & Bun (by dekzeh), Rising Ruby and Sinking
-Sapphire (by Drayano), Radical Red (by soupercell), Unbound (by Skeli) and Emerald Kaizo (by
-SinisterHoodedFigure) in `src/data/encounters/`: [nuzlocke.app](https://github.com/domtronn/nuzlocke.app)
+Sapphire (by Drayano), Radical Red (by soupercell), Unbound (by Skeli), Emerald Kaizo (by
+SinisterHoodedFigure), New Generations (by Naglu), Glazed (by Lucbui) and
+Blazing Emerald (by Struedelmuffin), and of Scarlet and Violet (which PokéAPI has no encounters for), in `src/data/encounters/`: [nuzlocke.app](https://github.com/domtronn/nuzlocke.app)
 by Diego Ballesteros. A few fixes are ours: its Run & Bun list points Winstrate Vito's Victory Road
-battle at his first team, it spells Ghetsis "Ghestsis" and Emerald Kaizo's Fortree "Foretree", and
+battle at his first team, it spells Ghetsis "Ghestsis", Emerald Kaizo's Fortree "Foretree" and Scarlet/Violet's West Province "Weat Province", it calls Director Clavell "Clive", New Generations' list misspells a few places and Kangaskhan and
+leaves out its first rival battle and Team Rocket's Admins, Glazed's list misspells a few places and
+points its Route 39 rival battle at an earlier one, and
 `scripts/build-milestones.mjs` and `scripts/build-app-hacks.mjs` correct them. Its licence:
 
 ```
@@ -112,9 +115,13 @@ Platinum kept Diamond/Pearl's trainer numbers), checked against Bulbapedia (belo
 
 ## Bulbapedia location pages
 
-The trainers and items in each roadmap area of Diamond/Pearl (items, and the trainers the maps
-don't show), Black/White, Black 2/White 2, X/Y, Omega Ruby/Alpha Sapphire, Sun/Moon and Ultra
-Sun/Ultra Moon (`src/data/area-details/`) are facts taken from [Bulbapedia](https://bulbapedia.bulbagarden.net)'s
+Brilliant Diamond and Shining Pearl's wild Pokémon (`src/data/encounters/brilliantdiamond.json`
+and `shiningpearl.json`: species, levels, chances and how they're found, from the pages' Generation
+VIII tables, read by `scripts/build-bdsp.mjs`) and the trainers in each roadmap area of
+Diamond/Pearl (items, and the trainers the maps don't show), Brilliant Diamond/Shining Pearl,
+Black/White, Black 2/White 2, X/Y, Omega Ruby/Alpha Sapphire, Sun/Moon, Ultra Sun/Ultra Moon and
+Sword/Shield
+(`src/data/area-details/`) are facts taken from [Bulbapedia](https://bulbapedia.bulbagarden.net)'s
 location and Gym pages: which trainers stand where, their Pokémon and levels, and which items
 are found there. The pages are read through Bulbapedia's MediaWiki API as text by the scripts in
 `scripts/area-details/`, from git-ignored copies in `data-source/bulbapedia/`; none of them are
@@ -160,6 +167,27 @@ level-up learnsets come from the same source (the released "rebalanced" build): 
 text from three more source files, `src/data/pokemon/tmhm_learnsets.h`, `tutor_learnsets.h` and
 `egg_moves.h` (commit 93e9673), kept in `data-source/hacks/inclement/source/` (git-ignored). Move and ability names are PokéAPI's where
 the move or ability is an official one; catch rates are PokéAPI's.
+
+## Elite Redux
+
+Elite Redux is by the Elite Redux team, built on Inclement Emerald. Its wild Pokémon, gifts and
+legendaries, boss teams for each mode (Normal, Elite, Hell), regular trainers and Pokédex (types,
+base stats, abilities, innate abilities, moves, learnsets) are read from the game data that
+ForwardFeed's [ER-nextdex](https://github.com/ForwardFeed/ER-nextdex) (the hack's online dex,
+GPL-3.0) compiles from the hack's source: `static/js/data/gameDataV2.65-final.json`, downloaded by
+`scripts/download-data.mjs` into the git-ignored `data-source/hacks/elite-redux/`. Only those facts
+are used; no code is copied and the file isn't in this repository. Its areas and their order are
+Inclement Emerald's. Catch rates of official Pokémon are PokéAPI's; the hack's own Pokémon have none.
+
+## Lazarus
+
+Pokémon Lazarus is by Nemo622. Its wild Pokémon (places, methods, levels, chances), gifts and
+legendaries, boss teams (Normal mode, with their pools), Pokédex (types, base stats, abilities and
+their descriptions, catch rates, learnsets) are read from the author's public
+[Lazarus Data](https://docs.google.com/spreadsheets/d/1pMw7DLrgIBFWEvCF1pXOEhAl5ksrGZQbS4wasJr7K-Y)
+workbook, exported as .xlsx by `scripts/download-data.mjs` into the git-ignored
+`data-source/hacks/lazarus/`. Only those facts are used; the file isn't in this repository. A few
+misspelt move names in it ("Mysical Fire", "Seeb Bomb") are matched to the official ones.
 
 ## Run & Bun
 
@@ -221,9 +249,11 @@ doc doesn't name its authors). `scripts/unbound-bosses.mjs` reads them from
 
 ## Drayano's ROM hack documentation
 
-Renegade Platinum, Sacred Gold / Storm Silver and Blaze Black 2 / Volt White 2 Redux encounter data,
+Renegade Platinum, Sacred Gold / Storm Silver, Blaze Black / Volt White and Blaze Black 2 / Volt White 2 Redux encounter data,
 Pokémon changes (stats, types, abilities, learnsets) and Renegade Platinum's trainer natures are parsed from Drayano's official documentation, using the copies kept in
-[zhenga8533-archive](https://github.com/zhenga8533-archive)'s wiki repositories.
+[zhenga8533-archive](https://github.com/zhenga8533-archive)'s wiki repositories (Blaze Black / Volt White's from
+[bbvw-wiki](https://github.com/zhenga8533-archive/bbvw-wiki), MIT licence, whose `src/files` keep the original text docs;
+its regular trainers on the roadmap come from the same docs).
 
 Pokémon and all related names are trademarks of Nintendo, Game Freak and Creatures Inc.
 NuzDiary is an unofficial fan project and is not affiliated with or endorsed by them.

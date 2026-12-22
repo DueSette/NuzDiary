@@ -1,6 +1,7 @@
 // Builds encounter data for ROM hacks whose only machine-readable source is nuzlocke.app's
-// route list (Inclement Emerald, Rising Ruby / Sinking Sapphire, Radical Red, Unbound, Emerald Kaizo). Run & Bun has
-// its own, from dekzeh's sheet (build-run-and-bun.mjs).
+// route list (Inclement Emerald, Rising Ruby / Sinking Sapphire, Radical Red, Unbound, Emerald Kaizo), and for
+// Scarlet/Violet, which PokéAPI has no encounters for. Run & Bun has its own, from dekzeh's
+// sheet (build-run-and-bun.mjs).
 //
 //   npm run data:download   # fetches routes.json into data-source/nuzlocke-app (git-ignored)
 //   npm run data:build      # also writes src/data/encounters/<hack>.json
@@ -21,11 +22,25 @@ export const APP_HACKS = {
   "radical-red": "radred",
   "emerald-kaizo": "emkaizo",
   unbound: "unbound",
+  "new-generations": "newgen",
+  glazed: "glazed",
+  "blazing-emerald": "blazingem",
+  // Official games with no wild-encounter data in PokéAPI
+  scarlet: "sc",
+  violet: "vi",
 };
 
 const routes = JSON.parse(readFileSync("data-source/nuzlocke-app/routes.json", "utf8"));
 // Emerald Kaizo's list spells Fortree "Foretree"
 for (const entry of routes.emkaizo) entry.name = entry.name.replace(/^Foretree\b/, "Fortree");
+// New Generations' list misspells a few places
+const NEWGEN_PLACES = { "Viridan Forest": "Viridian Forest", "Seafom Islands": "Seafoam Islands", "Safari zone": "Safari Zone", "Vermillion City Gym": "Vermilion City Gym", "Fuschia City Gym": "Fuchsia City Gym" };
+for (const entry of routes.newgen) entry.name = NEWGEN_PLACES[entry.name] ?? entry.name;
+// Glazed's list misspells a few places
+const GLAZED_PLACES = { "OceanView Power Plant": "Oceanview Power Plant", "Whirl Islandspokemon": "Whirl Islands", "Ilex Forst": "Ilex Forest", "Nitor Isle": "Nitro Isle" };
+for (const entry of routes.glazed) entry.name = GLAZED_PLACES[entry.name] ?? entry.name;
+// Scarlet/Violet's spell West Province "Weat Province" once
+for (const entry of [...routes.sc, ...routes.vi]) entry.name = entry.name.replace(/^Weat Province/, "West Province");
 const slug = (name) => name.toLowerCase().normalize("NFD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 
 for (const [hackId, appId] of Object.entries(APP_HACKS)) {
@@ -40,7 +55,8 @@ for (const [hackId, appId] of Object.entries(APP_HACKS)) {
         // The same species twice (e.g. a regional form and the normal one) only if they differ.
         if (seen.has(species + note)) continue;
         seen.add(species + note);
-        encounters.push({ species, method: route.name === "Starter" ? "gift" : "wild", ...(note && { note }) });
+        // New Generations' Gift House gives one of the nine regional starters
+        encounters.push({ species, method: route.name === "Starter" || route.name === "Gift House" ? "gift" : "wild", ...(note && { note }) });
       }
       return { id: slug(route.name), name: route.name, encounters };
     });

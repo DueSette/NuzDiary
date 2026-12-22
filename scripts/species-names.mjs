@@ -16,13 +16,17 @@ const identifiers = Object.keys(nameByIdentifier);
 const startingWith = (prefix) => nameByIdentifier[identifiers.find((id) => id.startsWith(`${prefix}-`))];
 
 // Spellings nuzlocke.app uses that PokéAPI doesn't.
-const ALIASES = { typenull: "type-null", "mr.mime": "mr-mime" };
+const ALIASES = { typenull: "type-null", "mr.mime": "mr-mime", chiyu: "chi-yu", kanghaskan: "kangaskhan" };
+
+// Pokémon a hack invents (Blazing Emerald's), named as the hack names them
+const HACK_SPECIES = { mallarki: "Mallarki", chrysalix: "Chrysalix", goolossal: "Goolossal", drasparath: "Drasparath" };
 
 /** Identifiers that matched nothing, to report at the end of a build. */
 export const unknownSpecies = new Set();
 
 /** The species name for an identifier, or "Unknown Pokémon" (reported in unknownSpecies). */
 export function speciesName(raw) {
+  if (HACK_SPECIES[raw]) return HACK_SPECIES[raw];
   const identifier = ALIASES[raw] ?? raw;
   const base = identifier.split("-")[0];
   const name =
@@ -37,7 +41,8 @@ export function speciesName(raw) {
   return name ?? "Unknown Pokémon";
 }
 
-const REGIONS = { alola: "Alolan", galar: "Galarian", hisui: "Hisuian", paldea: "Paldean" };
+// Blazing Emerald adds its own Hoenn forms ("tentacool-hoenn")
+const REGIONS = { alola: "Alolan", galar: "Galarian", hisui: "Hisuian", paldea: "Paldean", hoenn: "Hoenn" };
 
 /** "Alolan form" for "rattata-alola", and so on; undefined for everything else. */
 export function regionalForm(identifier) {

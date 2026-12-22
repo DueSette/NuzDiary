@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { charactersFor } from "../data/characters";
-import { findGame, gamesByGeneration, GAMES } from "../data/games";
+import { findGame, gamesByGeneration, GAMES, savesReadable } from "../data/games";
 import { findHack, generationsLabel, hackVersions, LISTED_HACKS, statsFor, type RomHack } from "../data/hacks";
 import { OPTIONAL_RULES, PRESETS, type RulePreset } from "../data/rules";
 import { runGameLabel } from "../labels";
@@ -131,7 +131,7 @@ export function NewRunForm({ onCreate, onCancel }: NewRunFormProps) {
     if (missing) return;
     const id = crypto.randomUUID();
     // The run's page opens the review for this save's Pokémon once the run exists
-    if (picked) setPendingSync(id, picked);
+    if (picked && savesReadable(hack?.baseGameId ?? gameId, hack?.id)) setPendingSync(id, picked);
     onCreate({
       id,
       name: name.trim() || suggestedName,
@@ -267,16 +267,18 @@ export function NewRunForm({ onCreate, onCancel }: NewRunFormProps) {
         </div>
       </section>
 
-      <section className="form-card">
-        <h3 className="section-title">
-          Save file <span className="optional-mark">optional</span>
-        </h3>
-        <p className="form-card-hint">
-          Link your in-game save to fill in catches, evolutions and deaths from it. You can also add it later from the
-          run's page.
-        </p>
-        <SavePicker hint={{ game: gameId, hack: hack?.id }} picked={picked} onPick={setPicked} warning={saveWarning} fix={saveFix} />
-      </section>
+      {savesReadable(hack?.baseGameId ?? gameId, hack?.id) && (
+        <section className="form-card">
+          <h3 className="section-title">
+            Save file <span className="optional-mark">optional</span>
+          </h3>
+          <p className="form-card-hint">
+            Link your in-game save to fill in catches, evolutions and deaths from it. You can also add it later from the
+            run's page.
+          </p>
+          <SavePicker hint={{ game: gameId, hack: hack?.id }} picked={picked} onPick={setPicked} warning={saveWarning} fix={saveFix} />
+        </section>
+      )}
 
       <section className="form-card">
         <h3 className="section-title">Rules</h3>

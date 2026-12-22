@@ -47,6 +47,14 @@ const HACK_DOCS = {
   "sgss-items.txt": ["sgss-wiki", "Item Locations.txt"],
   "bbvw2-items.txt": ["bbvw2-redux-wiki", "Item Changes.txt"],
 };
+// Blaze Black / Volt White: Drayano's original text docs, kept in the wiki's src/files
+const BBVW_DOCS = {
+  "bbvw-wild.txt": "Wild Pokemon.txt",
+  "bbvw-trainers.txt": "Trainer Rosters.txt",
+  "bbvw-pokemon.txt": "Pokemon Changes.txt",
+  "bbvw-moves.txt": "Level Up Move Changes.txt",
+  "bbvw-items.txt": "Item & Trade Changes.txt",
+};
 mkdirSync("data-source/hacks", { recursive: true });
 for (const [file, [repo, doc]] of Object.entries(HACK_DOCS)) {
   const url = `https://raw.githubusercontent.com/zhenga8533-archive/${repo}/HEAD/data/documentation/${encodeURIComponent(doc)}`;
@@ -54,6 +62,34 @@ for (const [file, [repo, doc]] of Object.entries(HACK_DOCS)) {
   if (!response.ok) throw new Error(`${doc}: HTTP ${response.status}`);
   writeFileSync(`data-source/hacks/${file}`, await response.text());
   console.log(`downloaded ${doc}`);
+}
+for (const [file, doc] of Object.entries(BBVW_DOCS)) {
+  const url = `https://raw.githubusercontent.com/zhenga8533-archive/bbvw-wiki/HEAD/src/files/${encodeURIComponent(doc)}`;
+  const response = await fetch(url);
+  if (!response.ok) throw new Error(`${doc}: HTTP ${response.status}`);
+  writeFileSync(`data-source/hacks/${file}`, await response.text());
+  console.log(`downloaded ${doc}`);
+}
+
+// Elite Redux: the game data ForwardFeed's ER-nextdex (the hack's online dex) compiles from the
+// hack's source. GPL-3.0: only facts are read from it, and it isn't in this repository.
+const ELITE_REDUX = "https://raw.githubusercontent.com/ForwardFeed/ER-nextdex/main/static/js/data/gameDataV2.65-final.json";
+mkdirSync("data-source/hacks/elite-redux", { recursive: true });
+{
+  const response = await fetch(ELITE_REDUX);
+  if (!response.ok) throw new Error(`Elite Redux game data: HTTP ${response.status}`);
+  writeFileSync("data-source/hacks/elite-redux/gameData.json", await response.text());
+  console.log("downloaded Elite Redux game data");
+}
+
+// Lazarus: its author Nemo622's public "Lazarus Data" workbook (a Google Sheet), as .xlsx
+const LAZARUS = "https://docs.google.com/spreadsheets/d/1pMw7DLrgIBFWEvCF1pXOEhAl5ksrGZQbS4wasJr7K-Y/export?format=xlsx";
+mkdirSync("data-source/hacks/lazarus", { recursive: true });
+{
+  const response = await fetch(LAZARUS);
+  if (!response.ok) throw new Error(`Lazarus workbook: HTTP ${response.status}`);
+  writeFileSync("data-source/hacks/lazarus/lazarus-data.xlsx", Buffer.from(await response.arrayBuffer()));
+  console.log("downloaded the Lazarus workbook");
 }
 
 const NUZLOCKE_APP = "https://raw.githubusercontent.com/domtronn/nuzlocke.app/main/";

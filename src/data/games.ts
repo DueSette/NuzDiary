@@ -1,8 +1,10 @@
-// The mainline Pokémon games NuzDiary knows about (generations 1–7).
+// The mainline Pokémon games NuzDiary knows about (generations 1–8).
 // `color` is the game's "version color", used for its badge until (or when) its box art can't be shown.
 // `textColor` is whichever of black/white reads best on top of that color.
 
-export type Platform = "Game Boy" | "Game Boy Color" | "Game Boy Advance" | "Nintendo DS" | "Nintendo 3DS";
+import { findHack } from "./hacks";
+
+export type Platform = "Game Boy" | "Game Boy Color" | "Game Boy Advance" | "Nintendo DS" | "Nintendo 3DS" | "Nintendo Switch";
 
 export interface Game {
   id: string;
@@ -59,7 +61,21 @@ export const GAMES: Game[] = [
   { id: "moon", name: "Moon", generation: 7, region: "Alola", platform: "Nintendo 3DS", color: "#5599ca", textColor: LIGHT },
   { id: "ultrasun", name: "Ultra Sun", generation: 7, region: "Alola", platform: "Nintendo 3DS", color: "#e95b2b", textColor: LIGHT },
   { id: "ultramoon", name: "Ultra Moon", generation: 7, region: "Alola", platform: "Nintendo 3DS", color: "#226db5", textColor: LIGHT },
+
+  // Generation 8
+  { id: "sword", name: "Sword", generation: 8, region: "Galar", platform: "Nintendo Switch", color: "#00a1e9", textColor: LIGHT },
+  { id: "shield", name: "Shield", generation: 8, region: "Galar", platform: "Nintendo Switch", color: "#bf004f", textColor: LIGHT },
+  { id: "brilliantdiamond", name: "Brilliant Diamond", generation: 8, region: "Sinnoh", platform: "Nintendo Switch", color: "#44bae5", textColor: DARK },
+  { id: "shiningpearl", name: "Shining Pearl", generation: 8, region: "Sinnoh", platform: "Nintendo Switch", color: "#da7d99", textColor: DARK },
+
+  // Generation 9
+  { id: "scarlet", name: "Scarlet", generation: 9, region: "Paldea", platform: "Nintendo Switch", color: "#e0312a", textColor: LIGHT },
+  { id: "violet", name: "Violet", generation: 9, region: "Paldea", platform: "Nintendo Switch", color: "#7a3a98", textColor: LIGHT },
 ];
+
+/** Whether NuzDiary can read the game's save files (not the Switch games') */
+export const savesReadable = (gameId: string, hackId?: string) =>
+  findGame(gameId)?.platform !== "Nintendo Switch" && !findHack(hackId)?.noSaveSync;
 
 /** Looks up a game by id. Returns undefined if the id is unknown. */
 export function findGame(id: string): Game | undefined {
