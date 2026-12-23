@@ -275,12 +275,11 @@ function AreaStop({ area, encounter, owned, details, levelCap, skipped, reveal, 
   const [shown, setShown] = useState<"trainers" | "items" | null>(reveal === "trainers" || reveal === "items" ? reveal : null);
   const toggle = (what: "trainers" | "items") => setShown(shown === what ? null : what);
   // Pokémon that only turn up after the story (National Pokédex and the like) are listed apart,
-  // unless that's all the area has (then it's in the post-game part of the roadmap anyway).
-  const story = area.encounters.filter((e) => !e.postGame);
-  const shownNow = story.length > 0 ? story : area.encounters;
+  // unless the whole area is in the post-game part of the roadmap anyway.
+  const shownNow = area.postGame ? area.encounters : area.encounters.filter((e) => !e.postGame);
   const methods = [...new Set([...shownNow.map((e) => e.method), ...(area.unknownMethods ?? [])])];
   const species = [...new Set(shownNow.map((e) => e.species))];
-  const laterSpecies = story.length > 0 ? [...new Set(area.encounters.filter((e) => e.postGame).map((e) => e.species))].filter((name) => !species.includes(name)) : [];
+  const laterSpecies = [...new Set(area.encounters.map((e) => e.species))].filter((name) => !species.includes(name));
   const trainers = details?.trainers ?? [];
   const items = details?.items ?? [];
   // Trainers above the leg's level cap are met on a later visit (after Surf, or a story event).

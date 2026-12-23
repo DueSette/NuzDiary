@@ -125,6 +125,46 @@ for (const area of data.areas) {
   area.encounters = [...list, ...kept];
   replaced++;
 }
+// Gifts, trades and Pokémon standing in one place, which nuzlocke.app lists as wild: how you get
+// them, checked in the source's scripts (each map's scripts.inc, data/scripts/hall_of_fame.inc for
+// what the Champion unlocks, src/data/trade.h). There's no method for trades, so they're gifts.
+const trade = (wanted, where) => ({ method: "gift", note: `Trade for your ${wanted}, ${where}` });
+const FROM_BIRCH = { method: "gift", postGame: true, note: "From Professor Birch once your Hoenn Pokédex is complete" };
+const NOT_WILD = {
+  "littleroot-town": {
+    Cosmog: { method: "gift", postGame: true, note: "From Professor Birch after you become Champion" },
+    Chikorita: FROM_BIRCH, Cyndaquil: FROM_BIRCH, Totodile: FROM_BIRCH,
+  },
+  "rustboro-city": { Pawniard: trade("Gothita", "in a house") },
+  "dewford-town": { Tropius: trade("Croagunk", "in Dewford Hall") },
+  "verdanturf-town": { Happiny: trade("Pyukumuku", "in the Friendship Rater's house") },
+  "meteor-falls": { Jirachi: { method: "static", note: "Jirachi's room, off B1F" } },
+  "lavaridge-town": { Wynaut: { method: "gift-egg", note: "Egg from the old woman by the hot springs" } },
+  "new-mauville": { Rotom: { method: "static" } },
+  "weather-institute": { Castform: { method: "gift", note: "From the scientist after you beat Team Aqua there" } },
+  "fortree-city": { Karrablast: trade("Shelmet", "in a house") },
+  "scorched-slab": { Heatran: { method: "static", note: "Heatran's room, off B2F" } },
+  "ember-path": { Moltres: { method: "static" } },
+  "team-aqua-hideout": { Electrode: { method: "static", note: "Looks like an item on B1F" } },
+  "mossdeep-city": { Meltan: { method: "gift", postGame: true, note: "In Steven's house after you become Champion" } },
+  "shoal-cave": { Articuno: { method: "static", note: "Ice room, at low tide" } },
+  "cave-of-origin": { Diancie: { method: "static", note: "Diancie's room" } },
+  "abandoned-ship": { Spiritomb: { method: "static", note: "Trash can on B1F: needs an Odd Keystone and a Lickitung or Slugma in your party" } },
+  "altering-cave": { Mewtwo: { method: "static", note: "B1F" } },
+};
+for (const [id, changes] of Object.entries(NOT_WILD)) {
+  const area = data.areas.find((a) => a.id === id);
+  for (const [name, change] of Object.entries(changes)) {
+    // Only the entry without a chance: the same species can be in the wild tables too
+    const entry = area?.encounters.find((e) => e.species === name && e.rate === undefined);
+    if (entry) Object.assign(entry, change);
+    else console.log(`  ${id}: no ${name} to correct`);
+  }
+}
+// Whole areas: Altering Cave's entrance on Route 103 only opens then, and Artisan Cave is on the
+// Battle Frontier. They're already last. Littleroot isn't one: it has items early on.
+for (const area of data.areas) if (["artisan-cave", "altering-cave"].includes(area.id)) area.postGame = true;
+
 data.source = "BuffelSaft's pokeemerald (src/data/wild_encounters.json) and nuzlocke.app";
 writeFileSync(OUT, JSON.stringify(data) + "\n");
 console.log(`inclement-emerald.json: wild Pokémon from the source for ${replaced}/${data.areas.length} areas` + (unmatched.size ? `; maps with no area: ${[...unmatched].join(", ")}` : ""));
