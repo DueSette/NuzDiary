@@ -2,6 +2,7 @@ use std::fs;
 use std::path::PathBuf;
 
 use tauri::Manager;
+use tauri_plugin_dialog::DialogExt;
 
 /// Name of the file holding all of NuzDiary's data, inside the app's data folder.
 /// On macOS: ~/Library/Application Support/com.duesette.nuzdiary/nuzdiary.json
@@ -92,6 +93,27 @@ fn save_image(app: tauri::AppHandle, request: tauri::ipc::Request<'_>) -> Result
     fs::write(image_path(&app, header("image-kind")?, header("image-name")?)?, bytes).map_err(|e| e.to_string())
 }
 
+/// Asks where to save an exported run, then writes it there. Returns false if the player cancels.
+/// The dialog is opened here rather than from the page, so the page can't pick the path itself.
+/// `async` keeps it off the main thread, which the dialog needs.
+#[tauri::command]
+async fn export_run(app: tauri::AppHandle, file_name: String, contents: String) -> Result<bool, String> {
+    serde_json::from_str::<serde_json::Value>(&contents)
+        .map_err(|e| format!("refusing to export invalid JSON: {e}"))?;
+    let picked = app
+        .dialog()
+        .file()
+        .set_file_name(file_name)
+        .add_filter("NuzDiary run", &["json"])
+        .blocking_save_file();
+    let Some(picked) = picked else {
+        return Ok(false);
+    };
+    let path = picked.into_path().map_err(|e| e.to_string())?;
+    fs::write(&path, contents).map_err(|e| e.to_string())?;
+    Ok(true)
+}
+
 /// In-game saves are at most 512 KB plus an emulator footer; this leaves room without reading
 /// something huge by mistake.
 const MAX_SAVE_SIZE: u64 = 2 * 1024 * 1024;
@@ -128,6 +150,7 @@ pub fn run() {
             save_data,
             load_image,
             save_image,
+            export_run,
             read_save,
             save_modified
         ])

@@ -121,6 +121,8 @@ h3 {
 
 .page-header-actions {
   display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
   align-items: center;
   gap: 8px;
 }
@@ -4045,9 +4047,68 @@ button.info-evolution-mon:hover {
 /* ----- Deleting a run (RunDetail.tsx): a quiet link under the header, then an explicit confirmation ----- */
 .run-delete {
   display: flex;
+  flex-wrap: wrap;
   justify-content: flex-end;
+  gap: 4px 16px;
   margin-top: -6px;
   font-size: 0.85rem;
+}
+
+.run-exported {
+  color: var(--text-muted);
+}
+
+.run-export-failed {
+  color: #e5484d;
+}
+
+/* An imported run that's already here (ImportRun.tsx) */
+.import-conflict {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px 16px;
+  border: 1px solid var(--accent);
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+/* Several runs: scrolls when the list gets long */
+.import-conflict-runs {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 40vh;
+  overflow-y: auto;
+  font-size: 0.9rem;
+}
+
+.runs-notice {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.9rem;
+}
+
+.import-conflict ul,
+.import-conflict p {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.9rem;
+}
+
+.import-conflict ul {
+  padding-left: 18px;
+}
+
+.import-conflict-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.import-conflict-actions .button-link {
+  align-self: center;
 }
 
 .run-delete-open {

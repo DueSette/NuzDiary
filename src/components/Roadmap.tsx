@@ -61,6 +61,9 @@ function buildLegs(areas: Area[], milestones: Milestone[]): Leg[] {
   return legs;
 }
 
+/** Whether an encounter happened in an area; ones without an area id go by the place's name */
+const isIn = (e: Encounter, area: Area) => e.areaId === area.id || (!e.areaId && e.location.toLowerCase() === area.name.toLowerCase());
+
 /**
  * The whole game in story order: areas with their encounters, and the key battles between
  * them. The leg you're on is open; the others fold away.
@@ -94,8 +97,7 @@ export function Roadmap(props: RoadmapProps) {
       return next;
     });
 
-  const encounterIn = (area: Area) =>
-    encounters.find((e) => e.areaId === area.id || (!e.areaId && e.location.toLowerCase() === area.name.toLowerCase()));
+  const encounterIn = (area: Area) => encounters.find((e) => isIn(e, area));
 
   // The search bar: shows only the areas and battles with something matching what's typed (a
   // place, a Pokémon found there, a trainer or their Pokémon, an item, your own catch's name).
@@ -159,6 +161,13 @@ export function Roadmap(props: RoadmapProps) {
           if (needle && !shownAreas.length && !shownBattles.length) return null;
           shownLegs++;
           const isOpen = needle ? true : open.has(index);
+          // Folded: a sync's new Pokémon fly into its marker instead of their area (TransferBurst.tsx)
+          const inside = isOpen
+            ? undefined
+            : encounters
+                .filter((e) => leg.areas.some((area) => isIn(e, area)))
+                .map((e) => e.id)
+                .join(" ");
           const title = leg.battles.length
             ? leg.battles.map((b) => milestoneName(b, playingAs)).join(" · ")
             : leg.areas.every((a) => a.postGame)
@@ -167,7 +176,7 @@ export function Roadmap(props: RoadmapProps) {
           return (
             <li key={index} className={`roadmap-leg leg-${state} ${isOpen ? "open" : ""}`}>
               <button className="leg-header" onClick={() => toggleLeg(index)} aria-expanded={isOpen}>
-                <span className="leg-marker" aria-hidden>
+                <span className="leg-marker" aria-hidden data-transfer-leg={inside}>
                   {done ? "✓" : index + 1}
                 </span>
                 <span className="leg-title">

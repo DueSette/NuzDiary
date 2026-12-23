@@ -23,6 +23,7 @@ import { caughtKey, defeatedKey, markJustHappened } from "../celebrations";
 import { Backdrop } from "./Backdrop";
 import { EncounterForm } from "./EncounterForm";
 import { EncounterTable } from "./EncounterTable";
+import { exportRun } from "../runExport";
 import { GameBadge } from "./GameBadge";
 import { Modal } from "./Modal";
 import { ThemeMenu } from "./ThemeMenu";
@@ -59,6 +60,8 @@ type View = "overview" | "new-encounter" | "team";
 
 /** The screen for a single run: progress at the top, then encounters, the encounter form or the box. */
 export function RunDetail({ run, onChange, onBack, onDelete }: RunDetailProps) {
+  // How the last export went
+  const [exported, setExported] = useState<{ ok: boolean; message: string } | null>(null);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   // A save being reviewed: one picked on the New Run page opens straight away
   const [syncing, setSyncing] = useState<PickedSave | null>(() => pendingSync(run.id) ?? null);
@@ -300,6 +303,25 @@ export function RunDetail({ run, onChange, onBack, onDelete }: RunDetailProps) {
           />
         )}
         <div className="run-delete">
+          {exported && (
+            <span className={exported.ok ? "run-exported" : "run-exported run-export-failed"} role="status">
+              {exported.message}
+            </span>
+          )}
+          {!confirmingDelete && (
+            <button
+              className="button-link"
+              title="Save this run as a file, to import it on another device"
+              onClick={() =>
+                exportRun(run).then(
+                  (saved) => setExported(saved ? { ok: true, message: "Exported. Use “Import” on the other device." } : null),
+                  (e) => setExported({ ok: false, message: `Couldn't export the run: ${e instanceof Error ? e.message : e}` }),
+                )
+              }
+            >
+              Export run
+            </button>
+          )}
           {confirmingDelete ? (
             <span className="run-delete-confirm" role="alert">
               Delete “{run.name}” and everything logged in it? This can't be undone.
@@ -333,7 +355,7 @@ export function RunDetail({ run, onChange, onBack, onDelete }: RunDetailProps) {
           onRevive={(id) => setEncounters(revive(run.encounters, id))}
         />
         <RunDock ref={setDock}>
-          <button className="run-dock-button" onClick={() => setView("team")} title="Your party and box, and their type matchups">
+          <button className="run-dock-button" data-transfer-fallback onClick={() => setView("team")} title="Your party and box, and their type matchups">
             <span aria-hidden>◓</span> Team
           </button>
           {encounterData && encounterData !== "loading" && (
