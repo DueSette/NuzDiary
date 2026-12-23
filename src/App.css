@@ -2624,19 +2624,20 @@ button.info-evolution-mon:hover {
   background: rgba(127, 127, 127, 0.15);
 }
 
-/* "Hack" ribbon across a game badge's corner */
+/* "Hack" ribbon across a game badge's top left corner, where the mascots leave room */
 .game-badge {
   position: relative;
 }
 
 .game-badge-hack {
   position: absolute;
-  top: 6px;
-  right: -20px;
-  transform: rotate(35deg);
-  width: 72px;
+  top: 7px;
+  left: -19px;
+  transform: rotate(-45deg);
+  width: 64px;
   text-align: center;
-  font-size: 0.6rem;
+  font-size: 0.5rem;
+  line-height: 1.4;
   font-weight: 800;
   text-transform: uppercase;
   letter-spacing: 0.06em;
@@ -2644,6 +2645,25 @@ button.info-evolution-mon:hover {
   color: #fff;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
   z-index: 1;
+}
+
+/* A randomized run: a die peeking out from behind the badge's bottom right corner */
+.game-badge-randomized {
+  position: relative;
+  isolation: isolate;
+  flex-shrink: 0;
+  margin-right: 6px; /* room for the die next to the run's name */
+}
+
+.game-badge-die {
+  position: absolute;
+  z-index: -1;
+  right: -11px;
+  bottom: -7px;
+  width: 32px;
+  height: 32px;
+  transform: rotate(14deg);
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.4));
 }
 
 /* A ROM hack's made-up cover: its mascot bursting out of a glow in its color, name at the

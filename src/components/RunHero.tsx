@@ -65,7 +65,7 @@ export function RunHero({ run, onOpen }: RunHeroProps) {
           {run.status === "active" ? "Continue your journey" : "Your latest run"}
         </span>
         <span className="run-hero-title">
-          {game && <GameBadge game={game} hack={hack} />}
+          {game && <GameBadge game={game} hack={hack} randomized={!!run.randomized} />}
           <span>
             <StatusBadge status={run.status} size="large" />
             <strong className="run-hero-name">{run.name}</strong>

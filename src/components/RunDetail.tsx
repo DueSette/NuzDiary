@@ -252,7 +252,7 @@ export function RunDetail({ run, onChange, onBack, onDelete }: RunDetailProps) {
         </PageHeader>
 
         <header className={`run-detail-header run-header-${run.status}`}>
-          {game && <GameBadge game={game} hack={hack} />}
+          {game && <GameBadge game={game} hack={hack} randomized={!!run.randomized} />}
           <div className="run-info">
             <StatusBadge status={run.status} size="large" />
             <h2>{run.name}</h2>

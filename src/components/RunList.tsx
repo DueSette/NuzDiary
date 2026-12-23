@@ -109,7 +109,7 @@ function RunCard({ run, onSelect }: { run: Run; onSelect: () => void }) {
   return (
     <button className={`run-card run-card-${run.status}${companion ? " run-card-with-companion" : ""}`} style={style} onClick={onSelect}>
       <SpriteMosaic gameId={run.gameId} hackId={run.hackId} seed={run.id} className="run-card-map" />
-      {game && <GameBadge game={game} hack={hack} />}
+      {game && <GameBadge game={game} hack={hack} randomized={!!run.randomized} />}
       <div className="run-info">
         <h3>{run.name}</h3>
         <p className="run-meta">
