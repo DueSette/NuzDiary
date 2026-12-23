@@ -50,8 +50,8 @@ export function runGameLabel(run: Pick<Run, "gameId" | "variant" | "hackId">): s
   return run.variant ? `${name} ${run.variant}` : name;
 }
 
-/** " · Expert" for a run on a hack's difficulty mode, else "": to follow runGameLabel. */
-export function difficultySuffix(run: Pick<Run, "hackId" | "difficulty">): string {
+/** " · Expert" for a run on a hack's difficulty mode, " · Randomized" for a randomized one, else "": to follow runGameLabel. */
+export function difficultySuffix(run: Pick<Run, "hackId" | "difficulty" | "randomized">): string {
   const difficulty = findDifficulty(run.hackId, run.difficulty);
-  return difficulty ? ` · ${difficulty.name}` : "";
+  return (difficulty ? ` · ${difficulty.name}` : "") + (run.randomized ? " · Randomized" : "");
 }

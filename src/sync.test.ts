@@ -188,3 +188,35 @@ test("a hack's replaced moves get the hack's names", () => {
   assert.deepEqual(moveNamesOf(pokemon), ["Rollout", "Tackle"]);
   assert.deepEqual(moveNamesOf(pokemon, "platinum-kaizo"), ["Accelerock", "Tackle"]);
 });
+
+test("randomized evolutions: a first sync finds evolved Pokémon by nickname, then by place", () => {
+  // Emerald's met locations: 16 is Route 101, 17 Route 102
+  const r = run([caught("a", "Torchic", { nickname: "Blaze" }), caught("b", "Wurmple", { location: "Route 102" }), caught("c", "Zigzagoon")]);
+  const s = save([
+    mon(150, 1, { isNicknamed: true, nickname: "Blaze", metLocation: 19 }), mon(4, 2, { metLocation: 17 }),
+    mon(7, 3, { metLocation: 16 }), mon(263, 4, { metLocation: 16 }),
+  ]);
+  const plan = planSync({ ...r, randomized: ["evolutions"] }, s, []);
+  // Zigzagoon is still in the save, so the other Pokémon from Route 101 doesn't take its place
+  assert.deepEqual([...plan.links], [["a", 1], ["b", 2], ["c", 4]]);
+  assert.deepEqual(plan.items.filter((i) => i.kind === "new").map((i) => i.species), ["Squirtle"]);
+  // Without randomized evolutions none of that is guessed
+  assert.deepEqual([...planSync(r, s, []).links], [["c", 4]]);
+});
+
+test("randomized starters: the starter is the one met at its level where nothing wild has it", () => {
+  const areas: Area[] = [
+    { id: "starter", name: "Starter", encounters: [{ species: "Treecko", method: "gift", minLevel: 5, maxLevel: 5 }] },
+    { id: "route-101", name: "Route 101", encounters: [{ species: "Wurmple", method: "walk", minLevel: 2, maxLevel: 3 }] },
+    { id: "route-102", name: "Route 102", encounters: [{ species: "Ralts", method: "walk", minLevel: 3, maxLevel: 5 }] },
+  ];
+  const r: Run = { ...run([]), randomized: ["starters", "wild"] };
+  const s = save([mon(4, 1, { metLocation: 16, metLevel: 5 }), mon(252, 2, { metLocation: 17, metLevel: 5 }), mon(7, 3, { metLocation: 16, metLevel: 2 })]);
+  const items = planSync(r, s, []).items;
+  const where = suggestCaughtAt(items, s, areas, r);
+  assert.deepEqual(items.map((i) => where[i.key]?.areaId), ["starter", "route-102", "route-101"]);
+  // Two that fit: left to the player
+  const two = save([mon(4, 1, { metLocation: 16, metLevel: 5 }), mon(7, 2, { metLocation: 16, metLevel: 5 })]);
+  const twoItems = planSync(r, two, []).items;
+  assert.deepEqual(twoItems.map((i) => suggestCaughtAt(twoItems, two, areas, r)[i.key]?.areaId), ["route-101", "route-101"]);
+});

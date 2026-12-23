@@ -1,6 +1,5 @@
 import { useState, type CSSProperties, type FormEvent } from "react";
 import { type Area, type AreaEncounter, type EncounterData } from "../data/encounterData";
-import { dupeSpecies } from "../data/evolutions";
 import { OUTCOME_LABELS } from "../labels";
 import type { Encounter, EncounterOutcome } from "../types";
 import { methodLook, MethodIcon } from "./MethodIcon";
@@ -14,8 +13,8 @@ interface EncounterFormProps {
   speciesOptions: string[];
   /** Encounters already recorded in this run. */
   existing: Encounter[];
-  /** Species already caught in this run, flagged as possible dupes. */
-  ownedSpecies: string[];
+  /** Species (lower case) in the line of one already caught in this run, flagged as possible dupes. */
+  owned: Set<string>;
   onAdd: (encounter: Encounter) => void;
   onCancel: () => void;
   /** Start with this area picked (e.g. "Log encounter" on the roadmap) */
@@ -30,7 +29,7 @@ const CUSTOM = "__custom";
 /** The tab for an area's main map, when its random encounters don't name a part */
 const MAIN_AREA = "Main area";
 
-export function EncounterForm({ data, speciesOptions, existing, ownedSpecies, onAdd, onCancel, initialAreaId }: EncounterFormProps) {
+export function EncounterForm({ data, speciesOptions, existing, owned, onAdd, onCancel, initialAreaId }: EncounterFormProps) {
   const usedAreaIds = new Set(existing.map((e) => e.areaId).filter(Boolean));
   const usedNames = new Set(existing.map((e) => e.location.toLowerCase()));
   const isUsed = (area: Area) => usedAreaIds.has(area.id) || usedNames.has(area.name.toLowerCase());
@@ -51,8 +50,12 @@ export function EncounterForm({ data, speciesOptions, existing, ownedSpecies, on
   const location = area ? area.name : customLocation.trim();
   const isDuplicateLocation = area ? isUsed(area) : usedNames.has(location.toLowerCase());
   const trimmedSpecies = species.trim();
+  // In a randomized run the list leaves out what was changed, so anything could be there
+  const isRandomized = !!area?.unknownMethods?.length;
+  const isTypedDupe = isRandomized && owned.has(trimmedSpecies.toLowerCase());
   const notInArea =
     area !== undefined &&
+    !isRandomized &&
     trimmedSpecies !== "" &&
     !area.encounters.some((e) => e.species.toLowerCase() === trimmedSpecies.toLowerCase());
   const canSubmit = location !== "" && trimmedSpecies !== "";
@@ -94,7 +97,6 @@ export function EncounterForm({ data, speciesOptions, existing, ownedSpecies, on
   for (const encounter of shown) {
     byMethod.set(encounter.method, [...(byMethod.get(encounter.method) ?? []), encounter]);
   }
-  const owned = dupeSpecies(ownedSpecies);
 
   return (
     <form className="encounter-form" onSubmit={handleSubmit}>
@@ -142,7 +144,8 @@ export function EncounterForm({ data, speciesOptions, existing, ownedSpecies, on
         </div>
       )}
 
-      {area && (
+      {isRandomized && <p className="form-card-hint">The Pokémon here are randomized: type what you found.</p>}
+      {area && shown.length > 0 && (
         <div className="area-encounters">
           {[...byMethod.entries()].map(([method, encounters]) => (
             // Each method gets its own colour (see MethodIcon.tsx), read by the CSS as --method-color.
@@ -187,7 +190,7 @@ export function EncounterForm({ data, speciesOptions, existing, ownedSpecies, on
           <input
             value={species}
             onChange={(e) => setSpecies(e.target.value)}
-            placeholder="Pick above or type"
+            placeholder={isRandomized && !shown.length ? "Type a species" : "Pick above or type"}
             list="species-options"
           />
           <datalist id="species-options">
@@ -234,6 +237,7 @@ export function EncounterForm({ data, speciesOptions, existing, ownedSpecies, on
       <div className="encounter-form-footer">
         <div>
           {isDuplicateLocation && <p className="warning">You already have an encounter in {location}.</p>}
+          {isTypedDupe && <p className="warning">You already caught {trimmedSpecies} or its evolution line: possible dupe.</p>}
           {notInArea && <p className="warning">{trimmedSpecies} isn't listed for {location}.</p>}
         </div>
         <div className="form-actions">

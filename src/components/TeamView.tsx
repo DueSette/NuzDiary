@@ -270,9 +270,15 @@ function PokemonCard({ pokemon, place, dex, partyHasRoom, onMoves, onToParty, on
 /** Four move slots, filled in by syncs from the save or picked here; each takes its move's type colour */
 function MoveEditor({ moves, species, dex, onChange }: { moves: string[]; species: string; dex: Dex | null; onChange: (moves: string[]) => void }) {
   const { datasetId } = useContext(TeamContext);
+  const { randomized } = usePokemonInfo();
+  const unknownLearnset = randomized.has("learnsets");
   const [learnable, setLearnable] = useState<string[] | null>(null);
   useEffect(() => {
     let cancelled = false;
+    if (unknownLearnset) {
+      setLearnable(null);
+      return;
+    }
     loadLearnset(datasetId, species).then((learnset) => {
       if (cancelled || !learnset) return;
       const names = [...learnset.level.map(([, move]) => move), ...learnset.machine, ...learnset.tutor, ...learnset.egg];
@@ -281,7 +287,7 @@ function MoveEditor({ moves, species, dex, onChange }: { moves: string[]; specie
     return () => {
       cancelled = true;
     };
-  }, [datasetId, species]);
+  }, [datasetId, species, unknownLearnset]);
   const slots = Array.from({ length: MOVE_SLOTS }, (_, i) => moves[i] ?? "");
   return (
     <div className="team-moves">
@@ -416,6 +422,8 @@ function moveInfo(dex: Dex | null, name: string) {
 const MULTIPLIER_LABELS: Record<number, string> = { 0: "0", 0.25: "¼", 0.5: "½", 2: "2", 4: "4" };
 
 function TeamMatchups({ party, dex, generation }: { party: Encounter[]; dex: Dex; generation: number }) {
+  // With randomized types only what the moves hit is known
+  const typesKnown = !usePokemonInfo().randomized.has("types");
   const types = typesIn(generation);
   const typesOf = (e: Encounter) => findSpecies(dex, e.species)?.types ?? [];
 
@@ -452,6 +460,8 @@ function TeamMatchups({ party, dex, generation }: { party: Encounter[]; dex: Dex
 
   return (
     <section className="team-matchups">
+      {typesKnown && (
+      <>
       <h3 className="section-title">What hits your team</h3>
       <p className="team-matchups-hint">
         How much each type of attack does to each party member, by their types (abilities like Levitate aren't counted).
@@ -489,6 +499,8 @@ function TeamMatchups({ party, dex, generation }: { party: Encounter[]; dex: Dex
           </tbody>
         </table>
       </div>
+      </>
+      )}
 
       <h3 className="section-title">What your moves hit</h3>
       {damaging.length === 0 ? (

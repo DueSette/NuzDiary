@@ -3,11 +3,13 @@ import { charactersFor } from "../data/characters";
 import { findGame, gamesByGeneration, GAMES, savesReadable } from "../data/games";
 import { findHack, generationsLabel, hackVersions, LISTED_HACKS, statsFor, type RomHack } from "../data/hacks";
 import { OPTIONAL_RULES, PRESETS, type RulePreset } from "../data/rules";
+import type { RandomizedPart } from "../data/randomizer";
 import { runGameLabel } from "../labels";
 import { reparse, setPendingSync, type PickedSave } from "../saveFiles";
 import { gameMismatch, linkSave } from "../sync";
 import type { Run } from "../types";
 import { GameBadge } from "./GameBadge";
+import { RandomizerFields } from "./RandomizerFields";
 import { SavePicker } from "./SavePicker";
 
 interface NewRunFormProps {
@@ -37,6 +39,8 @@ export function NewRunForm({ onCreate, onCancel }: NewRunFormProps) {
   const [preset, setPreset] = useState<RulePreset>("regular");
   const [optional, setOptional] = useState<string[]>([]);
   const [custom, setCustom] = useState<string[]>([]);
+  // What a randomizer changed; undefined when the game isn't randomized
+  const [randomized, setRandomized] = useState<RandomizedPart[] | undefined>();
   // The in-game save to link, already read so the player knows it works
   const [picked, setPicked] = useState<PickedSave | null>(null);
 
@@ -140,6 +144,7 @@ export function NewRunForm({ onCreate, onCancel }: NewRunFormProps) {
       difficulty: hack?.difficulties ? difficulty : undefined,
       // Default to the first character (Brendan) when the game has a choice.
       playingAs: characters.length ? playingAs || characters[0].id : undefined,
+      randomized,
       startedOn,
       status: "active",
       rules: "",
@@ -279,6 +284,13 @@ export function NewRunForm({ onCreate, onCancel }: NewRunFormProps) {
           <SavePicker hint={{ game: gameId, hack: hack?.id }} picked={picked} onPick={setPicked} warning={saveWarning} fix={saveFix} />
         </section>
       )}
+
+      <section className="form-card">
+        <h3 className="section-title">
+          Randomizer <span className="optional-mark">optional</span>
+        </h3>
+        <RandomizerFields value={randomized} onChange={setRandomized} />
+      </section>
 
       <section className="form-card">
         <h3 className="section-title">Rules</h3>

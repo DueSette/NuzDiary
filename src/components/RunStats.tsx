@@ -1,3 +1,4 @@
+import { randomizedIn } from "../data/randomizer";
 import { alivePokemon, caughtPokemon, companionOf, deadPokemon } from "../party";
 import type { Death, Run } from "../types";
 import { Companion } from "./Companion";
@@ -26,6 +27,7 @@ export function RunStats({ run, next, generation, onChooseCompanion, onEvolve, o
         companion={companionOf(run.encounters, run.companionId)}
         caught={caught}
         generation={generation}
+        evolvesToAny={randomizedIn(run).has("evolutions")}
         status={run.status}
         progress={{ caught: caught.length, defeated: run.defeated?.length ?? 0, dead }}
         onChoose={onChooseCompanion}

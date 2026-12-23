@@ -1,15 +1,19 @@
 import { findOptionalRule, PRESETS } from "../data/rules";
 import type { Run } from "../types";
+import { RandomizerFields } from "./RandomizerFields";
 
 interface RunRulesProps {
   run: Run;
+  onChange: (run: Run) => void;
 }
 
-/** The rules this run is played with: the preset's rules, optional ones, and personal ones. */
-export function RunRules({ run }: RunRulesProps) {
+/**
+ * The rules this run is played with: the preset's rules, optional ones, and personal ones; and
+ * whether its game is randomized, which can be changed here later.
+ */
+export function RunRules({ run, onChange }: RunRulesProps) {
+  // Missing on runs made before rule presets existed, which only have free-text notes.
   const ruleset = run.ruleset;
-  // Runs made before rule presets existed only have free-text notes.
-  if (!ruleset && !run.rules) return null;
 
   const preset = ruleset && PRESETS[ruleset.preset];
   const optional = (ruleset?.optional ?? []).map(findOptionalRule).filter((rule) => rule !== undefined);
@@ -22,6 +26,7 @@ export function RunRules({ run }: RunRulesProps) {
       <summary>
         <span className="section-title">Rules{preset && ` · ${preset.name}`}</span>
         {count > 0 && <span className="rules-count">{count} rules</span>}
+        {run.randomized && <span className="rules-count">Randomized</span>}
       </summary>
       <div className="rule-chips">
         {preset?.rules.map((rule) => (
@@ -41,6 +46,7 @@ export function RunRules({ run }: RunRulesProps) {
         ))}
       </div>
       {run.rules && <p className="run-rules">{run.rules}</p>}
+      <RandomizerFields value={run.randomized} onChange={(randomized) => onChange({ ...run, randomized })} />
     </details>
   );
 }

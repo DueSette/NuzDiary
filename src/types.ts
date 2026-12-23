@@ -1,5 +1,6 @@
 // Core data types for NuzDiary.
 
+import type { RandomizedPart } from "./data/randomizer";
 import type { RulePreset } from "./data/rules";
 
 export interface Ruleset {
@@ -30,6 +31,8 @@ export interface Run {
   hackId?: string;
   /** The hack's difficulty mode (a `Difficulty.id` in hacks.ts), for hacks that have them */
   difficulty?: string;
+  /** What a randomizer changed in the game (src/data/randomizer.ts). Missing means it isn't randomized. */
+  randomized?: RandomizedPart[];
   /** Free-text rules notes. Older runs kept all their rules here; new runs use `ruleset`. */
   rules: string;
   /** The rules chosen when the run was created. Missing on runs made before rule presets existed. */

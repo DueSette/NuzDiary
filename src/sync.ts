@@ -13,6 +13,7 @@ import moveNames from "./data/moveNames.json" with { type: "json" };
 import replacedMoves from "./data/replacedMoves.json" with { type: "json" };
 import type { Area } from "./data/encounterData.ts";
 import type { Milestone } from "./data/milestones.ts";
+import { randomizedIn } from "./data/randomizer.ts";
 import { EXPANSION_HACKS } from "./saves/expansionSpecies.ts";
 import { locationName } from "./saves/locations.ts";
 import type { SaveData, SavePokemon } from "./saves/types.ts";
@@ -160,6 +161,10 @@ export function planSync(run: Run, save: SaveData, graveyardBoxes: number[]): Sy
   const items: SyncItem[] = [];
   const links = new Map<string, number>();
   let unchanged = 0;
+  // Randomized evolutions can turn anything into anything. A run Pokémon whose species is gone from
+  // the save is then found by its nickname, or by where it was caught.
+  const anyEvolution = randomizedIn(run).has("evolutions");
+  const inSave = new Set(allSavePokemon(save).map((p) => speciesName(p.speciesId)));
 
   allSavePokemon(save).forEach((pokemon, index) => {
     const species = speciesName(pokemon.speciesId);
@@ -167,12 +172,13 @@ export function planSync(run: Run, save: SaveData, graveyardBoxes: number[]): Sy
     const key = `${index}:${pokemon.pid}`;
 
     const unclaimed = (e: Encounter) => !claimed.has(e.id);
-    const sameLine = (e: Encounter) => e.pid === undefined && (e.species === species || evolvesInto(e.species, species));
+    const sameLine = (e: Encounter) => e.pid === undefined && (e.species === species || (!anyEvolution && evolvesInto(e.species, species)));
     const nickname = pokemon.isNicknamed ? pokemon.nickname : undefined;
     const encounter =
       caught.find((e) => unclaimed(e) && e.pid === pokemon.pid) ??
       caught.find((e) => unclaimed(e) && sameLine(e) && (e.nickname || undefined) === nickname) ??
-      caught.find((e) => unclaimed(e) && sameLine(e));
+      caught.find((e) => unclaimed(e) && sameLine(e)) ??
+      (anyEvolution ? evolvedAtRandom(caught.filter((e) => unclaimed(e) && e.pid === undefined && !inSave.has(e.species)), pokemon, nickname, save) : undefined);
 
     if (!encounter) {
       items.push({ kind: "new", key, pokemon, species, dead, traded: pokemon.otId !== save.trainer.id });
@@ -189,6 +195,17 @@ export function planSync(run: Run, save: SaveData, graveyardBoxes: number[]): Sy
   });
   const saveMons = new Map(allSavePokemon(save).map((p) => [p.pid, p]));
   return { items, links, unchanged, saveMons, party: save.party.map((p) => p.pid) };
+}
+
+/** The run Pokémon this one probably was before a randomized evolution: same nickname, else caught at the same place. */
+function evolvedAtRandom(candidates: Encounter[], pokemon: SavePokemon, nickname: string | undefined, save: SaveData): Encounter | undefined {
+  const named = nickname && candidates.find((e) => e.nickname === nickname);
+  if (named) return named;
+  const place = metLocationName(save, pokemon);
+  if (!place) return undefined;
+  const keys = [placeKey(place), placeKey(withoutPart(place))];
+  // One with another nickname is another Pokémon
+  return candidates.find((e) => keys.includes(placeKey(e.location)) && (!e.nickname || !nickname));
 }
 
 /**
@@ -252,13 +269,17 @@ export function suggestCaughtAt(items: SyncItem[], save: SaveData, areas: Area[]
   const byPlace = new Map(areas.map((a) => [placeKey(a.name), a]));
   const starter = areas.find((a) => a.id === "starter");
   let starterFree = !!starter && !run.encounters.some((e) => e.areaId === starter.id);
+  const areaOf = (place: string) => byPlace.get(placeKey(place)) ?? byPlace.get(placeKey(withoutPart(place)));
+  const randomStarter = starterFree && randomizedIn(run).has("starters") ? findRandomStarter(items, save, starter!, areaOf) : undefined;
   const suggestions: Record<string, CaughtAt> = {};
   for (const item of items) {
     if (item.kind !== "new") continue;
     const isStarter =
       starterFree &&
       !item.traded &&
-      starter!.encounters.some((e) => e.species === item.species || evolvesInto(e.species, item.species));
+      (randomizedIn(run).has("starters")
+        ? item.key === randomStarter
+        : starter!.encounters.some((e) => e.species === item.species || evolvesInto(e.species, item.species)));
     if (isStarter) {
       starterFree = false;
       suggestions[item.key] = { location: starter!.name, areaId: starter!.id };
@@ -267,10 +288,26 @@ export function suggestCaughtAt(items: SyncItem[], save: SaveData, areas: Area[]
     const place = metLocationName(save, item.pokemon);
     if (!place) continue;
     // "Route 1 (Vaniville Pathway)", "Victory Road (Kalos)": the roadmap may just say "Route 1"
-    const area = byPlace.get(placeKey(place)) ?? byPlace.get(placeKey(withoutPart(place)));
+    const area = areaOf(place);
     suggestions[item.key] = area ? { location: area.name, areaId: area.id } : { location: place };
   }
   return suggestions;
+}
+
+/**
+ * The player's starter when it can be any species: the one Pokémon met at the starters' level
+ * somewhere no wild Pokémon has that level. undefined when none or several fit, so the player says.
+ */
+function findRandomStarter(items: SyncItem[], save: SaveData, starter: Area, areaOf: (place: string) => Area | undefined): string | undefined {
+  const level = starter.encounters.find((e) => e.minLevel !== undefined)?.minLevel ?? 5;
+  const fits = items.filter((item) => {
+    if (item.kind !== "new" || item.traded || item.pokemon.metLevel !== level) return false;
+    const place = metLocationName(save, item.pokemon);
+    const area = place && areaOf(place);
+    // No levels in the data (some hacks): can't tell it from a wild one
+    return !area || !area.encounters.some((e) => e.minLevel === undefined || (e.minLevel <= level && level <= (e.maxLevel ?? e.minLevel)));
+  });
+  return fits.length === 1 ? fits[0].key : undefined;
 }
 
 export function summarize(items: SyncItem[]): string {

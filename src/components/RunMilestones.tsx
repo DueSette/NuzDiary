@@ -6,6 +6,8 @@ import {
   NO_TEAM_HINT,
   KIND_LABELS,
   levelLabel,
+  levelsOf,
+  RANDOMIZED_TEAM_HINT,
   memberName,
   milestoneName,
   milestoneSprites,
@@ -94,6 +96,8 @@ interface MilestoneItemProps {
 
 /** One battle: the trainer (click to see their team), then a big "Win" button to mark it beaten. */
 export function MilestoneItem({ milestone, team, playingAs, isDefeated, isNext, isOpen, onToggle, onOpen }: MilestoneItemProps) {
+  const levels = levelsOf(milestone, team);
+  const noTeamHint = milestone.teamRandomized ? RANDOMIZED_TEAM_HINT : NO_TEAM_HINT;
   return (
     <li
       className={`milestone ${isDefeated ? "defeated" : ""} ${isNext ? "next" : ""} ${isDefeated && justHappened(defeatedKey(milestone.id)) ? "just-defeated" : ""}`}
@@ -108,9 +112,9 @@ export function MilestoneItem({ milestone, team, playingAs, isDefeated, isNext, 
           {isNext && <span className="milestone-next">Next</span>}
           <span
             className="milestone-cap"
-            title={team.length === 0 ? NO_TEAM_HINT : scalesWithPlayer(team) ? SCALING_HINT : "Highest level on their team: the level cap"}
+            title={levels.length === 0 ? noTeamHint : scalesWithPlayer(levels) ? SCALING_HINT : "Highest level on their team: the level cap"}
           >
-            {aceLabel(team)}
+            {aceLabel(levels)}
           </span>
         </button>
         {team.length > 0 && (
@@ -136,7 +140,7 @@ export function MilestoneItem({ milestone, team, playingAs, isDefeated, isNext, 
         </button>
       </div>
       {isOpen && milestone.note && <p className="milestone-note">{milestone.note}</p>}
-      {isOpen && (team.length > 0 ? <TrainerTeam team={team} /> : <p className="milestone-no-team">{NO_TEAM_HINT}.</p>)}
+      {isOpen && (team.length > 0 ? <TrainerTeam team={team} /> : <p className="milestone-no-team">{noTeamHint}.</p>)}
     </li>
   );
 }

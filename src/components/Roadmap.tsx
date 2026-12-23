@@ -1,9 +1,9 @@
 import { caughtKey, justHappened } from "../celebrations";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { capLevel, loadAreaDetails, signedOffset, trainerLevel, trainerLevelLabel, type AreaDetails, type AreaDetailsData, type AreaItem, type AreaTrainer } from "../data/areaDetails";
 import type { Area } from "../data/encounterData";
-import { dupeSpecies } from "../data/evolutions";
-import { aceLevel, KIND_LABELS, milestoneName, scalesWithPlayer, teamFor, type Milestone, type TeamMember } from "../data/milestones";
+import { randomizedDetails, type Randomized } from "../data/randomizer";
+import { aceLevel, KIND_LABELS, levelsOf, milestoneName, scalesWithPlayer, teamFor, type Milestone, type TeamMember } from "../data/milestones";
 import type { Encounter } from "../types";
 import { ItemLabel } from "./ItemIcon";
 import { distinctLooks, MethodIcon } from "./MethodIcon";
@@ -16,6 +16,10 @@ interface RoadmapProps {
   /** The game or hack, for its trainers and items per area */
   datasetId: string;
   areas: Area[];
+  /** What the run's randomizer changed. `areas` and `milestones` already leave it out. */
+  randomized: Randomized;
+  /** Species (lower case) that would be a dupe */
+  owned: Set<string>;
   milestones: Milestone[];
   defeated: string[];
   encounters: Encounter[];
@@ -62,10 +66,11 @@ function buildLegs(areas: Area[], milestones: Milestone[]): Leg[] {
  * them. The leg you're on is open; the others fold away.
  */
 export function Roadmap(props: RoadmapProps) {
-  const { datasetId, areas, milestones, defeated, encounters, starter, playingAs, onToggleMilestone, onLogEncounter } = props;
+  const { datasetId, areas, randomized, owned, milestones, defeated, encounters, starter, playingAs, onToggleMilestone, onLogEncounter } = props;
   const legs = buildLegs(areas, milestones);
   // Trainers and items per area: a separate file, so it loads after the roadmap shows.
-  const [details, setDetails] = useState<AreaDetailsData | null>(null);
+  const [allDetails, setDetails] = useState<AreaDetailsData | null>(null);
+  const details = useMemo(() => allDetails && randomizedDetails(allDetails, randomized), [allDetails, randomized]);
   useEffect(() => {
     let cancelled = false;
     setDetails(null);
@@ -89,7 +94,6 @@ export function Roadmap(props: RoadmapProps) {
       return next;
     });
 
-  const owned = dupeSpecies(encounters.filter((e) => e.outcome === "caught").map((e) => e.species));
   const encounterIn = (area: Area) =>
     encounters.find((e) => e.areaId === area.id || (!e.areaId && e.location.toLowerCase() === area.name.toLowerCase()));
 
@@ -143,7 +147,7 @@ export function Roadmap(props: RoadmapProps) {
             index < currentLeg && !area.postGame && !encounterIn(area) && (area.id === "starter" || reachableOnFoot(area));
           const skipped = leg.areas.filter(isSkipped).length;
           const boss = leg.battles.find((b) => !defeated.includes(b.id)) ?? leg.battles[leg.battles.length - 1];
-          const bossTeam = boss && teamFor(boss, starter, playingAs);
+          const bossTeam = boss && levelsOf(boss, teamFor(boss, starter, playingAs));
           // No fixed cap when the boss scales with the player's team.
           const scaling = bossTeam ? scalesWithPlayer(bossTeam) : false;
           const levelCap = bossTeam && bossTeam.length > 0 && !scaling ? aceLevel(bossTeam) : undefined;
@@ -237,7 +241,8 @@ type AreaMatch = "area" | "trainers" | "items" | null;
 
 /** Methods that need nothing but walking around (no Surf, rods, Rock Smash or story gifts). */
 const ON_FOOT = new Set(["walk", "wild", "dark-grass", "grass-spots", "cave-spots", "bridge-spots"]);
-const reachableOnFoot = (area: Area) => area.encounters.some((e) => ON_FOOT.has(e.method) && !e.postGame);
+const reachableOnFoot = (area: Area) =>
+  area.encounters.some((e) => ON_FOOT.has(e.method) && !e.postGame) || !!area.unknownMethods?.some((m) => ON_FOOT.has(m));
 
 interface AreaStopProps {
   area: Area;
@@ -264,7 +269,7 @@ function AreaStop({ area, encounter, owned, details, levelCap, skipped, reveal, 
   // unless that's all the area has (then it's in the post-game part of the roadmap anyway).
   const story = area.encounters.filter((e) => !e.postGame);
   const shownNow = story.length > 0 ? story : area.encounters;
-  const methods = [...new Set(shownNow.map((e) => e.method))];
+  const methods = [...new Set([...shownNow.map((e) => e.method), ...(area.unknownMethods ?? [])])];
   const species = [...new Set(shownNow.map((e) => e.species))];
   const laterSpecies = story.length > 0 ? [...new Set(area.encounters.filter((e) => e.postGame).map((e) => e.species))].filter((name) => !species.includes(name)) : [];
   const trainers = details?.trainers ?? [];
@@ -274,9 +279,10 @@ function AreaStop({ area, encounter, owned, details, levelCap, skipped, reveal, 
   const isLater = (t: AreaTrainer) => !t.relative && levelCap !== undefined && trainerLevel(t) > levelCap;
   const now = trainers.filter((t) => !isLater(t));
   const later = trainers.filter(isLater);
-  const levels = now.filter((t) => !t.relative).map(trainerLevel);
-  const relativeLevels = now.filter((t) => t.relative === true).map(trainerLevel);
-  const partyLevels = now.filter((t) => t.relative === "party").map(trainerLevel);
+  const known = now.filter((t) => t.mons.length > 0);
+  const levels = known.filter((t) => !t.relative).map(trainerLevel);
+  const relativeLevels = known.filter((t) => t.relative === true).map(trainerLevel);
+  const partyLevels = known.filter((t) => t.relative === "party").map(trainerLevel);
   const levelSummary = [
     levels.length ? `Lv. ${levelRange(levels)}` : "",
     relativeLevels.length ? capRange(relativeLevels) : "",
@@ -353,7 +359,7 @@ function AreaStop({ area, encounter, owned, details, levelCap, skipped, reveal, 
         <div className="area-stop-chips">
           {trainers.length > 0 && (
             <button className={`area-chip ${shown === "trainers" ? "active" : ""}`} onClick={() => toggle("trainers")} aria-expanded={shown === "trainers"}>
-              {now.length > 0 ? `${now.length} trainer${now.length === 1 ? "" : "s"} · ${levelSummary}` : "Trainers"}
+              {now.length > 0 ? [`${now.length} trainer${now.length === 1 ? "" : "s"}`, levelSummary].filter(Boolean).join(" · ") : "Trainers"}
               {later.length > 0 && <span className="area-chip-later"> · {later.length} later</span>}
             </button>
           )}
@@ -437,9 +443,12 @@ function TrainerList({ trainers }: { trainers: AreaTrainer[] }) {
                   {trainer.name}
                   {trainer.note && <small className="area-trainer-note">{trainer.note}</small>}
                 </span>
-                <CalcButton trainer={{ name: trainer.name, location: place, species: trainer.mons.map(([name]) => name), levels: trainer.relative ? undefined : trainer.mons.map(([, level]) => level) }} />
+                {/* No species: a randomized team, so there's nothing to open in a calc */}
+                {trainer.mons.some(([name]) => name) && <CalcButton trainer={{ name: trainer.name, location: place, species: trainer.mons.map(([name]) => name), levels: trainer.relative ? undefined : trainer.mons.map(([, level]) => level) }} />}
                 <span className="area-trainer-team">
-                  {trainer.mons.map(([name, level], j) => (
+                  {trainer.mons.map(([name, level], j) => !name ? (
+                    <span key={j} className="area-trainer-mon area-trainer-mon-unknown" title="Randomized">{trainerLevelLabel(trainer, level)}</span>
+                  ) : (
                     <SpeciesLink key={j} species={name}>
                       <span className="area-trainer-mon" title={`${name} ${trainer.relative === true ? `at ${capLevel(level)}` : trainerLevelLabel(trainer, level)}`}>
                         <Sprite species={name} size={44} />

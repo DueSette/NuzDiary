@@ -680,6 +680,54 @@ textarea {
   color: #d97706;
 }
 
+/* ---------- Randomizer ---------- */
+.randomizer-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.run-rules-card .randomizer-fields {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+}
+
+.randomizer-switch {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  cursor: pointer;
+}
+
+.randomizer-switch input {
+  width: auto;
+  margin-top: 4px;
+  accent-color: var(--accent);
+}
+
+.randomizer-switch span {
+  display: flex;
+  flex-direction: column;
+}
+
+.randomizer-switch small {
+  color: var(--text-muted);
+}
+
+.evolve-any {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 320px;
+}
+
+.area-trainer-mon-unknown {
+  padding: 1px 8px;
+  border: 1px dashed var(--border);
+  border-radius: 999px;
+}
+
 /* ---------- Encounter list ---------- */
 .nickname {
   color: var(--text-muted);

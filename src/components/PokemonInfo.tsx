@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState, type CSSProperties, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react";
 import {
   catchChances,
   findSpecies,
@@ -19,6 +19,7 @@ import {
 import { FORM_HINT, levelLabel, memberName, SCALING_HINT, type TeamMember } from "../data/milestones";
 import { TYPE_COLORS } from "../data/pokemonTypes";
 import { evolutionStages } from "../data/evolutions";
+import { randomizedDex, type Randomized } from "../data/randomizer";
 import { Modal } from "./Modal";
 import { Sprite } from "./Sprite";
 import { ItemIcon, ItemLabel } from "./ItemIcon";
@@ -48,12 +49,14 @@ export interface Catching {
 }
 
 interface PokemonInfoValue {
+  /** Without what the run's randomizer changed */
   dex: Dex | null;
+  randomized: Randomized;
   trainerStats: TrainerStats | null;
   show: (target: InfoTarget) => void;
 }
 
-const PokemonInfoContext = createContext<PokemonInfoValue>({ dex: null, trainerStats: null, show: () => {} });
+const PokemonInfoContext = createContext<PokemonInfoValue>({ dex: null, randomized: new Set(), trainerStats: null, show: () => {} });
 
 export function usePokemonInfo() {
   return useContext(PokemonInfoContext);
@@ -63,14 +66,16 @@ interface ProviderProps {
   /** The game or ROM hack id whose Pokédex to use */
   datasetId: string;
   trainerStats: TrainerStats | null;
+  randomized: Randomized;
   /** Lets the panel log a Pokémon opened from an area as caught there */
   catching?: Catching;
   children: ReactNode;
 }
 
 /** Loads the run's Pokédex and shows the info panel on top of `children` when asked. */
-export function PokemonInfoProvider({ datasetId, trainerStats, catching, children }: ProviderProps) {
-  const [dex, setDex] = useState<Dex | null>(null);
+export function PokemonInfoProvider({ datasetId, trainerStats, randomized, catching, children }: ProviderProps) {
+  const [fullDex, setDex] = useState<Dex | null>(null);
+  const dex = useMemo(() => fullDex && randomizedDex(fullDex, randomized), [fullDex, randomized]);
   const [target, setTarget] = useState<InfoTarget | null>(null);
 
   useEffect(() => {
@@ -84,7 +89,7 @@ export function PokemonInfoProvider({ datasetId, trainerStats, catching, childre
   }, [datasetId]);
 
   return (
-    <PokemonInfoContext.Provider value={{ dex, trainerStats, show: setTarget }}>
+    <PokemonInfoContext.Provider value={{ dex, randomized, trainerStats, show: setTarget }}>
       {children}
       {target && dex && (
         <PokemonInfoPanel
@@ -200,8 +205,8 @@ function MovesTable({ moves, dex, levels }: { moves: string[]; dex: Dex; levels?
 export function memberStats(dex: Dex, trainerStats: TrainerStats | null, member: TeamMember): [number, number][] | null {
   const entry = findSpecies(dex, member.species);
   // A level that scales with the player's team has no fixed stats, and an alternate form's
-  // base stats aren't in the Pokédex.
-  if (!entry || !trainerStats || member.relativeLevel !== undefined || member.form) return null;
+  // base stats aren't in the Pokédex. Randomized base stats aren't known either.
+  if (!entry || !entry.stats.length || !trainerStats || member.relativeLevel !== undefined || member.form) return null;
   return statRanges(entry.stats, {
     level: member.level,
     generation: dex.generation,
@@ -452,6 +457,7 @@ function EvolutionLine({ dex, species, onShow }: { dex: Dex; species: string; on
 
 /** Slide-over panel with a species' Pokédex entry, learnset and (for a trainer's Pokémon) its build. */
 function PokemonInfoPanel({ dex, datasetId, target, trainerStats, catching, onClose, onShow }: PanelProps) {
+  const { randomized } = usePokemonInfo();
   const entry = findSpecies(dex, target.species);
   const name = entry ? Object.keys(dex.species).find((n) => dex.species[n] === entry)! : target.species;
   const [learnset, setLearnset] = useState<Learnset | null | "loading">("loading");
@@ -512,11 +518,11 @@ function PokemonInfoPanel({ dex, datasetId, target, trainerStats, catching, onCl
           <TrainerMemberInfo dex={dex} entry={entry} member={target.member} trainerStats={trainerStats} />
         )}
 
-        <EvolutionLine dex={dex} species={name} onShow={onShow} />
+        {!randomized.has("evolutions") && <EvolutionLine dex={dex} species={name} onShow={onShow} />}
 
         <section className="info-section">
           <h4>Base stats</h4>
-          <BaseStats stats={entry.stats} />
+          {entry.stats.length ? <BaseStats stats={entry.stats} /> : <p className="info-empty">Randomized in this run.</p>}
         </section>
 
         {entry.abilities.length > 0 && (
@@ -579,11 +585,13 @@ function PokemonInfoPanel({ dex, datasetId, target, trainerStats, catching, onCl
                 onClick={() => setTab(id)}
               >
                 {label}
-                {learnset && learnset !== "loading" && ` · ${learnset[id].length}`}
+                {!randomized.has("learnsets") && learnset && learnset !== "loading" && ` · ${learnset[id].length}`}
               </button>
             ))}
           </div>
-          {learnset === "loading" ? null : learnset === null ? (
+          {randomized.has("learnsets") ? (
+            <p className="info-empty">Randomized in this run.</p>
+          ) : learnset === "loading" ? null : learnset === null ? (
             <p className="info-empty">No learnset data.</p>
           ) : tab === "level" ? (
             <MovesTable moves={learnset.level.map(([, m]) => m)} levels={learnset.level.map(([l]) => l)} dex={dex} />
@@ -625,9 +633,11 @@ export function SpeciesSummary({ species }: { species: string }) {
             <span className="stat-name">{STAT_NAMES[i]}</span> {value}
           </span>
         ))}
-        <span>
-          <span className="stat-name">Total</span> {entry.stats.reduce((a, b) => a + b, 0)}
-        </span>
+        {entry.stats.length > 0 && (
+          <span>
+            <span className="stat-name">Total</span> {entry.stats.reduce((a, b) => a + b, 0)}
+          </span>
+        )}
       </p>
       <p className="team-member-details">
         {entry.abilities.length > 0 && `${entry.abilities.map(([a, hidden]) => (hidden ? `${a} (H)` : a)).join(" / ")} · `}

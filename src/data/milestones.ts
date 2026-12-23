@@ -57,6 +57,10 @@ export interface Milestone {
   /** Anything else about the battle, e.g. "Double battle · 1x Potion" */
   note?: string;
   team: TeamMember[];
+  /** The run's trainers are randomized, so `team` was emptied (see randomizer.ts) */
+  teamRandomized?: boolean;
+  /** With a randomized team: a stand-in for its strongest Pokémon, for the level alone */
+  aceOnly?: TeamMember;
   /** The trainer's name for each player character, when it depends on it (Hoenn's rival) */
   nameAs?: Record<string, string>;
   /** The encounter area it comes after on the roadmap; null when it's before any (see scripts/place-milestones.mjs) */
@@ -184,10 +188,16 @@ export function levelLabel(member: TeamMember): string {
   return member.relativeLevel === undefined ? `Lv. ${member.level}` : `Your Lv. ${signed(member.relativeLevel)}`;
 }
 
-/** The ace's level for a team: "Lv. 45", or "Your Lv. +2" when the team scales with the player. */
 /** For battles whose team the hack's documentation doesn't give (Emerald Seaglass) */
 export const NO_TEAM_HINT = "The hack's documentation doesn't list this trainer's team";
 
+/** For battles whose team a randomizer changed */
+export const RANDOMIZED_TEAM_HINT = "Trainers are randomized in this run, so the team isn't known";
+
+/** The team to read levels from: the battle's own, or just its ace's level when the team was randomized */
+export const levelsOf = (milestone: Milestone, team: TeamMember[]): TeamMember[] => (milestone.aceOnly ? [milestone.aceOnly] : team);
+
+/** The ace's level for a team: "Lv. 45", or "Your Lv. +2" when the team scales with the player. */
 export function aceLabel(team: TeamMember[]): string {
   if (team.length === 0) return "Team unknown";
   if (!scalesWithPlayer(team)) return `Lv. ${aceLevel(team)}`;

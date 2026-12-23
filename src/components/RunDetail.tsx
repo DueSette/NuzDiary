@@ -1,10 +1,13 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { loadEncounterData, speciesUpTo, type EncounterData } from "../data/encounterData";
 import { findGame, savesReadable } from "../data/games";
 import { findHack } from "../data/hacks";
 import { charactersFor } from "../data/characters";
+import { dupesIn } from "../data/evolutions";
+import { randomizedAreas, randomizedIn, randomizedMilestones } from "../data/randomizer";
 import {
   aceLabel,
+  levelsOf,
   loadMilestones,
   milestoneName,
   milestonesFor,
@@ -78,7 +81,19 @@ export function RunDetail({ run, onChange, onBack, onDelete }: RunDetailProps) {
   // Major battles in story order, for the same game or hack. null when there's no data.
   const [milestoneData, setMilestoneData] = useState<MilestoneData | null>(null);
   // Leaves out battles against the player's own character (see onlyAs in milestones.ts).
-  const milestones = milestoneData && milestonesFor(milestoneData.milestones, run.playingAs);
+  // In a randomized run, also without the teams that were randomized.
+  const randomized = useMemo(() => randomizedIn(run), [run.randomized]); // eslint-disable-line react-hooks/exhaustive-deps
+  const milestones = useMemo(
+    () => milestoneData && randomizedMilestones(milestonesFor(milestoneData.milestones, run.playingAs), randomized),
+    [milestoneData, run.playingAs, randomized],
+  );
+  // The areas as the player finds them. Sync and hatching spots use the original ones: where a
+  // place is and whether it has encounters doesn't change.
+  const shownData = useMemo(
+    () => (encounterData && encounterData !== "loading" ? { ...encounterData, areas: randomizedAreas(encounterData.areas, randomized) } : null),
+    [encounterData, randomized],
+  );
+  const owned = dupesIn(run.encounters, randomized.has("evolutions"));
   useEffect(() => {
     let cancelled = false;
     loadMilestones(datasetId, run.difficulty)
@@ -90,7 +105,8 @@ export function RunDetail({ run, onChange, onBack, onDelete }: RunDetailProps) {
   }, [datasetId, run.difficulty]);
 
   const defeated = run.defeated ?? [];
-  const starter = starterType(run.encounters, run.hackId);
+  // A random starter's type says nothing about which rival team it is
+  const starter = randomized.has("starters") ? undefined : starterType(run.encounters, run.hackId);
   const nextMilestone = milestones?.find((m) => !defeated.includes(m.id));
   function toggleMilestone(id: string) {
     const isDefeated = defeated.includes(id);
@@ -152,10 +168,10 @@ export function RunDetail({ run, onChange, onBack, onDelete }: RunDetailProps) {
       <Modal title="New Encounter" {...backToOverview}>
         {encounterData === "loading" ? null : (
           <EncounterForm
-            data={encounterData}
+            data={shownData}
             speciesOptions={speciesUpTo(generation)}
             existing={run.encounters}
-            ownedSpecies={run.encounters.filter((e) => e.outcome === "caught").map((e) => e.species)}
+            owned={owned}
             onAdd={addEncounter}
             onCancel={() => setView("overview")}
             initialAreaId={logAreaId}
@@ -176,15 +192,17 @@ export function RunDetail({ run, onChange, onBack, onDelete }: RunDetailProps) {
   const caughtCount = run.encounters.filter((e) => e.outcome === "caught").length;
   const content = (
     <>
-      <RunRules run={run} />
+      <RunRules run={run} onChange={onChange} />
       <button className="button-primary new-encounter-button" onClick={() => logEncounter()}>
         + New encounter
       </button>
-      {encounterData && encounterData !== "loading" ? (
+      {shownData ? (
         // The game in story order: areas with their encounters, and the battles between them.
         <Roadmap
           datasetId={datasetId}
-          areas={encounterData.areas}
+          areas={shownData.areas}
+          randomized={randomized}
+          owned={owned}
           milestones={milestones ?? []}
           defeated={defeated}
           encounters={run.encounters}
@@ -212,6 +230,7 @@ export function RunDetail({ run, onChange, onBack, onDelete }: RunDetailProps) {
           encounters={run.encounters}
           onRemove={(id) => setEncounters(run.encounters.filter((e) => e.id !== id))}
           generation={generation}
+          evolvesToAny={randomized.has("evolutions")}
           onEvolve={(id, species) => setEncounters(evolve(run.encounters, id, species))}
           onDie={(id, death) => setEncounters(recordDeath(run.encounters, id, death))}
           onRevive={(id) => setEncounters(revive(run.encounters, id))}
@@ -223,7 +242,7 @@ export function RunDetail({ run, onChange, onBack, onDelete }: RunDetailProps) {
 
   return (
     // Everything inside can show a Pokémon's Pokédex entry (see PokemonInfo.tsx).
-    <PokemonInfoProvider datasetId={datasetId} trainerStats={milestoneData?.trainerStats ?? null} catching={catching}>
+    <PokemonInfoProvider datasetId={datasetId} trainerStats={milestoneData?.trainerStats ?? null} randomized={randomized} catching={catching}>
     <CalcProvider run={run}>
       <div className="run-detail">
         <Backdrop game={game} hack={hack} />
@@ -303,7 +322,7 @@ export function RunDetail({ run, onChange, onBack, onDelete }: RunDetailProps) {
           next={
             nextMilestone && {
               name: milestoneName(nextMilestone, run.playingAs),
-              ace: aceLabel(teamFor(nextMilestone, starter, run.playingAs)),
+              ace: aceLabel(levelsOf(nextMilestone, teamFor(nextMilestone, starter, run.playingAs))),
               sprites: milestoneSprites(nextMilestone, run.playingAs),
             }
           }

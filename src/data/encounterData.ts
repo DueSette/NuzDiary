@@ -30,6 +30,8 @@ export interface Area {
   /** After the story, or not on the hand-written story order (see scripts/roadmaps/) */
   postGame?: boolean;
   encounters: AreaEncounter[];
+  /** Ways to find Pokémon here whose species a randomizer changed, so they aren't in `encounters` (see randomizer.ts) */
+  unknownMethods?: string[];
 }
 
 export interface EncounterData {

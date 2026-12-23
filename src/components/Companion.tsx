@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import { evolutionsOf } from "../data/evolutions";
+import { speciesUpTo } from "../data/encounterData";
 import { TYPE_COLORS, typesOf } from "../data/pokemonTypes";
 import { pokemonStatus, type Death, type Encounter, type RunStatus } from "../types";
 import { DeathForm } from "./DeathForm";
+import { EvolvePicker } from "./EvolvePicker";
 import { ItemIcon } from "./ItemIcon";
 import { useAnyModalOpen } from "./Modal";
 import { Sprite } from "./Sprite";
@@ -15,6 +17,8 @@ interface CompanionProps {
   caught: Encounter[];
   /** The game's generation, so Evolve only offers species that exist there */
   generation?: number;
+  /** Evolutions are randomized: Evolve takes any species */
+  evolvesToAny?: boolean;
   status: RunStatus;
   /** Counts it reacts to when they change */
   progress: { caught: number; defeated: number; dead: number };
@@ -75,7 +79,7 @@ const typeColors = (species: string) => typesOf(species).map((t) => TYPE_COLORS[
  * death; anywhere else, it does a trick.
  */
 export function Companion(props: CompanionProps) {
-  const { companion, caught, generation, status, progress, onChoose, onEvolve, onDie, onRevive } = props;
+  const { companion, caught, generation, evolvesToAny, status, progress, onChoose, onEvolve, onDie, onRevive } = props;
   const [reaction, setReaction] = useState<Reaction>(null);
   const [bursts, setBursts] = useState<Burst[]>([]);
   // While evolving: the species it was, shown flickering with the new one.
@@ -301,6 +305,7 @@ export function Companion(props: CompanionProps) {
       companion={companion}
       caught={caught}
       generation={generation}
+      evolvesToAny={evolvesToAny}
       onClose={() => setPickerOpen(false)}
       onChoose={(id) => {
         onChoose(id);
@@ -444,6 +449,8 @@ interface PickerProps {
   companion?: Encounter;
   caught: Encounter[];
   generation?: number;
+  /** Evolutions are randomized: Evolve takes any species */
+  evolvesToAny?: boolean;
   onClose: () => void;
   onChoose: (pokemonId: string) => void;
   onEvolve: (pokemonId: string, species: string) => void;
@@ -452,7 +459,7 @@ interface PickerProps {
 }
 
 /** The little panel under the companion: evolve it, record its death, or pick another. */
-function CompanionPicker({ companion, caught, generation, onClose, onChoose, onEvolve, onDie, onRevive }: PickerProps) {
+function CompanionPicker({ companion, caught, generation, evolvesToAny, onClose, onChoose, onEvolve, onDie, onRevive }: PickerProps) {
   const [mode, setMode] = useState<"main" | "evolve" | "die">("main");
   const ref = useRef<HTMLDivElement>(null);
   const alive = caught.filter((e) => pokemonStatus(e) !== "dead");
@@ -491,7 +498,7 @@ function CompanionPicker({ companion, caught, generation, onClose, onChoose, onE
             </span>
           </div>
           <div className="picker-actions">
-            {evolutions.length > 0 && (
+            {!isDead && (evolvesToAny || evolutions.length > 0) && (
               <button className="button-small" onClick={() => setMode(mode === "evolve" ? "main" : "evolve")}>
                 Evolve…
               </button>
@@ -512,14 +519,12 @@ function CompanionPicker({ companion, caught, generation, onClose, onChoose, onE
       {companion && mode === "evolve" && (
         <section className="picker-evolve">
           <span className="stat-label">Evolved into</span>
-          <div className="picker-grid">
-            {evolutions.map((species) => (
-              <button key={species} className="picker-mon" onClick={() => onEvolve(companion.id, species)}>
-                <Sprite species={species} size={40} />
-                <span>{species}</span>
-              </button>
-            ))}
-          </div>
+          <EvolvePicker
+            options={evolvesToAny ? null : evolutions}
+            speciesOptions={speciesUpTo(generation)}
+            spriteSize={40}
+            onPick={(species) => onEvolve(companion.id, species)}
+          />
         </section>
       )}
 

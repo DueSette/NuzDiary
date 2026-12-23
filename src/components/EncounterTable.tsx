@@ -1,10 +1,12 @@
 import { caughtKey, justHappened } from "../celebrations";
 import { useState, type CSSProperties } from "react";
 import { evolutionsOf } from "../data/evolutions";
+import { speciesUpTo } from "../data/encounterData";
 import { TYPE_COLORS, typesOf } from "../data/pokemonTypes";
 import { OUTCOME_LABELS } from "../labels";
 import { pokemonStatus, type Death, type Encounter } from "../types";
 import { DeathForm } from "./DeathForm";
+import { EvolvePicker } from "./EvolvePicker";
 import { SpeciesLink } from "./PokemonInfo";
 import { Sprite } from "./Sprite";
 
@@ -13,6 +15,8 @@ interface EncounterTableProps {
   onRemove: (encounterId: string) => void;
   /** The game's generation, so Evolve only offers species that exist there */
   generation?: number;
+  /** Evolutions are randomized: Evolve takes any species */
+  evolvesToAny?: boolean;
   onEvolve: (encounterId: string, species: string) => void;
   onDie: (encounterId: string, death: Death) => void;
   onRevive: (encounterId: string) => void;
@@ -21,7 +25,7 @@ interface EncounterTableProps {
 }
 
 /** Lists a run's encounters, one row per area, each tinted with its Pokémon's type colours. */
-export function EncounterTable({ encounters, onRemove, onAdd, generation, onEvolve, onDie, onRevive }: EncounterTableProps) {
+export function EncounterTable({ encounters, onRemove, onAdd, generation, evolvesToAny, onEvolve, onDie, onRevive }: EncounterTableProps) {
   // The row whose Evolve or Died panel is open, if any.
   const [editing, setEditing] = useState<{ id: string; mode: "evolve" | "die" } | null>(null);
   const toggle = (id: string, mode: "evolve" | "die") =>
@@ -63,7 +67,7 @@ export function EncounterTable({ encounters, onRemove, onAdd, generation, onEvol
               <span className="encounter-outcome">
                 <span className={`outcome-pill outcome-${encounter.outcome}`}>{OUTCOME_LABELS[encounter.outcome]}</span>
                 {isDead && <span className="outcome-pill outcome-dead">Dead</span>}
-                {evolutions.length > 0 && (
+                {isAlive && (evolvesToAny || evolutions.length > 0) && (
                   <button
                     className="button-small"
                     onClick={() => toggle(encounter.id, "evolve")}
@@ -99,21 +103,15 @@ export function EncounterTable({ encounters, onRemove, onAdd, generation, onEvol
             {open === "evolve" && (
               <div className="encounter-panel">
                 <span className="stat-label">{encounter.nickname ?? encounter.species} evolved into</span>
-                <div className="picker-grid">
-                  {evolutions.map((species) => (
-                    <button
-                      key={species}
-                      className="picker-mon"
-                      onClick={() => {
-                        onEvolve(encounter.id, species);
-                        setEditing(null);
-                      }}
-                    >
-                      <Sprite species={species} size={68} />
-                      <span>{species}</span>
-                    </button>
-                  ))}
-                </div>
+                <EvolvePicker
+                  options={evolvesToAny ? null : evolutions}
+                  speciesOptions={speciesUpTo(generation)}
+                  spriteSize={68}
+                  onPick={(species) => {
+                    onEvolve(encounter.id, species);
+                    setEditing(null);
+                  }}
+                />
               </div>
             )}
             {open === "die" && (

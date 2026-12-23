@@ -2,7 +2,8 @@ import { useEffect, useState, type CSSProperties } from "react";
 import { useMascotArt } from "../artwork";
 import { findGame } from "../data/games";
 import { findHack } from "../data/hacks";
-import { aceLabel, loadMilestones, milestoneName, milestonesFor, milestoneSprites, starterType, teamFor, type Milestone } from "../data/milestones";
+import { randomizedIn, randomizedMilestones } from "../data/randomizer";
+import { aceLabel, levelsOf, loadMilestones, milestoneName, milestonesFor, milestoneSprites, starterType, teamFor, type Milestone } from "../data/milestones";
 import { difficultySuffix, formatUpdated, runGameLabel } from "../labels";
 import { lastUpdated } from "../runOrder";
 import { alivePokemon, caughtPokemon, companionOf, deadPokemon } from "../party";
@@ -37,16 +38,16 @@ export function RunHero({ run, onOpen }: RunHeroProps) {
   useEffect(() => {
     let cancelled = false;
     loadMilestones(hack?.id ?? run.gameId, run.difficulty).then((data) => {
-      if (!cancelled) setMilestones(data ? milestonesFor(data.milestones, run.playingAs) : null);
+      if (!cancelled) setMilestones(data ? randomizedMilestones(milestonesFor(data.milestones, run.playingAs), randomizedIn(run)) : null);
     });
     return () => {
       cancelled = true;
     };
-  }, [hack?.id, run.gameId, run.playingAs, run.difficulty]);
+  }, [hack?.id, run.gameId, run.playingAs, run.difficulty, run.randomized]);
   const defeated = run.defeated ?? [];
   const next = milestones?.find((m) => !defeated.includes(m.id));
   const beaten = milestones?.filter((m) => defeated.includes(m.id)).length ?? 0;
-  const starter = starterType(run.encounters, run.hackId);
+  const starter = randomizedIn(run).has("starters") ? undefined : starterType(run.encounters, run.hackId);
 
   const style = {
     "--game-color": hack?.color ?? game?.color ?? "var(--accent)",
@@ -110,7 +111,7 @@ export function RunHero({ run, onOpen }: RunHeroProps) {
               <span>
                 <small>Next battle</small>
                 <strong>{milestoneName(next, run.playingAs)}</strong>
-                <small>{aceLabel(teamFor(next, starter, run.playingAs))}</small>
+                <small>{aceLabel(levelsOf(next, teamFor(next, starter, run.playingAs)))}</small>
               </span>
             </span>
           )}

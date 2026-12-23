@@ -7,6 +7,7 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from "
 import { canWatchSaves, readSaveAt } from "../saveFiles";
 import { inclementCalcLink, openExternal, opensInInclementCalc, rememberedSave, rememberSave, type CalcTrainer } from "../inclementCalc";
 import { kinglerCalcLink, kinglerGameFor, kinglerTrainers } from "../kinglerCalc";
+import { randomizedIn, type RandomizedPart } from "../data/randomizer";
 import type { Run } from "../types";
 
 interface CalcSite {
@@ -27,8 +28,13 @@ async function latestSave(run: Run) {
   return rememberedSave(run.id);
 }
 
+const CALC_NEEDS: RandomizedPart[] = ["trainers", "types", "stats", "abilities"];
+
 /** The calc for the run's game, or null when none can be opened on a trainer */
 function calcFor(run: Run): CalcSite | null {
+  // The calcs only know the original game: with these changed, their numbers would be wrong
+  const randomized = randomizedIn(run);
+  if (CALC_NEEDS.some((part) => randomized.has(part))) return null;
   if (opensInInclementCalc(run)) {
     return {
       name: "the Inclement Emerald calc",
