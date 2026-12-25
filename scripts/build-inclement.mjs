@@ -161,8 +161,42 @@ for (const [id, changes] of Object.entries(NOT_WILD)) {
     else console.log(`  ${id}: no ${name} to correct`);
   }
 }
+// Legendaries nuzlocke.app doesn't list, from the same scripts. Those with a chamber or an island
+// of their own get an area for it, as in Emerald's list (saves name these places too).
+// The Regis' doors only need Dive, so they come after Route 134. The rest wait for the Champion:
+// the ferry (LilycoveCity_Harbor) and the Weather Institute's reports of abnormal weather.
+const REGI_DOOR = "Opens from the Sealed Chamber, with Wailord first and Relicanth last in your party";
+const FERRY = "by ferry from Lilycove";
+const LEGENDARIES = [
+  { id: "new-mauville", mons: { Zapdos: { method: "static" } } },
+  { id: "sky-pillar", mons: { Rayquaza: { method: "static", note: "At the top, once it has calmed Groudon and Kyogre in Sootopolis" } } },
+  { id: "sealed-chamber", name: "Sealed Chamber", after: "route-134", mons: { Regigigas: { method: "static", note: "With Regirock, Regice and Registeel in your party" } } },
+  { id: "desert-ruins", name: "Desert Ruins", after: "sealed-chamber", mons: { Regirock: { method: "static", note: REGI_DOOR } } },
+  { id: "island-cave", name: "Island Cave", after: "desert-ruins", mons: { Regice: { method: "static", note: REGI_DOOR } } },
+  { id: "ancient-tomb", name: "Ancient Tomb", after: "island-cave", mons: { Registeel: { method: "static", note: REGI_DOOR } } },
+  { id: "terra-cave", name: "Terra Cave", postGame: true, mons: { Groudon: { method: "static", note: "Ask at the Weather Institute where the drought is" } } },
+  { id: "marine-cave", name: "Marine Cave", postGame: true, mons: { Kyogre: { method: "static", note: "Ask at the Weather Institute where the heavy rain is" } } },
+  // The TV news at home picks which one roams (PlayersHouse_1F); the other waits on the island
+  { id: "southern-island", name: "Southern Island", postGame: true, mons: Object.fromEntries(["Latios", "Latias"].map((lati) => [lati, { method: "static", note: `If it isn't the one roaming Hoenn. Eon Ticket from your rival on Route 103, then ${FERRY}` }])) },
+  { id: "navel-rock", name: "Navel Rock", postGame: true, mons: Object.fromEntries(["Lugia", "Ho-Oh"].map((bird) => [bird, { method: "static", note: `Mystic Ticket from Cynthia in Mossdeep City, then ${FERRY}` }])) },
+  { id: "birth-island", name: "Birth Island", postGame: true, mons: { Deoxys: { method: "static", note: `Aurora Ticket from Steven in Meteor Falls, then ${FERRY}` } } },
+  { id: "faraway-island", name: "Faraway Island", postGame: true, mons: { Mew: { method: "static", note: `Old Sea Map from the Abandoned Ship's hidden rooms, then ${FERRY}` } } },
+];
+for (const { id, name, after, postGame, mons } of LEGENDARIES) {
+  let area = data.areas.find((a) => a.id === id);
+  if (!area) {
+    area = { id, name, encounters: [] };
+    data.areas.splice(after ? data.areas.findIndex((a) => a.id === after) + 1 : data.areas.length, 0, area);
+  }
+  if (postGame) area.postGame = true;
+  for (const [species, how] of Object.entries(mons)) {
+    const entry = area.encounters.find((e) => e.species === species && e.rate === undefined);
+    if (entry) Object.assign(entry, how);
+    else area.encounters.push({ species, ...how });
+  }
+}
 // Whole areas: Altering Cave's entrance on Route 103 only opens then, and Artisan Cave is on the
-// Battle Frontier. They're already last. Littleroot isn't one: it has items early on.
+// Battle Frontier. They're after the story already. Littleroot isn't one: it has items early on.
 for (const area of data.areas) if (["artisan-cave", "altering-cave"].includes(area.id)) area.postGame = true;
 
 data.source = "BuffelSaft's pokeemerald (src/data/wild_encounters.json) and nuzlocke.app";

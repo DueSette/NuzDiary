@@ -25,6 +25,10 @@ const data = eliteRedux();
 
 // ---------- Areas: Inclement's, in its order ----------
 const inclement = JSON.parse(readFileSync("src/data/encounters/inclement-emerald.json", "utf8"));
+// Not Inclement's legendary chambers and islands: here the chambers belong to their routes
+// (MAP_AREAS below), and the islands' Pokémon aren't in the data.
+const OWN_PLACES = new Set(["sealed-chamber", "desert-ruins", "island-cave", "ancient-tomb", "terra-cave", "marine-cave", "southern-island", "navel-rock", "birth-island", "faraway-island"]);
+inclement.areas = inclement.areas.filter((a) => !OWN_PLACES.has(a.id));
 const areas = inclement.areas.map(({ id, name }) => ({ id, name, encounters: [] }));
 // Towns with wild Pokémon in Elite Redux but none in Inclement: [id, name, the area it comes after]
 const NEW_AREAS = [["oldale-town", "Oldale Town", "route-101"], ["mauville-city", "Mauville City", "route-110"], ["fallarbor-town", "Fallarbor Town", "route-113"]];
