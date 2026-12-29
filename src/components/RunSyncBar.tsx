@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { canWatchSaves, readSaveAt, saveModifiedAt, type PickedSave } from "../saveFiles";
-import { inclementCalcLink, openExternal, opensInInclementCalc, rememberSave, type CalcLink } from "../inclementCalc";
+import { cubedCalcFor, cubedCalcLink, openExternal, rememberSave, type CalcLink } from "../cubedCalcs";
 import { formatSyncTime, undoLastSync } from "../sync";
 import type { Run } from "../types";
 import { SaveChooser } from "./SavePicker";
@@ -32,6 +32,7 @@ export function RunSyncBar({ run, onChange, onReview, dock }: RunSyncBarProps) {
   // When the linked file last changed: undefined until checked, null if it's not there
   const [modifiedAt, setModifiedAt] = useState<number | null | undefined>();
   const linked = run.save;
+  const calcGame = cubedCalcFor(run);
   const path = canWatchSaves ? linked?.path : undefined;
   const lastSync = run.syncHistory?.[run.syncHistory.length - 1];
   const hint = { game: run.gameId, hack: run.hackId };
@@ -63,7 +64,7 @@ export function RunSyncBar({ run, onChange, onReview, dock }: RunSyncBarProps) {
   async function openCalc(picked: PickedSave) {
     setError(null);
     rememberSave(run.id, picked.save);
-    const link = inclementCalcLink(run, picked.save);
+    const link = cubedCalcLink(run, calcGame!, picked.save);
     if (link.sent === 0) {
       setCalc(null);
       setError("None of this run's caught Pokémon are matched to the save yet. Sync from the save first.");
@@ -153,14 +154,14 @@ export function RunSyncBar({ run, onChange, onReview, dock }: RunSyncBarProps) {
             {missing ? "Find it…" : "Other file…"}
           </SaveChooser>
         )}
-        {opensInInclementCalc(run) &&
+        {calcGame?.sendsTeam &&
           (path && !missing ? (
             <button
               className="button-link run-sync-calc"
               onClick={() => readSaveAt(path, hint).then(openCalc, calcError)}
-              title="Open your Pokémon, with their moves, items, IVs and EVs, in the Inclement Emerald calculator"
+              title={`Open your Pokémon, with their moves, items, IVs and EVs, in the ${calcGame.name} calculator`}
             >
-              Open in Inclement calc ↗
+              Open in calc ↗
             </button>
           ) : (
             linked && (
@@ -169,9 +170,9 @@ export function RunSyncBar({ run, onChange, onReview, dock }: RunSyncBarProps) {
                 hint={hint}
                 onPicked={openCalc}
                 onError={setError}
-                title={`Pick ${linked.fileName} to open your Pokémon, with their builds, in the Inclement Emerald calculator`}
+                title={`Pick ${linked.fileName} to open your Pokémon, with their builds, in the ${calcGame.name} calculator`}
               >
-                Open in Inclement calc ↗
+                Open in calc ↗
               </SaveChooser>
             )
           ))}

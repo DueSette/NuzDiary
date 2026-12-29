@@ -39,7 +39,7 @@ import { RunStats } from "./RunStats";
 import { TeamView } from "./TeamView";
 import { RunSyncBar } from "./RunSyncBar";
 import { CalcProvider } from "./CalcButton";
-import { rememberSave } from "../inclementCalc";
+import { rememberSave } from "../cubedCalcs";
 import { SyncReview } from "./SyncReview";
 import { StatusBadge } from "./StatusBadge";
 import { TransferBurst, type Transfer } from "./TransferBurst";

@@ -5,7 +5,7 @@
 import { isTauri } from "@tauri-apps/api/core";
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { canWatchSaves, readSaveAt } from "../saveFiles";
-import { inclementCalcLink, openExternal, opensInInclementCalc, rememberedSave, rememberSave, type CalcTrainer } from "../inclementCalc";
+import { cubedCalcFor, cubedCalcLink, openExternal, rememberedSave, rememberSave, type CalcTrainer } from "../cubedCalcs";
 import { kinglerCalcLink, kinglerGameFor, kinglerTrainers } from "../kinglerCalc";
 import { randomizedIn, type RandomizedPart } from "../data/randomizer";
 import type { Run } from "../types";
@@ -13,6 +13,8 @@ import type { Run } from "../types";
 interface CalcSite {
   /** Shown in the button's tooltip, e.g. "the Inclement Emerald calc" */
   name: string;
+  /** False when only the fight opens, without the run's Pokémon */
+  sendsTeam?: boolean;
   open: (trainer: CalcTrainer) => Promise<string | null>;
   /** Loads what open needs ahead of the first click */
   prepare?: () => void;
@@ -35,14 +37,17 @@ function calcFor(run: Run): CalcSite | null {
   // The calcs only know the original game: with these changed, their numbers would be wrong
   const randomized = randomizedIn(run);
   if (CALC_NEEDS.some((part) => randomized.has(part))) return null;
-  if (opensInInclementCalc(run)) {
+  const cubed = cubedCalcFor(run);
+  if (cubed) {
     return {
-      name: "the Inclement Emerald calc",
+      name: `the ${cubed.name} calc`,
+      sendsTeam: cubed.sendsTeam,
       // The team's builds come from the save: re-read in the desktop app, else the last one read
       // here. Without one the calc still opens on the trainer.
       async open(trainer) {
-        const link = inclementCalcLink(run, await latestSave(run), trainer);
+        const link = cubedCalcLink(run, cubed, cubed.sendsTeam ? await latestSave(run) : undefined, trainer);
         if (!(await openExternal(link.url))) return "Your browser blocked the new tab. Allow pop-ups for NuzDiary and try again.";
+        if (!cubed.sendsTeam) return null;
         if (link.sent === 0) return run.save ? "Opened without your team: sync from your save first." : "Opened without your team: link your save to send it.";
         return null;
       },
@@ -112,7 +117,7 @@ export function CalcButton({ trainer }: { trainer: CalcTrainer }) {
     <button
       type="button"
       className="calc-button"
-      title={`Open ${trainer.name} in ${calc.site.name}, with your team`}
+      title={`Open ${trainer.name} in ${calc.site.name}${calc.site.sendsTeam === false ? "" : ", with your team"}`}
       aria-label={`Open ${trainer.name} in ${calc.site.name}`}
       onClick={(event) => {
         event.stopPropagation();

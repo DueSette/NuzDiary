@@ -296,7 +296,9 @@ to them; it bundles none of their code or data.
   [Showdown's damage calc](https://github.com/smogon/damage-calc) with every trainer. When the
   button is clicked, NuzDiary reads the game's trainer list from the calc's site to find the
   trainer's name there, then opens the calc with it and the run's team.
-- **Inclement Emerald:** our own [Inclement calc](https://duesette.github.io/inclement-calc/).
+- **Inclement Emerald, Emerald Kaizo, Radical Red and Unbound:** our own
+  [Cubed Calcs](https://duesette.github.io/cubed-calcs/). Unbound on Vanilla gets no button: the calc
+  has no Vanilla teams.
 - ROM hacks with calcs that can't be opened on a trainer (such as hzla's Dynamic Calc) get no button.
 
 ## Software

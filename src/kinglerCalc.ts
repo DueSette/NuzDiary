@@ -11,7 +11,7 @@
 // levels, then the name and place.
 
 import moveNames from "./data/moveNames.json" with { type: "json" };
-import type { CalcTrainer } from "./inclementCalc";
+import type { CalcTrainer } from "./cubedCalcs";
 import type { SaveData, SavePokemon } from "./saves/types";
 import type { Run } from "./types";
 

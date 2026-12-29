@@ -4389,7 +4389,7 @@ button.info-evolution-mon:hover {
   margin-top: -12px;
 }
 
-/* Inclement runs: open the run's Pokémon in the Inclement calc (inclementCalc.ts) */
+/* Open the run's Pokémon in Cubed Calcs (cubedCalcs.ts) */
 .run-sync-calc {
   margin-right: 10px;
   font-size: 0.85rem;

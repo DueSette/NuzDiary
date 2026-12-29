@@ -1,9 +1,10 @@
-// Opening the Inclement Emerald calculator (a separate web page) with the run's Pokémon.
+// Opening Cubed Calcs (a separate web page: our damage calcs for some ROM hacks) on a run's fight, with
+// its Pokémon.
 //
-// The link is https://duesette.github.io/inclement-calc/#nuzdiary=<data>, where <data> is JSON,
+// The link is https://duesette.github.io/cubed-calcs/?game=<id>#nuzdiary=<data>, where <data> is JSON,
 // UTF-8, base64url without padding. It's in the fragment (#), so it never reaches a server. The
 // calc's src/handoff.ts describes the format. Species, items and moves are sent as the save's own
-// numbers: the calc decodes them with Inclement's tables, so NuzDiary doesn't need them.
+// numbers: the calc decodes them with the hack's tables, so NuzDiary doesn't need them.
 //
 // The run says which Pokémon are in the party, the box or dead; the save gives their builds
 // (moves, item, IVs, EVs...). They're matched by personality value, which syncs keep on each
@@ -13,10 +14,41 @@ import { isTauri } from "@tauri-apps/api/core";
 import type { SaveData, SavePokemon } from "./saves/types";
 import type { Run } from "./types";
 
-export const INCLEMENT_CALC_URL = "https://duesette.github.io/inclement-calc/";
+export const CUBED_CALCS_URL = "https://duesette.github.io/cubed-calcs/";
 
-/** Runs the calc understands */
-export const opensInInclementCalc = (run: Run) => run.hackId === "inclement-emerald";
+export interface CubedCalc {
+  /** The calc's ?game= id. Always sent: without it the page opens the last game picked there */
+  id: string;
+  /** The hack's name, for buttons and messages */
+  name: string;
+  /** The run's Pokémon can be sent. Not on Complete Fire Red Upgrade hacks, whose saves store Pokémon differently */
+  sendsTeam: boolean;
+  /** The calc's difficulty for the run's (its own id if not here); null when the calc has no teams for it */
+  difficulties?: Record<string, string | null>;
+  /** The difficulty of a run that doesn't say, as on its milestones */
+  defaultDifficulty?: string;
+}
+
+/** Hack id → its calc */
+const CALCS: Record<string, CubedCalc> = {
+  "inclement-emerald": { id: "inclement", name: "Inclement Emerald", sendsTeam: true },
+  "emerald-kaizo": { id: "emeraldkaizo", name: "Emerald Kaizo", sendsTeam: true },
+  "radical-red": { id: "radicalred", name: "Radical Red", sendsTeam: false, defaultDifficulty: "normal", difficulties: { "minimal-grinding": "normal" } },
+  unbound: { id: "unbound", name: "Unbound", sendsTeam: false, defaultDifficulty: "vanilla", difficulties: { vanilla: null } },
+};
+
+/** The run's difficulty in the calc's terms: undefined if it has none, null if the calc doesn't cover it */
+function calcDifficulty(run: Run, calc: CubedCalc): string | null | undefined {
+  const mode = run.difficulty ?? calc.defaultDifficulty;
+  const mapped = mode && calc.difficulties?.[mode];
+  return mapped === undefined ? mode : mapped;
+}
+
+/** The calc for the run's hack, if it has one with this difficulty's teams */
+export function cubedCalcFor(run: Run): CubedCalc | undefined {
+  const calc = run.hackId ? CALCS[run.hackId] : undefined;
+  return calc && calcDifficulty(run, calc) !== null ? calc : undefined;
+}
 
 /** The opposing trainer to select in the calc, matched there by name and team */
 export interface CalcTrainer {
@@ -69,7 +101,8 @@ function base64url(text: string): string {
  * The calc link for the run's caught Pokémon, with their builds from `save` (none without one), and
  * optionally a trainer to fight
  */
-export function inclementCalcLink(run: Run, save: SaveData | undefined, trainer?: CalcTrainer): CalcLink {
+export function cubedCalcLink(run: Run, calc: CubedCalc, save: SaveData | undefined, trainer?: CalcTrainer): CalcLink {
+  if (!calc.sendsTeam) save = undefined;
   const byPid = new Map<number, SavePokemon>();
   for (const mon of save ? [...save.party, ...save.boxes.flat()] : []) byPid.set(mon.pid, mon);
   const caught = run.encounters.filter((e) => e.outcome === "caught");
@@ -86,14 +119,15 @@ export function inclementCalcLink(run: Run, save: SaveData | undefined, trainer?
     .sort((a, b) => Number(b.state === "party") - Number(a.state === "party") || partyOrder(a.pid) - partyOrder(b.pid));
   // Trainers scale with the highest level in the player's party
   const partyLevels = save?.party.map((m) => m.level) ?? [];
+  const difficulty = calcDifficulty(run, calc);
   const data = {
-    v: 1, source: "NuzDiary", game: "inclement-emerald", run: run.name, mons,
+    v: 1, source: "NuzDiary", game: run.hackId, run: run.name, mons,
     ...(trainer ? { trainer } : {}),
     ...(partyLevels.length ? { playerLevel: Math.max(...partyLevels) } : {}),
-    ...(run.difficulty ? { difficulty: run.difficulty } : {}),
+    ...(difficulty ? { difficulty } : {}),
   };
   return {
-    url: `${INCLEMENT_CALC_URL}#nuzdiary=${base64url(JSON.stringify(data))}`,
+    url: `${CUBED_CALCS_URL}?game=${calc.id}#nuzdiary=${base64url(JSON.stringify(data))}`,
     sent: mons.length,
     unmatched: caught.length - mons.length,
   };

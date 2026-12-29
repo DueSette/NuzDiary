@@ -3,7 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import type { SaveData, SavePokemon } from "./saves/types.ts";
 import type { Encounter, Run } from "./types.ts";
-import { INCLEMENT_CALC_URL, inclementCalcLink } from "./inclementCalc.ts";
+import { CUBED_CALCS_URL, cubedCalcFor, cubedCalcLink } from "./cubedCalcs.ts";
 
 const stats = (n: number) => ({ hp: n, atk: n, def: n, spa: n, spd: n, spe: n });
 const mon = (pid: number, extra: Partial<SavePokemon> = {}): SavePokemon => ({
@@ -29,10 +29,10 @@ test("the calc link carries the matched Pokémon's builds and their party / box 
       { id: "e", location: "Route 103", species: "Zigzagoon", outcome: "fainted" },
     ],
   };
-  const link = inclementCalcLink(run, save);
+  const link = cubedCalcLink(run, cubedCalcFor(run)!, save);
   assert.equal(link.sent, 4);
   assert.equal(link.unmatched, 1);
-  assert.ok(link.url.startsWith(`${INCLEMENT_CALC_URL}#nuzdiary=`));
+  assert.ok(link.url.startsWith(`${CUBED_CALCS_URL}?game=inclement#nuzdiary=`));
   const encoded = link.url.split("#nuzdiary=")[1];
   assert.match(encoded, /^[A-Za-z0-9_-]+$/); // base64url, no padding
   const data = JSON.parse(Buffer.from(encoded, "base64url").toString("utf8"));
@@ -53,7 +53,7 @@ test("a trainer button's link selects the trainer, with the player's level and d
   };
   const trainer = { name: "Roxanne", location: "Rustboro City", kind: "gym-leader", species: ["Aron", "Tyrunt", "Nosepass"], double: false };
   const decode = (url: string) => JSON.parse(Buffer.from(url.split("#nuzdiary=")[1], "base64url").toString("utf8"));
-  const bare = decode(inclementCalcLink(run, undefined, trainer).url);
+  const bare = decode(cubedCalcLink(run, cubedCalcFor(run)!, undefined, trainer).url);
   assert.deepEqual(bare.trainer, trainer);
   assert.deepEqual(bare.mons, []);
   assert.equal(bare.difficulty, "hard");
@@ -62,5 +62,31 @@ test("a trainer button's link selects the trainer, with the player's level and d
     generation: 3, version: "emerald", trainer: { name: "May", id: 1 }, badges: [], dexSeen: [], dexCaught: [],
     party: [mon(1, { level: 14 }), mon(2, { level: 16 })], boxes: [],
   };
-  assert.equal(decode(inclementCalcLink(run, save, trainer).url).playerLevel, 16);
+  assert.equal(decode(cubedCalcLink(run, cubedCalcFor(run)!, save, trainer).url).playerLevel, 16);
+});
+
+test("each hack opens its own calc, on the run's difficulty", () => {
+  const save: SaveData = {
+    generation: 3, version: "firered-leafgreen", trainer: { name: "Red", id: 1 }, badges: [], dexSeen: [], dexCaught: [], party: [mon(1)], boxes: [],
+  };
+  const open = (hackId: string | undefined, difficulty?: string) => {
+    const run: Run = {
+      id: "r", name: "Run", gameId: "firered", hackId, difficulty, startedOn: "2026-12-01", status: "active", rules: "",
+      encounters: [caught("a", { pid: 1, status: "team" })],
+    };
+    const calc = cubedCalcFor(run);
+    if (!calc) return null;
+    const { url, sent } = cubedCalcLink(run, calc, save);
+    const data = JSON.parse(Buffer.from(url.split("#nuzdiary=")[1], "base64url").toString("utf8"));
+    return [new URL(url).searchParams.get("game"), data.game, data.difficulty, sent];
+  };
+  assert.deepEqual(open("emerald-kaizo"), ["emeraldkaizo", "emerald-kaizo", undefined, 1]);
+  assert.deepEqual(open("radical-red"), ["radicalred", "radical-red", "normal", 0]);
+  assert.deepEqual(open("radical-red", "minimal-grinding"), ["radicalred", "radical-red", "normal", 0]);
+  assert.deepEqual(open("radical-red", "hardcore"), ["radicalred", "radical-red", "hardcore", 0]);
+  assert.deepEqual(open("unbound", "insane"), ["unbound", "unbound", "insane", 0]);
+  assert.equal(open("unbound", "vanilla"), null); // the calc has no Vanilla teams
+  assert.equal(open("unbound"), null);
+  assert.equal(open("elite-redux"), null);
+  assert.equal(open(undefined), null);
 });
